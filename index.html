@@ -56,6 +56,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .row .nm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px}
 .crit{width:44px;height:46px;border-radius:11px;background:var(--g0);color:var(--g0t);display:flex;flex-direction:column;
   align-items:center;justify-content:center;flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.crit.holding{transform:scale(.88);filter:brightness(.75);transition:transform .45s,filter .45s}
+.row,.crit,.crit *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.step{display:flex;align-items:center;gap:10px}
+.step .btn{width:64px;flex:none;font-size:24px;padding:4px}
+.step div{flex:1;text-align:center}.step b{font-size:22px}.step small{color:var(--muted)}
 .crit .l{font-size:10px;font-weight:700;letter-spacing:.3px;opacity:.85}
 .crit .v{font-size:17px;font-weight:800;line-height:1}
 .crit.s1{background:var(--amber);color:#1b1300}
@@ -135,7 +140,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
 .sum .pod div span:nth-child(2){flex:1}
 .sum .foot{font-size:13px;color:var(--muted);line-height:1.5}
 
-.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 140px);transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);
+.toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);
   padding:9px 14px;border-radius:12px;font-size:13px;z-index:60;animation:fade .15s}
 .confetti{position:fixed;width:8px;height:12px;border-radius:2px;z-index:70;pointer-events:none}
 </style>
@@ -280,7 +285,7 @@ function rangeStats(group, fromDate, toDate, s = db.settings) {
    ========================================================= */
 const ui = { tab: 'today', date: today(), sort: 'name', quick: false, range: 'week', from: today(), to: today() };
 try { Object.assign(ui, JSON.parse(localStorage.getItem('classScore.ui') || '{}'), { tab: 'today', date: today() }); } catch (e) {}
-const saveUi = () => { try { localStorage.setItem('classScore.ui', JSON.stringify({ sort: ui.sort, quick: ui.quick, range: ui.range, from: ui.from, to: ui.to })); } catch (e) {} };
+const saveUi = () => { try { localStorage.setItem('classScore.ui', JSON.stringify({ sort: ui.sort, quick: ui.quick, range: ui.range, from: ui.from, to: ui.to, pHint: ui.pHint })); } catch (e) {} };
 
 function group() {
   return db.groups.find(g => g.id === db.settings.currentGroupId) || db.groups[0] || null;
@@ -313,7 +318,11 @@ function sheet(html, mount) {
   const sc = document.createElement('div'); sc.className = 'scrim';
   sc.innerHTML = `<div class="sheet">${html}</div>`;
   const close = () => sc.remove();
-  sc.addEventListener('click', e => { if (e.target === sc || e.target.closest('[data-close]')) close(); });
+  const openedAt = Date.now();
+  sc.addEventListener('click', e => {
+    if (Date.now() - openedAt < 450) return;   // ignore the click left over from the tap that opened the sheet
+    if (e.target === sc || e.target.closest('[data-close]')) close();
+  });
   document.body.appendChild(sc);
   mount && mount($('.sheet', sc), close);
   return close;
@@ -450,30 +459,39 @@ const LONG_MS = 450;
 app.addEventListener('pointerdown', e => {
   const row = e.target.closest('.row'); if (!row || ui.tab !== 'today') return;
   const btn = e.target.closest('.crit');
-  press = { row, btn, sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false, long: false, timer: null };
+  const p = press = { row, btn, sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false, long: false, timer: null };
   if (btn && btn.dataset.k === 'P') {
-    press.timer = setTimeout(() => {
-      if (!press || press.moved) return;
-      press.long = true;
-      const before = getRec(group(), ui.date, press.sid);
-      if (!before || before.P_ticks <= 0) { buzz(8); return; }
-      updateRec(press.sid, r => { r.P_ticks = Math.max(0, r.P_ticks - 1); });
-      buzz([10, 30, 10]);
-      const nr = refreshRow(press.sid, 'P'); press.row = nr;
+    btn.classList.add('holding');
+    p.timer = setTimeout(() => {
+      btn.classList.remove('holding');
+      if (p.moved) return;
+      p.long = true;
+      removeTick(p.sid);
     }, LONG_MS);
   }
 });
+function removeTick(sid) {
+  const before = getRec(group(), ui.date, sid);
+  if (!before || before.P_ticks <= 0) { buzz(8); toast('P is already 0'); return; }
+  const rec = updateRec(sid, r => { r.P_ticks = Math.max(0, r.P_ticks - 1); });
+  buzz([10, 30, 10]); refreshRow(sid, 'P');
+  toast(`↩︎ P tick removed · P·${rec.P_ticks}`);
+}
 app.addEventListener('pointermove', e => {
   if (!press) return;
   const dx = e.clientX - press.x, dy = e.clientY - press.y;
-  if (Math.abs(dx) > 10 || Math.abs(dy) > 10) { press.moved = true; clearTimeout(press.timer); }
+  if (Math.abs(dx) > 14 || Math.abs(dy) > 14) { press.moved = true; clearTimeout(press.timer); press.btn && press.btn.classList.remove('holding'); }
   if (dx < -30 && Math.abs(dy) < 30) press.row.classList.add('swiping'); else press.row.classList.remove('swiping');
 });
-app.addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press.row.classList.remove('swiping'); } press = null; });
+// iOS often cancels a pointer during a still long-press: keep the hold timer running unless the finger moved
+app.addEventListener('pointercancel', () => {
+  if (press) { if (press.moved) clearTimeout(press.timer); press.row.classList.remove('swiping'); }
+  press = null;
+});
 app.addEventListener('pointerup', e => {
   if (!press) return;
   const p = press; press = null; clearTimeout(p.timer);
-  p.row.classList.remove('swiping');
+  p.row.classList.remove('swiping'); p.btn && p.btn.classList.remove('holding');
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (dx < -70 && Math.abs(dy) < 40) return toggleAbsent(p.sid);
   if (p.moved || p.long) return;
@@ -486,6 +504,7 @@ app.addEventListener('pointerup', e => {
     if (k === 'P') r.P_ticks += 1; else r[k] = (r[k] + 1) % 3;
   });
   buzz(12);
+  if (k === 'P' && !ui.pHint) { ui.pHint = true; saveUi(); toast('Tip: hold P to remove a tick'); }
   const row = refreshRow(p.sid, k);
   if (dailyTotal(rec) === 10 && prev < 10 && row) confetti(row);
 });
@@ -500,11 +519,13 @@ function studentSheet(sid) {
   const g = group(); const st = g.students.find(s => s.id === sid);
   const rec = getRec(g, ui.date, sid) || blankRecord();
   sheet(`<h4>${esc(st.name)}</h4>
+    <label class="f" style="margin-top:0">Participation ticks</label>
+    <div class="step"><button class="btn ghost" id="pMinus">−</button><div><b id="pVal">P·${rec.P_ticks}</b><small id="pSc"> = ${pScore(rec.P_ticks)} pt</small></div><button class="btn ghost" id="pPlus">+</button></div>
     <label class="f">Note for ${prettyDate(ui.date)}</label>
     <input type="text" id="note" maxlength="140" value="${esc(rec.note)}" placeholder="One line…" enterkeyhint="done">
     <div class="btns"><button class="btn ghost" id="abs">${rec.absent ? '✅ Mark present' : '🚫 Mark absent'}</button>
     <button class="btn" data-close id="ok">Done</button></div>
-    <p class="muted" style="font-size:12px;margin:12px 2px 0">Tip: swipe a row left to toggle absent. Long-press P to remove a tick.</p>`,
+    <p class="muted" style="font-size:12px;margin:12px 2px 0">Tip: swipe a row left to toggle absent. Hold the P button to remove a tick.</p>`,
   (el, close) => {
     const inp = $('#note', el);
     const commit = () => {
@@ -514,6 +535,9 @@ function studentSheet(sid) {
     inp.addEventListener('input', commit);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); close(); } });
     $('#abs', el).onclick = () => { commit(); toggleAbsent(sid); close(); };
+    const showP = () => { const t = (getRec(g, ui.date, sid) || blankRecord()).P_ticks; $('#pVal', el).textContent = `P·${t}`; $('#pSc', el).textContent = ` = ${pScore(t)} pt`; };
+    $('#pMinus', el).onclick = () => { removeTick(sid); showP(); };
+    $('#pPlus', el).onclick = () => { updateRec(sid, r => { if (!r.absent) r.P_ticks += 1; }); buzz(12); refreshRow(sid, 'P'); showP(); };
   });
 }
 function summarySheet() {
