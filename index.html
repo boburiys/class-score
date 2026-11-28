@@ -56,11 +56,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .row .nm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px}
 .crit{width:44px;height:46px;border-radius:11px;background:var(--g0);color:var(--g0t);display:flex;flex-direction:column;
   align-items:center;justify-content:center;flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-.crit.holding{transform:scale(.88);filter:brightness(.75);transition:transform .45s,filter .45s}
 .row,.crit,.crit *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.step{display:flex;align-items:center;gap:10px}
-.step .btn{width:64px;flex:none;font-size:24px;padding:4px}
-.step div{flex:1;text-align:center}.step b{font-size:22px}.step small{color:var(--muted)}
+.lowbtn{font-size:16px}.lowbtn b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:6px}
+.s1dot{background:var(--amber);color:#1b1300}.s0dot{background:var(--g0);color:var(--g0t)}
 .crit .l{font-size:10px;font-weight:700;letter-spacing:.3px;opacity:.85}
 .crit .v{font-size:17px;font-weight:800;line-height:1}
 .crit.s1{background:var(--amber);color:#1b1300}
@@ -169,7 +167,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
    DATA LAYER  (single versioned localStorage key)
    ========================================================= */
 const STORE_KEY = 'classScore';
-const VERSION = 1;
+const VERSION = 2;
 const CRIT = ['H', 'HA', 'P', 'NT', 'M'];
 const CRIT_NAMES = { H: 'Homework', HA: 'Homework accuracy', P: 'Participation', NT: 'Note taking', M: 'Materials' };
 const DEMO_ID = 'demo-group';
@@ -182,7 +180,7 @@ const today = () => dateStr(new Date());
 const parseDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const prettyDate = (s, opt) => parseDate(s).toLocaleDateString(undefined, opt || { weekday: 'short', day: 'numeric', month: 'short' });
 
-function blankRecord() { return { H: 0, HA: 0, P_ticks: 0, NT: 0, M: 0, absent: false, late: false, note: '' }; }
+function blankRecord() { return { H: 0, HA: 0, P: 0, NT: 0, M: 0, absent: false, late: false, note: '' }; }
 function makeGroup(name, names) {
   return { id: uid(), name, students: names.map(n => ({ id: uid(), name: n, active: true })), sessions: [] };
 }
@@ -199,17 +197,26 @@ function seedData() {
       const skill = 0.35 + (i % 5) * 0.13;
       const v = () => (rnd() < skill ? 2 : rnd() < 0.6 ? 1 : 0);
       records[st.id] = rnd() < 0.08 ? Object.assign(blankRecord(), { absent: true })
-        : { H: v(), HA: v(), P_ticks: Math.floor(rnd() * 5 * skill + 0.5), NT: v(), M: v(), absent: false, note: '' };
+        : { H: v(), HA: v(), P: v(), NT: v(), M: v(), absent: false, late: false, note: '' };
     });
     demo.sessions.push({ date: dateStr(day), records });
   }
-  return { version: VERSION, settings: { pOne: 1, pTwo: 3, currentGroupId: DEMO_ID }, groups: [demo] };
+  return { version: VERSION, settings: { currentGroupId: DEMO_ID }, groups: [demo] };
 }
 // Future schema changes go here: if (data.version === 1) { ...; data.version = 2 }
 function migrate(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.groups)) throw new Error('Not a Class Score backup');
-  data.settings = Object.assign({ pOne: 1, pTwo: 3, currentGroupId: null }, data.settings || {});
+  data.settings = Object.assign({ currentGroupId: null }, data.settings || {});
   data.groups.forEach(g => { g.students = g.students || []; g.sessions = g.sessions || []; });
+  // v1 -> v2: P was a tally (P_ticks) converted with thresholds; it is now a plain 0/1/2 score like the others
+  if ((data.version || 1) < 2) {
+    const one = data.settings.pOne || 1, two = data.settings.pTwo || 3;
+    data.groups.forEach(g => g.sessions.forEach(se => Object.values(se.records).forEach(r => {
+      if (r.P === undefined) r.P = (r.P_ticks || 0) >= two ? 2 : (r.P_ticks || 0) >= one ? 1 : 0;
+      delete r.P_ticks;
+    })));
+    delete data.settings.pOne; delete data.settings.pTwo;
+  }
   data.version = VERSION;
   return data;
 }
@@ -227,10 +234,9 @@ save();
 /* =========================================================
    PURE SCORING FUNCTIONS  (scores are always derived)
    ========================================================= */
-function pScore(ticks, s = db.settings) { return ticks >= s.pTwo ? 2 : ticks >= s.pOne ? 1 : 0; }
 function scores(rec, s = db.settings) {
   rec = rec || blankRecord();
-  return { H: rec.H, HA: rec.HA, P: pScore(rec.P_ticks, s), NT: rec.NT, M: rec.M };
+  return { H: rec.H || 0, HA: rec.HA || 0, P: rec.P || 0, NT: rec.NT || 0, M: rec.M || 0 };
 }
 function dailyTotal(rec, s = db.settings) {
   if (!rec) return 0;
@@ -288,7 +294,7 @@ function rangeStats(group, fromDate, toDate, s = db.settings) {
    ========================================================= */
 const ui = { tab: 'today', date: today(), sort: 'name', quick: false, range: 'week', from: today(), to: today() };
 try { Object.assign(ui, JSON.parse(localStorage.getItem('classScore.ui') || '{}'), { tab: 'today', date: today() }); } catch (e) {}
-const saveUi = () => { try { localStorage.setItem('classScore.ui', JSON.stringify({ sort: ui.sort, quick: ui.quick, range: ui.range, from: ui.from, to: ui.to, pHint: ui.pHint })); } catch (e) {} };
+const saveUi = () => { try { localStorage.setItem('classScore.ui', JSON.stringify({ sort: ui.sort, quick: ui.quick, range: ui.range, from: ui.from, to: ui.to })); } catch (e) {} };
 
 function group() {
   return db.groups.find(g => g.id === db.settings.currentGroupId) || db.groups[0] || null;
@@ -434,7 +440,7 @@ function rowHtml(st, rec) {
   const sc = scores(r); const total = dailyTotal(r);
   const crits = CRIT.map(k => {
     const v = sc[k];
-    const label = k === 'P' ? `P·${r.P_ticks}` : k;
+    const label = k;
     return `<button class="crit s${v}" data-k="${k}" aria-label="${CRIT_NAMES[k]} ${v}"><span class="l">${label}</span><span class="v">${v}</span></button>`;
   }).join('');
   const sub = [r.late && !r.absent ? '⏰ late' : '', r.note ? `📝 ${esc(r.note)}` : ''].filter(Boolean).join(' · ');
@@ -459,68 +465,58 @@ function updateHeaderStats() {
   $('#avgBar').style.width = (st.average * 10) + '%';
 }
 
-/* tap / long-press / swipe on the list (one handler for everything) */
+/* tap / swipe on the list (one handler for everything) */
 let press = null;
-const LONG_MS = 450;
 app.addEventListener('pointerdown', e => {
   const row = e.target.closest('.row'); if (!row || ui.tab !== 'today') return;
-  const btn = e.target.closest('.crit');
-  const p = press = { row, btn, sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false, long: false, timer: null };
-  if (btn && btn.dataset.k === 'P') {
-    btn.classList.add('holding');
-    p.timer = setTimeout(() => {
-      btn.classList.remove('holding');
-      if (p.moved) return;
-      p.long = true;
-      askRemoveTick(p.sid);
-    }, LONG_MS);
-  }
+  press = { row, btn: e.target.closest('.crit'), sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false };
 });
-function askRemoveTick(sid, after) {
+/** Tapping a 2 asks before lowering it: choose 1 point, 0 points, or cancel. */
+function askLower(sid, k) {
   const g = group(); const st = g.students.find(s => s.id === sid);
-  const t = (getRec(g, ui.date, sid) || blankRecord()).P_ticks;
-  if (t <= 0) { buzz(8); toast('P is already 0'); return; }
   buzz(15);
-  ask(`Remove a P tick from ${st.name}?`, `P·${t} → P·${t - 1} (${pScore(t)} → ${pScore(t - 1)} pt)`, '↩︎ Remove tick',
-    () => { removeTick(sid); after && after(); }, true);
-}
-function removeTick(sid) {
-  const before = getRec(group(), ui.date, sid);
-  if (!before || before.P_ticks <= 0) { buzz(8); toast('P is already 0'); return; }
-  const rec = updateRec(sid, r => { r.P_ticks = Math.max(0, r.P_ticks - 1); });
-  buzz([10, 30, 10]); refreshRow(sid, 'P');
-  toast(`↩︎ P tick removed · P·${rec.P_ticks}`);
+  sheet(`<h4>Lower ${esc(st.name)}'s ${k}?</h4>
+    <p class="muted" style="margin:0 0 6px">${CRIT_NAMES[k]} is now 2 points. Set it to:</p>
+    <div class="btns"><button class="btn ghost lowbtn" data-v="1"><b class="s1dot">1</b> point</button>
+    <button class="btn ghost lowbtn" data-v="0"><b class="s0dot">0</b> points</button></div>
+    <div style="height:8px"></div><button class="btn ghost" data-close>Cancel · keep 2</button>`,
+  (el, close) => el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+    close();
+    updateRec(sid, r => { r[k] = +b.dataset.v; });
+    buzz([10, 30, 10]); refreshRow(sid, k);
+    toast(`↩︎ ${st.name} · ${k} = ${b.dataset.v}`);
+  }));
 }
 app.addEventListener('pointermove', e => {
   if (!press) return;
   const dx = e.clientX - press.x, dy = e.clientY - press.y;
-  if (Math.abs(dx) > 14 || Math.abs(dy) > 14) { press.moved = true; clearTimeout(press.timer); press.btn && press.btn.classList.remove('holding'); }
+  if (Math.abs(dx) > 14 || Math.abs(dy) > 14) press.moved = true;
   press.row.classList.toggle('swiping', dx < -30 && Math.abs(dy) < 30);
   press.row.classList.toggle('swiping-r', dx > 30 && Math.abs(dy) < 30);
 });
-// iOS often cancels a pointer during a still long-press: keep the hold timer running unless the finger moved
 app.addEventListener('pointercancel', () => {
-  if (press) { if (press.moved) clearTimeout(press.timer); press.row.classList.remove('swiping', 'swiping-r'); }
+  if (press) press.row.classList.remove('swiping', 'swiping-r');
   press = null;
 });
 app.addEventListener('pointerup', e => {
   if (!press) return;
-  const p = press; press = null; clearTimeout(p.timer);
-  p.row.classList.remove('swiping', 'swiping-r'); p.btn && p.btn.classList.remove('holding');
+  const p = press; press = null;
+  p.row.classList.remove('swiping', 'swiping-r');
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (dx < -70 && Math.abs(dy) < 40) return askAttendance(p.sid, 'absent');
   if (dx > 70 && Math.abs(dy) < 40) return askAttendance(p.sid, 'late');
-  if (p.moved || p.long) return;
+  if (p.moved) return;
   if (e.target.closest('.nm') && e.target.closest('.row') === p.row) return studentSheet(p.sid);
   if (!p.btn) return;
   const k = p.btn.dataset.k;
+  const cur = getRec(group(), ui.date, p.sid);
+  if (cur && !cur.absent && cur[k] === 2) return askLower(p.sid, k);
   const prev = dailyTotal(getRec(group(), ui.date, p.sid));
   const rec = updateRec(p.sid, r => {
     if (r.absent) return;
-    if (k === 'P') r.P_ticks += 1; else r[k] = (r[k] + 1) % 3;
+    r[k] = Math.min(2, (r[k] || 0) + 1);
   });
   buzz(12);
-  if (k === 'P' && !ui.pHint) { ui.pHint = true; saveUi(); toast('Tip: hold P to remove a tick'); }
   const row = refreshRow(p.sid, k);
   if (dailyTotal(rec) === 10 && prev < 10 && row) confetti(row);
 });
@@ -554,14 +550,12 @@ function studentSheet(sid) {
   const g = group(); const st = g.students.find(s => s.id === sid);
   const rec = getRec(g, ui.date, sid) || blankRecord();
   sheet(`<h4>${esc(st.name)}</h4>
-    <label class="f" style="margin-top:0">Participation ticks</label>
-    <div class="step"><button class="btn ghost" id="pMinus">−</button><div><b id="pVal">P·${rec.P_ticks}</b><small id="pSc"> = ${pScore(rec.P_ticks)} pt</small></div><button class="btn ghost" id="pPlus">+</button></div>
-    <label class="f">Note for ${prettyDate(ui.date)}</label>
+    <label class="f" style="margin-top:0">Note for ${prettyDate(ui.date)}</label>
     <input type="text" id="note" maxlength="140" value="${esc(rec.note)}" placeholder="One line…" enterkeyhint="done">
     <div class="btns"><button class="btn ghost" id="abs">${rec.absent ? '✅ Mark present' : '🚫 Mark absent'}</button>
     <button class="btn ghost" id="late">${rec.late && !rec.absent ? 'Remove late' : '⏰ Mark late'}</button></div>
     <div style="height:8px"></div><button class="btn" data-close id="ok">Done</button>
-    <p class="muted" style="font-size:12px;margin:12px 2px 0">Swipe a row ← for absent, → for late. Hold P to remove a tick.</p>`,
+    <p class="muted" style="font-size:12px;margin:12px 2px 0">Swipe a row ← for absent, → for late. Tap a green 2 to lower a score.</p>`,
   (el, close) => {
     const inp = $('#note', el);
     const commit = () => {
@@ -572,9 +566,6 @@ function studentSheet(sid) {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); close(); } });
     $('#abs', el).onclick = () => { commit(); close(); askAttendance(sid, 'absent'); };
     $('#late', el).onclick = () => { commit(); close(); askAttendance(sid, 'late'); };
-    const showP = () => { const t = (getRec(g, ui.date, sid) || blankRecord()).P_ticks; $('#pVal', el).textContent = `P·${t}`; $('#pSc', el).textContent = ` = ${pScore(t)} pt`; };
-    $('#pMinus', el).onclick = () => askRemoveTick(sid, showP);
-    $('#pPlus', el).onclick = () => { updateRec(sid, r => { if (!r.absent) r.P_ticks += 1; }); buzz(12); refreshRow(sid, 'P'); showP(); };
   });
 }
 function summarySheet() {
@@ -739,11 +730,6 @@ function renderSettings() {
     <div class="card"><label class="f" style="margin-top:0">Add students (paste a list, one per line)</label>
       <textarea id="bulk" placeholder="Aziz&#10;Malika&#10;…" style="min-height:80px"></textarea>
       <div style="height:8px"></div><button class="btn" id="bulkGo">Add to ${esc(g.name)}</button></div>
-    <h3>Participation (P) ticks</h3>
-    <div class="card"><div class="hstack">
-      <div><label class="f" style="margin-top:0">Ticks for 1 point</label><input type="number" min="1" id="p1" value="${db.settings.pOne}" inputmode="numeric"></div>
-      <div><label class="f" style="margin-top:0">Ticks for 2 points</label><input type="number" min="2" id="p2" value="${db.settings.pTwo}" inputmode="numeric"></div></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">Now: 0 ticks = 0 · ${db.settings.pOne}–${db.settings.pTwo - 1} = 1 · ${db.settings.pTwo}+ = 2</div></div>
     <h3>Export & backup</h3>
     <div class="card">
       <button class="btn ghost" id="csvToday">⬇︎ CSV · today's lesson</button>
@@ -781,11 +767,6 @@ function renderSettings() {
     const names = splitNames($('#bulk').value); if (!names.length) return;
     names.forEach(n => g.students.push({ id: uid(), name: n, active: true })); save(); render(); toast(`Added ${names.length} student(s)`);
   };
-  const thr = () => {
-    let a = Math.max(1, parseInt($('#p1').value) || 1), b = Math.max(a + 1, parseInt($('#p2').value) || a + 1);
-    db.settings.pOne = a; db.settings.pTwo = b; save(); render();
-  };
-  $('#p1').onchange = thr; $('#p2').onchange = thr;
   $('#csvToday').onclick = () => exportCsv(g, today(), today());
   $('#csvRange').onclick = () => exportCsv(g, $('#ef').value, $('#et').value);
   $('#jsonOut').onclick = exportJson;
@@ -800,7 +781,7 @@ function renderSettings() {
   $('#reset').onclick = () => {
     if (!confirm('Erase ALL groups, students and scores on this phone?')) return;
     if (!confirm('Really? Make a backup first if unsure.')) return;
-    db = { version: VERSION, settings: { pOne: 1, pTwo: 3, currentGroupId: null }, groups: [] }; save(); ui.tab = 'today'; render();
+    db = { version: VERSION, settings: { currentGroupId: null }, groups: [] }; save(); ui.tab = 'today'; render();
   };
 }
 

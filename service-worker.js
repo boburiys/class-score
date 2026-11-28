@@ -1,5 +1,5 @@
 // Offline cache: serve from cache instantly, refresh it in the background.
-const CACHE = 'class-score-v3';
+const CACHE = 'class-score-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
