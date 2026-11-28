@@ -12,6 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Next Level</title>
+<script>try{var t=localStorage.getItem('nl.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
   --bg:#0f1115;--card:#181b22;--card2:#21252f;--line:#2a2f3a;
@@ -132,7 +133,51 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 .sheet .btn{margin-top:8px}
 .toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:9px 14px;border-radius:12px;font-size:13px;z-index:60}
 @media (max-width:420px){.two{grid-template-columns:1fr}}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;border:1px solid var(--line)}
+.seg button{flex:1;padding:9px 8px;border-radius:9px;font-size:14px;color:var(--muted);min-height:40px;transition:background-color .2s,color .2s}
+.seg button.on{background:var(--card);color:var(--text);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
+/* ---------- paper planner (print / PDF) ---------- */
+.ptools{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
+.pv{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:20px}
+.pwrap{position:relative;overflow:hidden;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35);flex:none}
+.page{position:absolute;left:0;top:0;width:794px;height:1123px;transform-origin:top left;background:#fff;color:#2b2b2b;
+  padding:46px 52px 50px;display:flex;flex-direction:column;gap:12px;font-family:'Quicksand',system-ui,sans-serif;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page .ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:6px}
+.page .brand{line-height:.86}
+.page .brand b{display:block;font:900 76px/0.9 'Roboto Slab',Georgia,serif;color:#5a5a5a;letter-spacing:-1px}
+.page .brand span{display:block;font:700 33px/1 'Roboto Slab',Georgia,serif;color:#2b2b2b;margin-top:6px;letter-spacing:.3px}
+.page .doodles{flex:1;height:110px;display:flex;justify-content:flex-end}
+.page .doodles svg{height:110px;width:auto}
+.page .bx{border:1.6px solid #6b6b6b;border-radius:2px;padding:9px 13px;position:relative;overflow:hidden;min-width:0;box-shadow:3px 3px 0 #cfcfcf}
+.page .bx::before{content:'';position:absolute;inset:3px;border:1px solid #d2d2d2;border-radius:1px;pointer-events:none}
+.page .lb{font:600 15px/1 'Quicksand',system-ui,sans-serif;color:#555;margin-right:8px;white-space:nowrap}
+.page .hw{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#1b2340;white-space:pre-wrap;line-height:1.38;word-wrap:break-word}
+.page .inl{display:flex;align-items:center;min-height:46px}
+.page .inl .hw{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page .r3{display:grid;grid-template-columns:1.1fr .85fr 1.3fr;gap:14px}
+.page .r2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.page .split{display:flex;flex-direction:column}
+.page .split hr{border:0;border-top:1.6px solid #6b6b6b;margin:6px -2px}
+.page .pgrow{flex:1}
+.page .foot{font:600 11px 'Quicksand',sans-serif;color:#9a9a9a;text-align:right;margin-top:-4px}
+.page .clist{list-style:none;margin:6px 0 0;padding:0}
+.page .clist li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed #c9c9c9;align-items:baseline}
+.page .clist .m{width:42px;text-align:right;font:700 15px 'Quicksand',sans-serif;color:#6a48f5}
+.page .clist .tick{width:16px;height:16px;border:1.5px solid #888;border-radius:3px;flex:none;align-self:center}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  body>*:not(#app),#app>*:not(.pv){display:none!important}
+  #app{padding:0!important;max-width:none!important}
+  .pv{display:block;padding:0;gap:0}
+  .pwrap{width:auto!important;height:auto!important;box-shadow:none!important;border-radius:0;overflow:visible;break-after:page;page-break-after:always}
+  .pwrap:last-child{break-after:auto;page-break-after:auto}
+  .page{position:relative;transform:none!important;width:210mm;height:296mm}
+}
 </style>
+<link rel="stylesheet" href="common.css">
 </head>
 <body>
 <div id="app"></div>
@@ -207,11 +252,11 @@ const hasPlan = c => { const p = db.plans[c]; return !!(p && (FIELDS.some(([k]) 
 /* =========================================================
    UI helpers
    ========================================================= */
-function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1600); setTimeout(() => t.remove(), 1900); }
 function sheet(html, mount) {
   const sc = document.createElement('div'); sc.className = 'scrim';
   sc.innerHTML = `<div class="sheet">${html}</div>`; document.body.appendChild(sc);
-  const close = () => sc.remove();
+  const close = () => { if (sc.classList.contains('closing')) return; sc.classList.add('closing'); setTimeout(() => sc.remove(), 230); };
   let armed = false;   // ignore the click that opened the sheet
   sc.addEventListener('pointerdown', () => { armed = true; }, true);
   sc.addEventListener('click', e => { if (!armed) return; if (e.target === sc || e.target.closest('[data-close]')) close(); });
@@ -249,12 +294,30 @@ function md(src) {   // tiny markdown: ### headings, tables, lists, **bold**, *i
 const app = $('#app');
 function route() {
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', more: 'more', bank: 'more' }[page] || 'today';
+  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'more' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
-     more: renderMore, bank: renderBank }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), more: renderMore, bank: renderBank }[page] || renderToday)();
 }
-addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+let enterT;
+function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
+  app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
+  clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 700);
+}
+addEventListener('hashchange', () => { route(); animateIn(); window.scrollTo(0, 0); });
+
+/* ---------- theme: system / light / dark ---------- */
+function getTheme() { try { return localStorage.getItem('nl.theme') || 'system'; } catch (e) { return 'system'; } }
+function isDark() { const t = getTheme(); return t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches); }
+function setTheme(t) {
+  const root = document.documentElement; root.classList.add('theming');
+  try { localStorage.setItem('nl.theme', t); } catch (e) {}
+  if (t === 'system') delete root.dataset.theme; else root.dataset.theme = t;
+  syncThemeColor(); setTimeout(() => root.classList.remove('theming'), 400);
+}
+function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', isDark() ? '#0f1115' : '#f3f4f8'); }
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { syncThemeColor(); });
+syncThemeColor();
 
 /* ---------- TODAY ---------- */
 function renderToday() {
@@ -280,8 +343,10 @@ function renderToday() {
       <div class="sub" style="margin-top:5px">${done}/${ITEMS.length} classes${last ? ` · last: ${label(item(last.c))} on ${pretty(last.date)}` : ''}</div>
     </div>`;
   }).join('');
-  app.innerHTML = `<div class="top"><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1></div>
+  app.innerHTML = `<div class="top"><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
+      <button class="ibtn" id="themeBtn" aria-label="Switch day / night mode">${isDark() ? '☀️' : '🌙'}</button></div>
     ${cards || `<div class="card"><b>No groups yet.</b><p class="muted">Create your groups and students in Scores, then they show up here.</p><a class="chip" href="scores.html">Open Scores</a></div>`}`;
+  $('#themeBtn').onclick = () => { setTheme(isDark() ? 'light' : 'dark'); $('#themeBtn').textContent = isDark() ? '☀️' : '🌙'; };
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, '✓ Mark taught',
@@ -336,6 +401,7 @@ function renderLesson(code) {
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>
+      ${p ? `<a class="chip ghost" href="#/print/${code}" style="text-transform:none;letter-spacing:0;margin-right:6px">🖨️ Print / PDF</a>` : ''}
       <a class="chip ${p ? 'ghost' : ''}" href="#/edit/${code}" style="text-transform:none;letter-spacing:0">${p ? '✏️ Edit' : '＋ Start plan'}</a></h3>
     ${p ? `<div class="paper">${fld('topic', 'Lesson topic')}${fld('objectives', 'Learning objectives')}
         <div class="two">${fld('materials', 'Materials needed')}${fld('sm', "Students' materials (S.M.)")}</div>
@@ -411,12 +477,122 @@ function renderEdit(code) {
     () => { delete db.plans[code]; save(); location.hash = `#/lesson/${code}`; }, true);
 }
 
+/* ---------- PRINT / PDF: the paper "Lesson Daily Planner" ---------- */
+const DOODLES = `<svg viewBox="0 0 430 112" fill="none" stroke="#6b6b6b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(4,14) rotate(-8 40 40)"><path d="M8 6h56l8 10v62H8z"/><path d="M18 22h40M18 32h44M18 42h38M18 52h30"/>
+    <path d="M58 70l26-34 7 5-26 34-9 3z"/><path d="M81 40l7 5"/></g>
+  <g transform="translate(112,10)"><path d="M6 20c20-8 38-6 54 6 16-12 34-14 54-6v70c-20-8-38-6-54 6-16-12-34-14-54-6z"/>
+    <path d="M60 26v70"/><path d="M16 34c12-4 24-3 34 3M16 46c12-4 24-3 34 3M16 58c12-4 24-3 34 3M70 37c10-6 22-7 34-3M70 49c10-6 22-7 34-3M70 61c10-6 22-7 34-3"/></g>
+  <g transform="translate(244,16)"><path d="M4 40L74 6 58 74 38 54z"/><path d="M74 6L38 54v22l10-16"/><path d="M30 80c-6 6-2 12-8 18" stroke-dasharray="3 5"/></g>
+  <g transform="translate(330,14)"><rect x="10" y="4" width="78" height="56" rx="5"/><rect x="18" y="12" width="62" height="40" rx="2"/>
+    <path d="M30 20h22v14H30zM56 24h16M56 30h12M28 42h44"/><path d="M2 66h94l-8 14H10z"/><path d="M14 72h70M40 76h18"/></g></svg>`;
+function paperPages(code, opts) {
+  const it = item(code), p = db.plans[code] || {};
+  const e = v => esc((v || '').trim());
+  const steps = (p.structure || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const structure = esc(steps.join(' → ')) + ((p.hw || '').trim() ? `\n\nHW: ${e(p.hw)}` : '');
+  const date = opts.date ? pretty(opts.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const foot = `Next Level · ${label(it)} ${esc(it.review ? '' : it.t)} · ${esc(C.book)} ${pages(it)}`;
+  const page1 = `<div class="page">
+    <div class="ph"><div class="brand"><b>Lesson</b><span>Daily Planner</span></div><div class="doodles">${DOODLES}</div></div>
+    <div class="r3"><div class="bx inl"><span class="lb">date:</span><span class="hw fl">${esc(date)}</span></div>
+      <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
+      <div class="bx inl"><span class="lb">subject:</span><span class="hw fl">${e(p.subject)}</span></div></div>
+    <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${e(p.topic)}</span></div>
+    <div class="bx fit" style="height:122px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
+    <div class="r2" style="height:232px">
+      <div class="bx fit"><div class="hw"><span class="lb">materials needed:</span>${e(p.materials)}${(p.sm || '').trim() ? `\n<span class="lb">S.M.:</span>${e(p.sm)}` : ''}</div></div>
+      <div class="bx split"><div class="fit pgrow" style="min-height:0"><div class="hw"><span class="lb">hook/intro:</span>${e(p.hook)}</div></div><hr>
+        <div class="fit" style="height:72px"><div class="hw"><span class="lb">mid-lesson:</span>${e(p.mid)}</div></div></div></div>
+    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${structure}</div></div>
+    <div class="bx fit" style="height:128px"><div class="hw"><span class="lb">closure:</span>${e(p.closure)}</div></div>
+    <div class="foot">${foot}</div></div>`;
+  const st = p.steps || [];
+  const page2 = !opts.cheat ? '' : `<div class="page">
+    <div class="ph"><div class="brand"><b style="font-size:54px">Lesson</b><span>Cheat Card</span></div><div class="doodles" style="transform:scale(.8);transform-origin:right bottom">${DOODLES}</div></div>
+    <div class="r3"><div class="bx inl"><span class="lb">date:</span><span class="hw fl">${esc(date)}</span></div>
+      <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
+      <div class="bx inl"><span class="lb">unit:</span><span class="hw fl">${label(it)}</span></div></div>
+    <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${e(p.topic)}</span></div>
+    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">timeline (120 min):</span><ul class="clist">${st.map(x => `<li><span class="tick"></span><span class="m">${esc(x.m)}</span><span>${esc(x.t)}</span></li>`).join('') || '<li>—</li>'}</ul></div></div>
+    <div class="bx fit" style="height:210px"><div class="hw"><span class="lb">after class: what worked, what to change</span>\n${e(p.after)}</div></div>
+    <div class="foot">${foot} · page 2</div></div>`;
+  return [page1, page2].filter(Boolean);
+}
+function fitPaper(root) {   // shrink the "handwriting" until every box fits, like writing smaller on paper
+  root.querySelectorAll('.fit').forEach(box => {
+    const hw = box.querySelector('.hw'); let size = 21; hw.style.fontSize = size + 'px';
+    while (box.scrollHeight > box.clientHeight + 1 && size > 10) { size -= .5; hw.style.fontSize = size + 'px'; }
+  });
+  root.querySelectorAll('.hw.fl').forEach(hw => {
+    let size = 21; hw.style.fontSize = size + 'px';
+    while (hw.scrollWidth > hw.clientWidth + 1 && size > 11) { size -= .5; hw.style.fontSize = size + 'px'; }
+  });
+}
+function loadScript(src) {
+  return new Promise((ok, bad) => { if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+}
+const printOpts = { date: '', cheat: false };
+function renderPrint(code) {
+  const it = item(code); if (!it || !db.plans[code]) { location.hash = '#/course'; return; }
+  app.innerHTML = `<div class="ptools"><a class="crumb" href="#/lesson/${code}">‹ ${label(it)} ${esc(it.review ? '' : it.t)}</a>
+      <div class="lh" style="font-size:20px">Print / PDF</div>
+      <div class="row2" style="margin-top:8px"><div><label class="f" style="margin-top:4px">Date on the sheet</label><input type="date" id="pDate" value="${printOpts.date}"></div>
+        <div><label class="f" style="margin-top:4px">Extra page</label><button class="chip ${printOpts.cheat ? '' : 'ghost'}" id="pCheat" style="width:100%;justify-content:center;min-height:44px">${printOpts.cheat ? '✓ ' : '＋ '}Cheat card</button></div></div>
+      <div class="row2" style="margin-top:10px"><button class="btn" id="pPdf">⬇︎ Download PDF</button><button class="btn ghost" id="pPrint">🖨️ Print</button></div></div>
+    <div class="pv" id="pv"></div>`;
+  const draw = () => {
+    const pv = $('#pv'); if (!pv) return;
+    pv.innerHTML = paperPages(code, printOpts).map(h => `<div class="pwrap">${h}</div>`).join('');
+    scale(); fitPaper(pv);
+    document.fonts && document.fonts.ready.then(() => fitPaper(pv));
+  };
+  const scale = () => {
+    const pv = $('#pv'); if (!pv) return; const sc = Math.min(1, (pv.clientWidth || app.clientWidth - 24) / 794);
+    pv.querySelectorAll('.pwrap').forEach(w => { w.style.width = 794 * sc + 'px'; w.style.height = 1123 * sc + 'px'; w.firstElementChild.style.transform = `scale(${sc})`; });
+  };
+  window.onresize = scale;
+  $('#pDate').onchange = e => { printOpts.date = e.target.value; draw(); };
+  $('#pCheat').onclick = () => { printOpts.cheat = !printOpts.cheat; renderPrint(code); };
+  $('#pPrint').onclick = () => { document.title = `Lesson ${label(it)} – ${it.t}`; window.print(); setTimeout(() => { document.title = 'Next Level'; }, 1000); };
+  $('#pPdf').onclick = async () => {
+    const btn = $('#pPdf'); btn.disabled = true; btn.textContent = '⏳ Making PDF…';
+    try {
+      await Promise.all([loadScript('vendor/html2canvas.min.js'), loadScript('vendor/jspdf.umd.min.js')]);
+      if (document.fonts) await document.fonts.ready;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+      const pagesEl = [...document.querySelectorAll('#pv .page')];
+      for (let i = 0; i < pagesEl.length; i++) {
+        const canvas = await html2canvas(pagesEl[i], { scale: 2, backgroundColor: '#ffffff', logging: false, width: 794, height: 1123,
+          windowWidth: 794, scrollX: 0, scrollY: 0,
+          onclone: doc => doc.querySelectorAll('.page').forEach(pg => { pg.style.transform = 'none'; pg.parentElement.style.width = '794px'; pg.parentElement.style.height = '1123px'; }) });
+        if (i) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      }
+      const name = `Lesson-${label(it).replace(/\s+/g, '-')}-${it.t.replace(/[^\w]+/g, '-').replace(/-+$/, '')}.pdf`;
+      const blob = pdf.output('blob');
+      const file = typeof File === 'function' ? new File([blob], name, { type: 'application/pdf' }) : null;
+      window.__lastPdf = { name, size: blob.size, pages: pagesEl.length };
+      const phone = matchMedia('(pointer: coarse)').matches;   // phones: share sheet (Save to Files / Print); computers: normal download
+      if (phone && file && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+    } catch (err) { console.warn(err); toast('Could not make the PDF. Try Print → Save as PDF'); }
+    btn.disabled = false; btn.textContent = '⬇︎ Download PDF';
+  };
+  draw();
+}
+
 /* ---------- MORE ---------- */
 function renderMore() {
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
     <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>🎲 Hooks & energizers</b><div class="sub">Your bank of 5-minute starters and mid-lesson games</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>✅ Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
+    <h3>Appearance</h3>
+    <div class="card"><div class="seg" id="themeSeg">${[['system', '⚙️ Auto'], ['light', '☀️ Day'], ['dark', '🌙 Night']].map(([k, l]) =>
+      `<button data-th="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="hint">Auto follows your phone's light/dark setting.</div></div>
     <h3>Defaults for new plans</h3>
     <div class="card"><div class="row2"><div><label class="f">Grade</label><input type="text" id="sg" value="${esc(db.settings.grade)}"></div>
       <div><label class="f">Subject</label><input type="text" id="ss" value="${esc(db.settings.subject)}"></div></div></div>
@@ -425,6 +601,8 @@ function renderMore() {
       <button class="btn" id="exp">⬇︎ Download backup (plans + scores)</button><div style="height:8px"></div>
       <button class="btn ghost" id="imp">⬆︎ Restore from backup</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
     <p class="sub" style="text-align:center;margin-top:20px">Next Level · ${esc(C.book)}</p>`;
+  app.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
+    setTheme(b.dataset.th); app.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || 'F1'; save(); };
   $('#ss').onchange = e => { db.settings.subject = e.target.value.trim() || 'English'; save(); };
   $('#exp').onclick = () => {
@@ -450,7 +628,7 @@ function renderBank() {
     <div class="card md" style="padding:4px 14px 10px">${md(db.bank)}</div>`;
 }
 
-route();
+route(); animateIn();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 </script>
 </body>

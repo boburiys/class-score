@@ -12,6 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Scores · Next Level</title>
+<script>try{var t=localStorage.getItem('nl.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
   --bg:#0f1115;--card:#181b22;--card2:#21252f;--line:#2a2f3a;
@@ -144,6 +145,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
   padding:9px 14px;border-radius:12px;font-size:13px;z-index:60;animation:fade .15s}
 .confetti{position:fixed;width:8px;height:12px;border-radius:2px;z-index:70;pointer-events:none}
 </style>
+<link rel="stylesheet" href="common.css">
 </head>
 <body>
 <div id="app"></div>
@@ -326,12 +328,12 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (
 const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
+  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1600); setTimeout(() => t.remove(), 1900);
 }
 function sheet(html, mount) {
   const sc = document.createElement('div'); sc.className = 'scrim';
   sc.innerHTML = `<div class="sheet">${html}</div>`;
-  const close = () => sc.remove();
+  const close = () => { if (sc.classList.contains('closing')) return; sc.classList.add('closing'); setTimeout(() => sc.remove(), 230); };
   // Only react to taps that START inside the sheet: the finger that opened it (tap, swipe or hold) may lift on top of it.
   let armed = false;
   sc.addEventListener('pointerdown', () => { armed = true; }, true);
@@ -796,6 +798,7 @@ function renderSettings() {
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   if (b.dataset.t === 'today') ui.date = today();
   ui.tab = b.dataset.t; render(); window.scrollTo(0, 0);
+  app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); setTimeout(() => app.classList.remove('enter'), 700);
 });
 document.querySelectorAll('#sortSeg button').forEach(b => b.onclick = () => { ui.sort = b.dataset.s; saveUi(); render(); });
 $('#quickBtn').onclick = () => { ui.quick = !ui.quick; saveUi(); buzz(10); render(); };
@@ -806,7 +809,13 @@ document.addEventListener('visibilitychange', () => {
   if (ui.date === bootDay) ui.date = today();   // only roll over if you weren't editing a past day
   bootDay = today(); render();
 });
+(function syncTheme() {
+  const t = (() => { try { return localStorage.getItem('nl.theme') || 'system'; } catch (e) { return 'system'; } })();
+  const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#0f1115' : '#f3f4f8');
+})();
 render();
+app.classList.add('enter'); setTimeout(() => app.classList.remove('enter'), 700);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('service-worker.js').catch(() => {});
 }
