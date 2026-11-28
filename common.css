@@ -56,3 +56,34 @@ html.theming,html.theming *{transition:background-color .35s ease,color .35s eas
   .chip:active,.btn:active,.sbtn:active,.ibtn:active,.item:active,.les:active,.next:active,.tgl:active,summary:active{transform:scale(.97)}
   details>summary::after{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 }
+
+/* ---------- hover (mouse / trackpad only, so phones never get "stuck" hover) ---------- */
+a,button,summary,label[for],select{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+@media (hover:hover) and (pointer:fine){
+  .chip,.btn,.sbtn,.ibtn,.tgl,.seg button,.gcard,.next,.les,.unit>summary,details.more>summary,.item,.card[href],.wbox,.pwrap,.crit,.row,.tabs a,.tabs button,.crumb,.logo{
+    transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background-color .2s,border-color .2s,filter .2s,color .2s}
+  .chip:hover,.btn:hover{filter:brightness(1.1);box-shadow:0 6px 18px -6px rgba(106,72,245,.6)}
+  .chip.ghost:hover,.btn.ghost:hover,.sbtn:hover,.tgl:hover{filter:none;box-shadow:none;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card2))}
+  .chip.ok:hover{box-shadow:none;border-color:var(--green)}
+  .btn.danger:hover{background:rgba(239,68,68,.1);box-shadow:none}
+  .ibtn:hover{border-color:var(--accent);transform:rotate(-8deg) scale(1.06)}
+  .gcard:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 14px 34px -18px rgba(0,0,0,.45)}
+  .next:hover{background:color-mix(in srgb,var(--accent) 12%,var(--card2))}
+  .next:hover .t{color:var(--soft)}
+  .les:hover{background:var(--card2)}
+  .les:hover .code{color:var(--accent)}
+  .les:hover .tt div:first-child{transform:translateX(3px);transition:transform .2s}
+  .unit>summary:hover,details.more>summary:hover{background:var(--card2)}
+  .item:hover,.card[href]:hover{transform:translateY(-2px);box-shadow:0 10px 26px -16px rgba(0,0,0,.4)}
+  .wbox:hover{transform:translateY(-2px)}
+  .pwrap:hover{box-shadow:0 14px 40px rgba(0,0,0,.35)}
+  .tabs a:hover,.tabs button:hover{color:var(--text)}
+  .tabs a:hover i,.tabs button:hover i{filter:none;opacity:1;transform:translateY(-2px)}
+  .tabs a i,.tabs button i{transition:transform .2s,filter .2s,opacity .2s}
+  .crumb:hover{color:var(--accent)}
+  .logo:hover{transform:rotate(-6deg) scale(1.05)}
+  .crit:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  .row:hover{background:var(--card2)}
+  .seg button:not(.on):hover{color:var(--text)}
+}

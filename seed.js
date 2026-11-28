@@ -14,6 +14,8 @@ window.SEED = {
    "structure": "Start the lesson with an intro + routine + rules, then the hook warm-up\nGrammar intro: alphabet + syllables, numbers + days of the week\nRules, explain vocab with it, discussion\nStudent activity: where they are from\nFamous people questions\nAlphabet + countries cards\nGrammar be (pos/neg) + exercises from the book",
    "hw": "Essay (about themselves); syllables + alphabet + numbers; workbook + student's book activities; vocabulary",
    "closure": "Review the whole class, give HW, group prep, repeat the rules and finish.",
+   "grammar": "be (+): I'm · you're · he's / she's / it's · we're · they're\nbe (−): I'm not · you aren't · he/she/it isn't · we/they aren't\nI'm from Uzbekistan. Ali's Uzbek. She isn't Russian. We aren't Korean.",
+   "nextPrep": "1.2 Where are you?: audio 1.5–1.9 · 10 number cards for the line-up · word cards YOU / ARE / FROM / NAMANGAN · check the Tashkent → Tokyo km for Higher or lower",
    "steps": [
     {
      "m": 0,
@@ -82,6 +84,8 @@ window.SEED = {
    "structure": "Short revision of the previous lesson\nTalk about places and start the hook activity\nBig numbers intro → teen / ty\nGrammar: be questions → a set of questions (about places, numbers, facts)\nShort forms 'm 's 're + exercises in the book\nMid-lesson activity: number cards + listening exercises + reading\nbe-question fact check: did you understand today's topic?",
    "hw": "Workbook + student's book + essay + revision + questions + vocab",
    "closure": "Review, give HW, rules and finish. Return previous lesson HW + feedback (essays).",
+   "grammar": "be questions: move am / is / are to the front → You are from Namangan. → Are you from Namangan?\nShort answers: Yes, I am. / No, I'm not. · Yes, it is. / No, it isn't. (never \"Yes, it's.\")\nWh- questions: Where are you? How far is it? What's it like?",
+   "nextPrep": "1.3 What's in your bag?: pack my bag (keys, wallet, phone, water, tissues, umbrella, watch, headphones, magazine, old card) · audio 1.10–1.11 · A4 paper for drawing",
    "steps": [
     {
      "m": 0,
@@ -150,6 +154,8 @@ window.SEED = {
    "structure": "Revision of the previous lesson (be questions + numbers)\nAsk HW questions\nContinue with the hook activity\nVocab (everyday things) → student activity (what's in my bag)\nGrammar (a/an + plurals) → use cases → examples with everyday things\nReading (prep + discussion + questions)\nMid-lesson: Simon says\nListening (airport security) → grammar (this/that)\nCafé Hub explanation → HW feedback → video → freestyle",
    "hw": "Café Hub + review + workbook + student's book + vocab\n* Next class: quiz",
    "closure": "",
+   "grammar": "a + consonant sound: a watch, a key · an + vowel sound: an umbrella, an old card\nPlurals: + s (keys) · + es (watches) · y → ies (countries)\nthis = one, near · these = many, near · that = one, far · those = many, far",
+   "nextPrep": "1.4 Good morning (Café Hub): video on laptop / projector · print the form on p.160 · prepare the Unit 1 quiz",
    "steps": [
     {
      "m": 0,
@@ -214,6 +220,8 @@ window.SEED = {
    "structure": "",
    "hw": "",
    "closure": "",
+   "grammar": "Greetings: Hi / Hello / Good morning · How are you? – Fine, thanks. / Not too bad.\nIntroductions: This is my friend … · Nice to meet you. – You, too.",
+   "nextPrep": "Unit 1 Review: print the mini test · 2 markers for the board race · list of Unit 1 words for Hot seat",
    "steps": [],
    "guide": ""
   },
@@ -229,6 +237,8 @@ window.SEED = {
    "structure": "",
    "hw": "",
    "closure": "",
+   "grammar": "Unit 1 grammar: be (+ / − / ?) · a / an + plurals · this / that / these / those",
+   "nextPrep": "2.1 Family: start the 2.1 plan · family photo for the hook",
    "steps": [],
    "guide": ""
   }

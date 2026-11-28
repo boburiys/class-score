@@ -133,6 +133,37 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 .sheet .btn{margin-top:8px}
 .toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:9px 14px;border-radius:12px;font-size:13px;z-index:60}
 @media (max-width:420px){.two{grid-template-columns:1fr}}
+.logo{width:40px;height:40px;border-radius:11px;box-shadow:0 4px 14px rgba(106,72,245,.35)}
+.ggrid{display:grid;gap:10px}
+.ggrid .gcard{margin:0}
+.strip{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin:-2px 0 10px;font-size:13.5px;line-height:1.35}
+.strip>span{font-size:18px;line-height:1.1}
+.strip b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+.strip.gram{background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28)}.strip.gram b{color:var(--sky)}
+.strip.prep{background:rgba(245,165,36,.1);border:1px solid rgba(245,165,36,.3)}.strip.prep b{color:var(--amber)}
+.wrapup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.wbox{border-radius:var(--r);padding:12px 14px;background:var(--card);box-shadow:var(--shadow)}
+.wbox .wh{font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin-bottom:6px}
+.wbox .vv{white-space:pre-wrap;font-size:14px}
+.wbox .vv.empty{color:var(--muted);font-style:italic}
+.wbox.gram{border-top:3px solid var(--sky)}.wbox.gram .wh{color:var(--sky)}
+.wbox.prep{border-top:3px solid var(--amber)}.wbox.prep .wh{color:var(--amber)}
+.wrapedit{border-left:3px solid var(--sky)}
+.hero{border-radius:20px;padding:14px 16px 16px;margin:0 0 12px;
+  background:linear-gradient(135deg,hsl(var(--uh) 80% 60% / .22),hsl(var(--uh) 80% 60% / .04) 70%);border:1px solid hsl(var(--uh) 70% 60% / .3)}
+.hero .crumb{display:inline-block;margin-bottom:2px}
+.hero .lh{margin-top:2px}
+.ubadge{display:inline-grid;place-items:center;min-width:30px;height:24px;padding:0 7px;border-radius:7px;font-size:12px;font-weight:800;
+  background:hsl(var(--uh) 80% 60% / .2);color:hsl(var(--uh) 80% 45%)}
+.unit .no{background:hsl(var(--uh) 80% 60% / .16)!important;color:hsl(var(--uh) 85% 62%)}
+.unit[open] .no{background:hsl(var(--uh) 75% 55%)!important;color:#fff}
+.unit[open]{box-shadow:inset 3px 0 0 hsl(var(--uh) 75% 58%),var(--shadow)}
+@media (max-width:560px){.wrapup{grid-template-columns:1fr}}
+@media (min-width:760px){
+  #app{max-width:880px;padding-left:20px;padding-right:20px}
+  .ggrid{grid-template-columns:1fr 1fr}
+  .top h1{font-size:30px}
+}
 .seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;border:1px solid var(--line)}
 .seg button{flex:1;padding:9px 8px;border-radius:9px;font-size:14px;color:var(--muted);min-height:40px;transition:background-color .2s,color .2s}
 .seg button.on{background:var(--card);color:var(--text);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -142,19 +173,19 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 .pv{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:20px}
 .pwrap{position:relative;overflow:hidden;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35);flex:none}
 .page{position:absolute;left:0;top:0;width:794px;height:1123px;transform-origin:top left;background:#fff;color:#2b2b2b;
-  padding:46px 52px 50px;display:flex;flex-direction:column;gap:12px;font-family:'Quicksand',system-ui,sans-serif;
+  padding:36px 48px 40px;display:flex;flex-direction:column;gap:10px;font-family:'Quicksand',system-ui,sans-serif;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page .ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:6px}
 .page .brand{line-height:.86}
-.page .brand b{display:block;font:900 76px/0.9 'Roboto Slab',Georgia,serif;color:#5a5a5a;letter-spacing:-1px}
-.page .brand span{display:block;font:700 33px/1 'Roboto Slab',Georgia,serif;color:#2b2b2b;margin-top:6px;letter-spacing:.3px}
-.page .doodles{flex:1;height:110px;display:flex;justify-content:flex-end}
-.page .doodles svg{height:110px;width:auto}
+.page .brand b{display:block;font:900 64px/0.9 'Roboto Slab',Georgia,serif;color:#5a5a5a;letter-spacing:-1px}
+.page .brand span{display:block;font:700 28px/1 'Roboto Slab',Georgia,serif;color:#2b2b2b;margin-top:6px;letter-spacing:.3px}
+.page .doodles{flex:1;height:92px;display:flex;justify-content:flex-end}
+.page .doodles svg{height:92px;width:auto}
 .page .bx{border:1.6px solid #6b6b6b;border-radius:2px;padding:9px 13px;position:relative;overflow:hidden;min-width:0;box-shadow:3px 3px 0 #cfcfcf}
 .page .bx::before{content:'';position:absolute;inset:3px;border:1px solid #d2d2d2;border-radius:1px;pointer-events:none}
 .page .lb{font:600 15px/1 'Quicksand',system-ui,sans-serif;color:#555;margin-right:8px;white-space:nowrap}
-.page .hw{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#1b2340;white-space:pre-wrap;line-height:1.38;word-wrap:break-word}
-.page .inl{display:flex;align-items:center;min-height:46px}
+.page .hw{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#1b2340;white-space:pre-wrap;line-height:1.3;word-wrap:break-word}
+.page .inl{display:flex;align-items:center;min-height:42px}
 .page .inl .hw{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .page .r3{display:grid;grid-template-columns:1.1fr .85fr 1.3fr;gap:14px}
 .page .r2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -197,12 +228,13 @@ details.more[open]>summary::after{transform:rotate(90deg)}
    nextLevel = { version, settings:{grade,subject}, plans:{ code: plan }, progress:{ groupId:{ code:{date} } }, bank, routine }
    Groups and students live in Class Score's store ("classScore") — read here, edited in Scores.
    ========================================================= */
-const KEY = 'nextLevel', VERSION = 1;
+const KEY = 'nextLevel', VERSION = 2;
 const FIELDS = [
   ['topic', 'Lesson topic'], ['objectives', 'Learning objectives'],
   ['materials', 'Materials needed'], ['sm', "Students' materials (S.M.)"],
   ['hook', 'Hook / intro'], ['mid', 'Mid-lesson'],
   ['structure', 'Lesson structure'], ['hw', 'Homework'], ['closure', 'Closure'],
+  ['grammar', 'Grammar wrap-up'], ['nextPrep', 'Prep for next class'],
 ];
 const pad = n => String(n).padStart(2, '0');
 const dateStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -213,10 +245,21 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = (s, el = document) => el.querySelector(s);
 
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.version) return d; } catch (e) {}
   const S = window.SEED || { plans: {}, routine: [], bank: '' };
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.version) return migrate(d, S); } catch (e) {}
   return { version: VERSION, settings: { grade: 'F1', subject: 'English' }, plans: JSON.parse(JSON.stringify(S.plans)),
            progress: {}, bank: S.bank, routine: S.routine };
+}
+function migrate(d, S) {
+  if (d.version < 2) {   // v2: grammar wrap-up + prep for next class (filled from the Unit 1 seed, never overwriting)
+    for (const [c, sp] of Object.entries(S.plans)) {
+      const p = d.plans[c]; if (!p) continue;
+      if (!(p.grammar || '').trim() && sp.grammar) p.grammar = sp.grammar;
+      if (!(p.nextPrep || '').trim() && sp.nextPrep) p.nextPrep = sp.nextPrep;
+    }
+    d.version = 2;
+  }
+  return d;
 }
 let db = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('⚠️ Could not save'); } };
@@ -247,6 +290,14 @@ function lastFor(gid) {
   for (const [c, v] of Object.entries(t)) if (!best || v.date > best.date) best = { c, date: v.date };
   return best;
 }
+function autoPrep(code) {   // when "prep for next class" is empty: next lesson + its materials
+  const it = item(code); const nx = ITEMS[ITEMS.indexOf(it) + 1]; if (!nx) return '';
+  const np = db.plans[nx.c];
+  return `${label(nx)} ${nx.review ? '' : nx.t}: ` + (np && (np.materials || '').trim() ? np.materials.trim() : `SB ${pages(nx)} · start the plan`);
+}
+const hue = n => (250 + (n - 1) * 31) % 360;   // one colour per unit
+const shortDate = s => parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });   // "Nov 29"
+const firstLine = s => (s || '').split('\n').map(x => x.trim()).find(Boolean) || '';
 const hasPlan = c => { const p = db.plans[c]; return !!(p && (FIELDS.some(([k]) => (p[k] || '').trim()) || (p.steps || []).length)); };
 
 /* =========================================================
@@ -334,6 +385,8 @@ function renderToday() {
         <div class="k">${todayItem ? '✓ Taught today' : 'Next class'} · Unit ${cur.unit.n} ${esc(cur.unit.t)}</div>
         <div class="t">${label(cur)} ${esc(cur.review ? '' : cur.t)}</div>
         <div class="sub">${pages(cur)} · ${hasPlan(cur.c) ? '📝 plan ready' : 'no plan yet'}</div></a>` : `<div class="next"><div class="t">🎓 Book finished!</div></div>`}
+      ${cur && todayItem ? `<div class="strip prep"><span>🎒</span><div><b>Get ready for next class</b><div>${esc((db.plans[cur.c] && (db.plans[cur.c].nextPrep || '').trim()) || autoPrep(cur.c))}</div></div></div>`
+        : cur && db.plans[cur.c] && (db.plans[cur.c].grammar || '').trim() ? `<div class="strip gram"><span>🧩</span><div><b>Today's grammar</b><div>${esc(firstLine(db.plans[cur.c].grammar))}</div></div></div>` : ''}
       <div class="row2">
         <a class="chip" style="justify-content:center" href="scores.html?g=${encodeURIComponent(g.id)}${cur ? '&l=' + cur.c : ''}">✅ Score class</a>
         ${cur && !todayItem ? `<button class="chip ghost" style="justify-content:center" data-done="${g.id}" data-c="${cur.c}">✓ Taught today</button>`
@@ -343,9 +396,9 @@ function renderToday() {
       <div class="sub" style="margin-top:5px">${done}/${ITEMS.length} classes${last ? ` · last: ${label(item(last.c))} on ${pretty(last.date)}` : ''}</div>
     </div>`;
   }).join('');
-  app.innerHTML = `<div class="top"><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
+  app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       <button class="ibtn" id="themeBtn" aria-label="Switch day / night mode">${isDark() ? '☀️' : '🌙'}</button></div>
-    ${cards || `<div class="card"><b>No groups yet.</b><p class="muted">Create your groups and students in Scores, then they show up here.</p><a class="chip" href="scores.html">Open Scores</a></div>`}`;
+    ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Create your groups and students in Scores, then they show up here.</p><a class="chip" href="scores.html">Open Scores</a></div>`}`;
   $('#themeBtn').onclick = () => { setTheme(isDark() ? 'light' : 'dark'); $('#themeBtn').textContent = isDark() ? '☀️' : '🌙'; };
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
@@ -367,7 +420,7 @@ function renderCourse() {
         <div class="sub">${pages(i)}${i.g && !i.cafe ? ' · ' + esc(i.g) : ''}</div></span>
       ${hasPlan(i.c) ? '<span class="tag plan">plan</span>' : ''}
       <span class="dots">${gs.map(g => `<i class="${taught(g.id)[i.c] ? 'on' : ''}" title="${esc(g.name)}"></i>`).join('')}</span></a>`).join('');
-    return `<details class="unit" data-u="${u.n}" ${String(u.n) === open ? 'open' : ''}>
+    return `<details class="unit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${String(u.n) === open ? 'open' : ''}>
       <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">5 classes · ${planned} planned · p.${u.lessons[0].p}–${u.review}</span></span></summary>${rows}</details>`;
   }).join('');
   app.innerHTML = `<div class="top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1></div>
@@ -394,10 +447,10 @@ function renderLesson(code) {
     ? `<div class="fld"><div class="lb">Lesson structure</div><ol class="flow">${p.structure.split('\n').filter(s => s.trim()).map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`
     : fld('structure', 'Lesson structure');
   const steps = (p && p.steps || []);
-  app.innerHTML = `<a class="crumb" href="#/course">‹ Unit ${it.unit.n} · ${esc(it.unit.t)}</a>
+  app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/course">‹ Unit ${it.unit.n} · ${esc(it.unit.t)}</a>
     <div class="lh">${label(it)} ${esc(it.review ? '' : it.t)}</div>
-    <div class="chips" style="margin:6px 0 12px">${it.cafe ? '<span class="tag cafe">Café Hub · video</span>' : ''}${it.review ? '<span class="tag rev">Review</span>' : ''}
-      <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span></div>
+    <div class="chips" style="margin-top:8px"><span class="ubadge">U${it.unit.n}</span>${it.cafe ? '<span class="tag cafe">Café Hub · video</span>' : ''}${it.review ? '<span class="tag rev">Review</span>' : ''}
+      <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span></div></div>
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>
@@ -408,6 +461,10 @@ function renderLesson(code) {
         <div class="two">${fld('hook', 'Hook / intro')}${fld('mid', 'Mid-lesson')}</div>
         ${structure}${fld('hw', 'Homework')}${fld('closure', 'Closure')}
         ${val('after') ? fld('after', 'After class: notes') : ''}</div>
+      <div class="wrapup">
+        <div class="wbox gram"><div class="wh">🧩 Grammar wrap-up</div><div class="vv ${val('grammar') ? '' : 'empty'}">${val('grammar') || 'Add the rule + 2–3 examples to finish the class with.'}</div></div>
+        <div class="wbox prep"><div class="wh">🎒 Prep for next class</div><div class="vv">${val('nextPrep') || `<span class="muted">Auto:</span> ${esc(autoPrep(code))}`}</div></div>
+      </div>
       ${steps.length ? `<details class="more" open><summary>⏱️ Cheat card · 120 min</summary><ul class="steps" style="padding:0 14px 10px">
         ${steps.map(s => `<li class="${/break/i.test(s.t) ? 'brk' : ''}"><span class="m">${s.m}</span><span>${esc(s.t)}</span></li>`).join('')}</ul></details>` : ''}
       ${(p.guide || '').trim() ? `<details class="more"><summary>📖 Full plan: timeline, key moments, homework</summary><div class="md">${md(p.guide)}</div></details>` : ''}
@@ -435,7 +492,7 @@ function newPlan(it) {
     topic: `${it.review ? `Unit ${it.unit.n} Review` : it.t} (Unit ${label(it)})`,
     objectives: [it.o, it.g && `Grammar: ${it.g}`, it.v && `Vocabulary: ${it.v}`, it.pr && `Pronunciation: ${it.pr}`].filter(Boolean).join('. ') + '.',
     materials: 'lesson prep, markers, laptop (audio …)', sm: "student's book, workbook, notebooks", hook: '', mid: '',
-    structure: '', hw: '', closure: '', after: '', keys: '', guide: '', steps: JSON.parse(JSON.stringify(db.routine || [])) };
+    structure: '', hw: '', closure: '', after: '', grammar: it.g && !it.cafe ? `${it.g}:\n• rule: \n• examples: ` : '', nextPrep: '', keys: '', guide: '', steps: JSON.parse(JSON.stringify(db.routine || [])) };
 }
 function renderEdit(code) {
   const it = item(code); if (!it) { location.hash = '#/course'; return; }
@@ -443,6 +500,7 @@ function renderEdit(code) {
   const p = db.plans[code] ? { ...db.plans[code] } : newPlan(it);
   const ta = (k, lbl, rows, hint) => `<label class="f" for="f_${k}">${lbl}</label><textarea id="f_${k}" data-k="${k}" rows="${rows || 3}">${esc(p[k] || '')}</textarea>${hint ? `<div class="hint">${hint}</div>` : ''}`;
   const stepsText = (p.steps || []).map(s => `${s.m} ${s.t}`).join('\n');
+  setTimeout(() => { const np = $('#f_nextPrep'); if (np) np.placeholder = 'Auto: ' + autoPrep(code); });
   app.innerHTML = `<a class="crumb" href="#/lesson/${code}">‹ Back without saving</a>
     <div class="lh">${isNew ? 'New plan' : 'Edit plan'} · ${label(it)}</div><p class="sub">${esc(it.t)} · SB ${pages(it)}</p>
     <div class="card">
@@ -454,6 +512,10 @@ function renderEdit(code) {
       ${ta('hook', 'Hook / intro', 3)}${ta('mid', 'Mid-lesson activity', 2)}
       ${ta('structure', 'Lesson structure', 7, 'One step per line. They show as a numbered flow.')}
       ${ta('hw', 'Homework', 3)}${ta('closure', 'Closure', 3)}
+    </div>
+    <div class="card wrapedit">
+      ${ta('grammar', '🧩 Grammar wrap-up (end of class)', 4, 'The rule + 2–3 examples. It shows on Today before class and on the printed sheet.')}
+      ${ta('nextPrep', '🎒 Prep for next class', 3, 'Leave empty to use the next lesson’s materials automatically.')}
     </div>
     <div class="card">
       <label class="f" for="f_steps">⏱️ Cheat card (minute + step)</label><textarea id="f_steps" rows="9">${esc(stepsText)}</textarea>
@@ -491,7 +553,7 @@ function paperPages(code, opts) {
   const e = v => esc((v || '').trim());
   const steps = (p.structure || '').split('\n').map(x => x.trim()).filter(Boolean);
   const structure = esc(steps.join(' → ')) + ((p.hw || '').trim() ? `\n\nHW: ${e(p.hw)}` : '');
-  const date = opts.date ? pretty(opts.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const date = opts.date ? shortDate(opts.date) : '';
   const foot = `Next Level · ${label(it)} ${esc(it.review ? '' : it.t)} · ${esc(C.book)} ${pages(it)}`;
   const page1 = `<div class="page">
     <div class="ph"><div class="brand"><b>Lesson</b><span>Daily Planner</span></div><div class="doodles">${DOODLES}</div></div>
@@ -499,13 +561,16 @@ function paperPages(code, opts) {
       <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
       <div class="bx inl"><span class="lb">subject:</span><span class="hw fl">${e(p.subject)}</span></div></div>
     <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${e(p.topic)}</span></div>
-    <div class="bx fit" style="height:122px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
-    <div class="r2" style="height:232px">
+    <div class="bx fit" style="height:96px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
+    <div class="r2" style="height:188px">
       <div class="bx fit"><div class="hw"><span class="lb">materials needed:</span>${e(p.materials)}${(p.sm || '').trim() ? `\n<span class="lb">S.M.:</span>${e(p.sm)}` : ''}</div></div>
       <div class="bx split"><div class="fit pgrow" style="min-height:0"><div class="hw"><span class="lb">hook/intro:</span>${e(p.hook)}</div></div><hr>
         <div class="fit" style="height:72px"><div class="hw"><span class="lb">mid-lesson:</span>${e(p.mid)}</div></div></div></div>
     <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${structure}</div></div>
-    <div class="bx fit" style="height:128px"><div class="hw"><span class="lb">closure:</span>${e(p.closure)}</div></div>
+    <div class="r2" style="height:156px;grid-template-columns:1.4fr 1fr">
+      <div class="bx fit"><div class="hw"><span class="lb">grammar wrap-up:</span>${e(p.grammar)}</div></div>
+      <div class="bx fit"><div class="hw"><span class="lb">next class prep:</span>${e(p.nextPrep) || esc(autoPrep(code))}</div></div></div>
+    <div class="bx fit" style="height:72px"><div class="hw"><span class="lb">closure:</span>${e(p.closure)}</div></div>
     <div class="foot">${foot}</div></div>`;
   const st = p.steps || [];
   const page2 = !opts.cheat ? '' : `<div class="page">
@@ -522,7 +587,7 @@ function paperPages(code, opts) {
 function fitPaper(root) {   // shrink the "handwriting" until every box fits, like writing smaller on paper
   root.querySelectorAll('.fit').forEach(box => {
     const hw = box.querySelector('.hw'); let size = 21; hw.style.fontSize = size + 'px';
-    while (box.scrollHeight > box.clientHeight + 1 && size > 10) { size -= .5; hw.style.fontSize = size + 'px'; }
+    while (box.scrollHeight > box.clientHeight + 1 && size > 12) { size -= .5; hw.style.fontSize = size + 'px'; }
   });
   root.querySelectorAll('.hw.fl').forEach(hw => {
     let size = 21; hw.style.fontSize = size + 'px';
