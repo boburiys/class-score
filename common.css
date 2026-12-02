@@ -328,3 +328,10 @@ html.deck-on #app{padding-bottom:0}
 .act-hero .star.on{color:#ffd43b;transform:scale(1.15)}
 .anav2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .anav2 .chip{justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+
+/* covers: the teacher's own pictures fill the book cover */
+.sleeve .sl-art.pic,.act-hero .ah-art.pic{background-size:cover;background-position:center}
+.sleeve .sl-art.pic::before,.act-hero .ah-art.pic::before{background:linear-gradient(transparent 45%,rgba(0,0,0,.55))}
+.sleeve .sl-art.pic .sl-e,.act-hero .ah-art.pic .ah-e{display:none}
+.act-hero .ah-art.pic{min-height:min(70vw,320px)}
+.sleeve .sl-art.pic .sl-t{display:none}

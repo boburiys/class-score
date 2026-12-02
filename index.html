@@ -684,6 +684,10 @@ function renderMore() {
     <h3>Defaults for new plans</h3>
     <div class="card"><div class="row2"><div><label class="f">Grade</label><input type="text" id="sg" value="${esc(db.settings.grade)}"></div>
       <div><label class="f">Subject</label><input type="text" id="ss" value="${esc(db.settings.subject)}"></div></div></div>
+    <h3>Book covers</h3>
+    <div class="card"><p class="sub" style="margin-top:0" id="covInfo">Your own pictures on the Bank books. They stay on this device only, never uploaded.</p>
+      <button class="btn" id="covPick">🖼️ Choose pictures</button><input type="file" id="covF" accept="image/*" multiple class="hidden">
+      <div style="height:8px"></div><button class="btn ghost" id="covClear">Remove covers</button></div>
     <h3>Backup</h3>
     <div class="card"><p class="sub" style="margin-top:0">Everything is saved on this phone only (${planned} plans). Back up now and then, especially before clearing Safari data.</p>
       <button class="btn" id="exp">⬇︎ Download backup (plans + scores)</button><div style="height:8px"></div>
@@ -699,6 +703,16 @@ function renderMore() {
   $('#mvol').oninput = e => NL.setCfg({ mvol: +e.target.value });
   $('#svol').oninput = e => NL.setCfg({ svol: +e.target.value });
   $('#svol').onchange = () => NL.sfx('tap');
+  Covers.load().then(u => { const el = $('#covInfo'); if (el && u.length) el.textContent = `${u.length} covers saved on this device (not uploaded). Books get them in order; choose again to replace.`; });
+  $('#covPick').onclick = () => $('#covF').click();
+  $('#covF').onchange = async e => {
+    const files = e.target.files; if (!files.length) return;
+    const btn = $('#covPick'); btn.disabled = true;
+    try { const n = await Covers.save(files, (i, t) => { btn.textContent = `Saving ${i}/${t}…`; }); NL.sfx('done'); toast(`${n} covers saved`); location.hash = '#/bank'; }
+    catch (err) { toast('Could not save the pictures'); }
+    btn.disabled = false; btn.textContent = '🖼️ Choose pictures';
+  };
+  $('#covClear').onclick = () => ask('Remove all covers?', 'The books go back to colours. Your pictures in Photos are not touched.', 'Remove', async () => { await Covers.clear(); toast('Covers removed'); renderMore(); }, true);
   $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || 'F1'; save(); };
   $('#ss').onchange = e => { db.settings.subject = e.target.value.trim() || 'English'; save(); };
   $('#exp').onclick = () => {
@@ -723,6 +737,32 @@ function renderMore() {
    near the focus get a new transform (GPU only, no layout). Tap the front card: it flies forward and
    opens into the activity page #/bank/<id>. ---------- */
 let pageCleanup = null;
+/* ---------- BOOK COVERS: the teacher's own pictures, kept on this device only (IndexedDB), never uploaded ---------- */
+const Covers = (() => {
+  let urls = null;
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('nl-covers', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('c', mode); const out = fn(t.objectStore('c')); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); };
+  async function load() {
+    if (urls) return urls;
+    try { const list = await tx('readonly', st => st.get('list')); urls = (list || []).map(b => URL.createObjectURL(b)); } catch (e) { urls = []; }
+    return urls;
+  }
+  async function shrink(file) {   // max 720px, JPEG: 41 covers ≈ 3–4 MB
+    const bmp = await createImageBitmap(file); const k = Math.min(1, 720 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+  }
+  async function save(files, onProgress) {
+    const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const blobs = []; for (let i = 0; i < sorted.length; i++) { blobs.push(await shrink(sorted[i])); onProgress && onProgress(i + 1, sorted.length); }
+    await tx('readwrite', st => st.put(blobs, 'list'));
+    if (urls) urls.forEach(u => URL.revokeObjectURL(u)); urls = null; return blobs.length;
+  }
+  async function clear() { await tx('readwrite', st => st.delete('list')); if (urls) urls.forEach(u => URL.revokeObjectURL(u)); urls = null; }
+  const forIndex = i => urls && urls.length ? urls[i % urls.length] : null;
+  return { load, save, clear, forIndex, count: () => (urls || []).length };
+})();
 function bankList() {
   const ALL = window.BANK; db.bankFav = db.bankFav || {}; db.bankUsed = db.bankUsed || {};
   let f = { k: 'all', np: false }; try { f = { ...f, ...JSON.parse(sessionStorage.getItem('nl.bankF') || '{}') }; } catch (e) {}
@@ -730,6 +770,7 @@ function bankList() {
 }
 const bankAgo = d => { const n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n <= 0 ? 'used today' : n === 1 ? 'used yesterday' : `used ${n}d ago`; };
 function renderBank(id) {
+  if (!Covers.count() && !renderBank._tried) { renderBank._tried = true; Covers.load().then(u => { if (u.length && location.hash.startsWith('#/bank')) route(); }); }
   if (id) return renderActivity(id);
   /* Activities as books lying flat, stacked top to bottom, seen from mid-height (reference video):
      above eye level you see their underside, below it their top, at eye level only the page edges.
@@ -743,7 +784,7 @@ function renderBank(id) {
   app.innerHTML = `<div class="deck-stage" id="stage">${list.map((a, i) => `
       <button class="sleeve" data-i="${i}" style="--h:${K[a.k].hue}" aria-label="${esc(a.t)}">
         <span class="sl-band"><b>${esc(a.t)}</b><i>${K[a.k].one}</i></span>
-        <span class="sl-art"><span class="sl-e">${a.e}</span><span class="sl-t">${esc(a.t)}</span><span class="sl-meta"><i>⏱ ${a.m} min</i><i>${'⚡'.repeat(a.n)}</i>${db.bankFav[a.id] ? '<i>★</i>' : ''}</span></span></button>
+        <span class="sl-art${Covers.forIndex(i) ? ' pic' : ''}" ${Covers.forIndex(i) ? `style="background-image:url(${Covers.forIndex(i)})"` : ''}><span class="sl-e">${a.e}</span><span class="sl-t">${esc(a.t)}</span><span class="sl-meta"><i>⏱ ${a.m} min</i><i>${'⚡'.repeat(a.n)}</i>${db.bankFav[a.id] ? '<i>★</i>' : ''}</span></span></button>
       <span class="spine" data-i="${i}" style="--h:${K[a.k].hue}"><b>${esc(a.t)}</b><i>${a.e}</i></span>`).join('')}
       <div class="deck-cap" id="cap"><b>Hooks & energizers</b><span>${list.length} games and starters, stacked like books. Pick one to start.</span><em id="capNow"></em></div></div>
     <div class="deck-spacer" id="spacer" style="--n:${list.length};--step:${GAP}px"></div>`;
@@ -809,7 +850,7 @@ function renderActivity(id) {
   const k = K[a.k], prev = pool[(i - 1 + pool.length) % pool.length], next = pool[(i + 1) % pool.length];
   app.innerHTML = `<a class="crumb" href="#/bank">‹ Back to the stack</a>
     <div class="act-hero" style="--h:${k.hue}"><span class="sl-band"><b>${esc(a.t)}</b><i>${k.one}</i></span>
-      <div class="ah-art"><span class="ah-e">${a.e}</span>
+      <div class="ah-art${Covers.forIndex(ALL.indexOf(a)) ? ' pic' : ''}" ${Covers.forIndex(ALL.indexOf(a)) ? `style="background-image:url(${Covers.forIndex(ALL.indexOf(a))})"` : ''}><span class="ah-e">${a.e}</span>
         <div class="ah-meta"><span>⏱ ${a.m} min</span><span>${'⚡'.repeat(a.n)} ${['', 'calm', 'lively', 'high energy'][a.n]}</span><span>👥 ${esc(a.w)}</span><span>📦 ${esc(a.p)}</span></div></div>
       <button class="star ${db.bankFav[a.id] ? 'on' : ''}" id="star" aria-label="Save">★</button></div>
     <div class="act" style="--h:${k.hue}">
