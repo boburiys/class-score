@@ -60,6 +60,7 @@
     night() { tone(55, 55, 0.7, 'sine', 0.06, 0.03); tone(1760, 2640, 0.4, 'sine', 0.025, 0.05); },
     day()   { tone(880, 1320, 0.28, 'triangle', 0.035, 0.04); tone(1320, 1760, 0.22, 'sine', 0.02, 0.1); },
     done()  { [660, 880, 1320].forEach((f, i) => tone(f, f, 0.38, 'sine', 0.07, i * 0.07)); },
+    detent() { tone(2400, 1800, 0.018, 'sine', 0.025); },
     paper() { noise(0.22, 0.05, 1800, 5200); tone(420, 300, 0.08, 'sine', 0.03, 0.05); },
     open()  { tone(300, 520, 0.12, 'sine', 0.06); noise(0.14, 0.02, 500, 1800); },
   };
@@ -295,7 +296,7 @@
     addEventListener('resize', () => { if (cv) size(); });
     document.addEventListener('visibilitychange', () => { if (!cv) return; if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } });
     // a tap is a little gust: nearby flakes / leaves get blown away from your finger
-    addEventListener('pointerdown', e => { for (const p of parts) { const dx = p.x - e.clientX, dy = p.y - e.clientY, d = Math.hypot(dx, dy); if (d < 140 && d > 0) { const f = (140 - d) / 140 * 5; p.vx += dx / d * f; if (kind === 'summer') p.vy += dy / d * f * 0.4; else p.y += dy / d * f * 2; } } }, { passive: true });
+    addEventListener('pointerdown', e => { if (document.querySelector('.scrim')) return; for (const p of parts) { const dx = p.x - e.clientX, dy = p.y - e.clientY, d = Math.hypot(dx, dy); if (d < 140 && d > 0) { const f = (140 - d) / 140 * 5; p.vx += dx / d * f; if (kind === 'summer') p.vy += dy / d * f * 0.4; else p.y += dy / d * f * 2; } } }, { passive: true });
     return {
       set(s) { const k = s === 'auto' ? byMonth() : s; if (!s || s === 'off') stop(); else start(k); },
       current() { const s = NL.cfg().season; return s === 'auto' || s === 'off' ? byMonth() : s; },
