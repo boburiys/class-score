@@ -731,34 +731,44 @@ function bankList() {
 const bankAgo = d => { const n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n <= 0 ? 'used today' : n === 1 ? 'used yesterday' : `used ${n}d ago`; };
 function renderBank(id) {
   if (id) return renderActivity(id);
-  /* Records stacked as flat horizontal slabs, seen from mid-height (like the reference video):
-     slabs above eye level show their underside, slabs below show their top, the one at eye level
-     is a thin line. One shared perspective; each frame only the visible slabs get a transform. */
+  /* Activities as books lying flat, stacked top to bottom, seen from mid-height (reference video):
+     above eye level you see their underside, below it their top, at eye level only the page edges.
+     Safari-safe 3D: no shared 3D context. Every cover carries its own perspective() with its
+     transform-origin parked on the eye line, so all covers share one vanishing point. The page
+     edges (front of each book) face you, so they're plain 2D strips. Free native scrolling, and
+     only the visible books get a transform each frame. */
   const K = window.BANK_KINDS, list = window.BANK; db.bankFav = db.bankFav || {}; db.bankUsed = db.bankUsed || {};
   sessionStorage.removeItem('nl.bankF');
-  const GAP = 96;
-  const slab = (a, i) => `<span class="sl-band"><b>${esc(a.t)}</b><i>${K[a.k].one}</i></span>
-      <span class="sl-art"><span class="sl-e">${a.e}</span><span class="sl-t">${esc(a.t)}</span><span class="sl-meta"><i>⏱ ${a.m} min</i><i>${'⚡'.repeat(a.n)}</i>${db.bankFav[a.id] ? '<i>★</i>' : ''}</span></span>`;
-  app.innerHTML = `<div class="deck-stage" id="stage"><div class="deck" id="deck">${list.map((a, i) =>
-      `<button class="sleeve" data-i="${i}" style="--h:${K[a.k].hue}" aria-label="${esc(a.t)}">${slab(a, i)}</button>`).join('')}</div>
-      <div class="deck-cap" id="cap"><b>Hooks & energizers</b><span>${list.length} games and starters, stacked like records. Pick one to start.</span><em id="capNow"></em></div></div>
-    <div class="deck-spacer" id="spacer" style="--step:${GAP}px">${list.map(() => '<i></i>').join('')}</div>`;
+  const GAP = 104, T = 20, P = 760;
+  app.innerHTML = `<div class="deck-stage" id="stage">${list.map((a, i) => `
+      <button class="sleeve" data-i="${i}" style="--h:${K[a.k].hue}" aria-label="${esc(a.t)}">
+        <span class="sl-band"><b>${esc(a.t)}</b><i>${K[a.k].one}</i></span>
+        <span class="sl-art"><span class="sl-e">${a.e}</span><span class="sl-t">${esc(a.t)}</span><span class="sl-meta"><i>⏱ ${a.m} min</i><i>${'⚡'.repeat(a.n)}</i>${db.bankFav[a.id] ? '<i>★</i>' : ''}</span></span></button>
+      <span class="spine" data-i="${i}" style="--h:${K[a.k].hue}"><b>${esc(a.t)}</b><i>${a.e}</i></span>`).join('')}
+      <div class="deck-cap" id="cap"><b>Hooks & energizers</b><span>${list.length} games and starters, stacked like books. Pick one to start.</span><em id="capNow"></em></div></div>
+    <div class="deck-spacer" id="spacer" style="--n:${list.length};--step:${GAP}px"></div>`;
   const root = document.documentElement; root.classList.add('deck-on');
-  const stage = $('#stage'), cards = [...app.querySelectorAll('.sleeve')], spacer = $('#spacer'), now = $('#capNow');
-  let top0 = spacer.offsetTop, H = innerHeight, W = cards[0] ? cards[0].offsetHeight : 300, raf = 0, focus = -1, alive = true;
-  const eye = () => H * 0.42;
-  stage.style.perspectiveOrigin = `50% ${eye()}px`;
-  const posFor = i => top0 + i * GAP;
+  const stage = $('#stage'), covers = [...app.querySelectorAll('.sleeve')], spines = [...app.querySelectorAll('.spine')], spacer = $('#spacer'), now = $('#capNow');
+  let top0 = 0, H = innerHeight, CH = 300, raf = 0, focus = -1, alive = true;
+  const eye = () => Math.round(H * 0.43);
+  const measure = () => { H = innerHeight; top0 = spacer.offsetTop; CH = covers[0] ? covers[0].offsetHeight : 300; stage.style.setProperty('--eye', eye() + 'px'); };
+  const sOf = () => (scrollY - top0) / GAP;
+  function place(i, s) {
+    const c = covers[i], sp = spines[i], d = i - s, dy = d * GAP, up = d < 0;
+    if (c._up !== up) { c.classList.toggle('up', up); c.classList.toggle('down', !up); sp.classList.toggle('up', up); c._up = up; }
+    // cover: origin sits on the eye line (CSS), so perspective() is centred on the eye for every book
+    c.style.transform = `perspective(${P}px) translate3d(0,${dy}px,0) rotateX(${up ? -89.5 : 89.5}deg)`;
+    sp.style.transform = `translate3d(0,${dy + (up ? -T : 0)}px,0)`;
+    const z = 1000 - Math.round(Math.abs(d) * 10);
+    c.style.zIndex = z; sp.style.zIndex = z + 1;
+  }
   function layout() {
     raf = 0; if (!alive) return;
-    const s = (scrollY - top0) / GAP, cy = eye(), lim = H * 0.62 / GAP + 1;
-    for (let i = 0; i < cards.length; i++) {
-      const c = cards[i], d = i - s;
-      if (d < -lim || d > lim + 1) { if (c._v !== 0) { c.style.visibility = 'hidden'; c._v = 0; } continue; }
-      if (c._v !== 1) { c.style.visibility = ''; c._v = 1; }
-      const y = cy + d * GAP, up = d < 0;             // the slab's front edge sits at y
-      if (c._up !== up) { c.classList.toggle('up', up); c.classList.toggle('down', !up); c._up = up; }
-      c.style.transform = up ? `translate3d(-50%,${y}px,0) rotateX(-84deg)` : `translate3d(-50%,${y - W}px,0) rotateX(84deg)`;
+    const s = sOf(), lim = H / GAP + 1;
+    for (let i = 0; i < covers.length; i++) {
+      const d = i - s, vis = d > -lim && d < lim;
+      if (vis !== covers[i]._v) { covers[i].style.visibility = spines[i].style.visibility = vis ? '' : 'hidden'; covers[i]._v = vis; }
+      if (vis) place(i, s);
     }
     const fi = Math.max(0, Math.min(list.length - 1, Math.round(s)));
     if (fi !== focus) {
@@ -768,24 +778,29 @@ function renderBank(id) {
     }
   }
   const onScroll = () => { if (!raf) raf = requestAnimationFrame(layout); };
-  const onResize = () => { H = innerHeight; top0 = spacer.offsetTop; W = cards[0] ? cards[0].offsetHeight : W; stage.style.perspectiveOrigin = `50% ${eye()}px`; onScroll(); };
+  const onResize = () => { measure(); onScroll(); };
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onResize);
   pageCleanup = () => { alive = false; root.classList.remove('deck-on'); removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); };
+  measure();
   const back = Math.min(+sessionStorage.getItem('nl.bankPos') || 3, list.length - 1);
-  requestAnimationFrame(() => { top0 = spacer.offsetTop; W = cards[0].offsetHeight; scrollTo(0, posFor(back)); layout(); });
-  cards.forEach((c, i) => c.onclick = () => openSleeve(c, list[i], i));
-  function openSleeve(c, a, i) {
+  scrollTo(0, top0 + back * GAP); layout();
+  requestAnimationFrame(() => { measure(); scrollTo(0, top0 + back * GAP); layout(); });
+  const open = i => {
+    const a = list[i], c = covers[i];
     sessionStorage.setItem('nl.bankPos', i); NL.sfx('paper');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { location.hash = '#/bank/' + a.id; return; }
     alive = false;
-    const y = eye() - W * 0.5;
-    cards.forEach((o, j) => { if (j !== i && o._v) o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); });
+    const dy = (i - sOf()) * GAP, toY = (c._up ? -CH * 0.5 : CH * 0.5);
+    covers.forEach((o, j) => { if (j !== i && o._v) o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' }); });
+    spines.forEach(o => o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
     $('#cap').animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], { duration: 220, fill: 'forwards' });
-    c.style.transformOrigin = '50% 50%';
-    const from = c._up ? `translate3d(-50%,${eye() + (i - (scrollY - top0) / GAP) * GAP - W / 2}px,0) rotateX(-84deg)` : `translate3d(-50%,${eye() + (i - (scrollY - top0) / GAP) * GAP - W * 1.5}px,0) rotateX(84deg)`;
-    c.animate([{ transform: from }, { transform: `translate3d(-50%,${y}px,80px) rotateX(${c._up ? 12 : -12}deg)`, offset: .7 }, { transform: `translate3d(-50%,${y}px,60px) rotateX(0deg)` }],
-      { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).onfinish = () => { location.hash = '#/bank/' + a.id; };
-  }
+    c.animate([{ transform: c.style.transform },
+      { transform: `perspective(${P}px) translate3d(0,${toY}px,60px) rotateX(${c._up ? -14 : 14}deg)`, offset: .7 },
+      { transform: `perspective(${P}px) translate3d(0,${toY}px,40px) rotateX(0deg)` }],
+      { duration: 560, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).onfinish = () => { location.hash = '#/bank/' + a.id; };
+  };
+  covers.forEach((c, i) => c.onclick = () => open(i));
+  spines.forEach((sp, i) => sp.onclick = () => open(i));
 }
 function renderActivity(id) {
   const K = window.BANK_KINDS, list = window.BANK, ALL = window.BANK;
