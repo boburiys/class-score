@@ -780,18 +780,18 @@ function renderBank(id) {
      only the visible books get a transform each frame. */
   const K = window.BANK_KINDS, list = window.BANK; db.bankFav = db.bankFav || {}; db.bankUsed = db.bankUsed || {};
   sessionStorage.removeItem('nl.bankF');
-  const GAP = 104, T = 20, P = 760;
+  const GAP = 172, T = 60, P = 820;
   app.innerHTML = `<div class="deck-stage" id="stage">${list.map((a, i) => `
       <button class="sleeve" data-i="${i}" style="--h:${K[a.k].hue}" aria-label="${esc(a.t)}">
         <span class="sl-band"><b>${esc(a.t)}</b><i>${K[a.k].one}</i></span>
         <span class="sl-art${Covers.forIndex(i) ? ' pic' : ''}" ${Covers.forIndex(i) ? `style="background-image:url(${Covers.forIndex(i)})"` : ''}><span class="sl-e">${a.e}</span><span class="sl-t">${esc(a.t)}</span><span class="sl-meta"><i>⏱ ${a.m} min</i><i>${'⚡'.repeat(a.n)}</i>${db.bankFav[a.id] ? '<i>★</i>' : ''}</span></span></button>
       <span class="spine" data-i="${i}" style="--h:${K[a.k].hue}"><b>${esc(a.t)}</b><i>${a.e}</i></span>`).join('')}
-      <div class="deck-cap" id="cap"><b>Hooks & energizers</b><span>${list.length} games and starters, stacked like books. Pick one to start.</span><em id="capNow"></em></div></div>
+      <div class="deck-cap" id="cap"><b>Hooks & energizers</b><span>${list.length} games and starters. Pick a book to start.</span><em id="capNow"></em></div></div>
     <div class="deck-spacer" id="spacer" style="--n:${list.length};--step:${GAP}px"></div>`;
   const root = document.documentElement; root.classList.add('deck-on');
   const stage = $('#stage'), covers = [...app.querySelectorAll('.sleeve')], spines = [...app.querySelectorAll('.spine')], spacer = $('#spacer'), now = $('#capNow');
   let top0 = 0, H = innerHeight, CH = 300, raf = 0, focus = -1, alive = true;
-  const eye = () => Math.round(H * 0.43);
+  const eye = () => Math.round(H * 0.47);
   const measure = () => { H = innerHeight; top0 = spacer.offsetTop; CH = covers[0] ? covers[0].offsetHeight : 300; stage.style.setProperty('--eye', eye() + 'px'); };
   const sOf = () => (scrollY - top0) / GAP;
   function place(i, s) {

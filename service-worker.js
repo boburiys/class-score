@@ -1,6 +1,6 @@
 // Offline cache. Pages: network first (updates show up right away), cache when offline.
 // Scripts/icons: served from cache instantly, refreshed in the background.
-const CACHE = 'next-level-v11';
+const CACHE = 'next-level-v12';
 const ASSETS = ['./', './index.html', './scores.html', './common.css', './common.js', './curriculum.js', './seed.js', './bank.js', './manifest.json', './icon-192.png', './icon-512.png',
   './fonts/patrick-hand.woff2', './fonts/roboto-slab.woff2', './fonts/quicksand.woff2', './vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js'];
 
