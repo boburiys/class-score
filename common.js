@@ -60,6 +60,7 @@
     night() { tone(55, 55, 0.7, 'sine', 0.06, 0.03); tone(1760, 2640, 0.4, 'sine', 0.025, 0.05); },
     day()   { tone(880, 1320, 0.28, 'triangle', 0.035, 0.04); tone(1320, 1760, 0.22, 'sine', 0.02, 0.1); },
     done()  { [660, 880, 1320].forEach((f, i) => tone(f, f, 0.38, 'sine', 0.07, i * 0.07)); },
+    paper() { noise(0.22, 0.05, 1800, 5200); tone(420, 300, 0.08, 'sine', 0.03, 0.05); },
     open()  { tone(300, 520, 0.12, 'sine', 0.06); noise(0.14, 0.02, 500, 1800); },
   };
   NL.sfx = (name, arg) => { if (!NL.soundOn() || !SFX[name]) return; try { SFX[name](arg); } catch (e) {} };
@@ -87,7 +88,7 @@
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('a,button,summary,[data-sfx]'); if (!el) return;
     if (el.closest('.rocker') || el.id === 'musicBtn') return;                       // the rocker plays its own sequence
-    if (el.closest('.tabs')) { NL.sfx(el.classList.contains('orb') ? 'pop' : 'liquid'); return; }
+    if (el.closest('.tabs')) { NL.sfx('liquid'); return; }
     NL.sfx(el.dataset.sfx || (el.matches('[data-close],.ghost') ? 'soft' : 'tap'));
   }, true);
 
@@ -305,57 +306,68 @@
   NL.toggleMusic = () => { const on = !NL.cfg().music; ctx(); NL.setCfg({ music: on }); NL.sfx(on ? 'open' : 'soft'); };
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#musicBtn')) NL.toggleMusic(); });
 
-  /* ================= LIQUID TAB BAR =================
-     A dark glossy blob (same material as the "+" orb) sits under the active tab and flows to the next one:
-     it stretches, leaves a droplet behind, merges with the orb as it passes (SVG goo filter) and wobbles into place. */
+  /* ================= LIQUID-GLASS TAB BAR =================
+     A glass lens sits under the active tab. Switching tabs lifts it (it grows and clears like a water
+     drop), stretches it along the way, and lands it with a little wobble, the way iOS 26 tab bars do.
+     Chromium can also bend what's behind the glass (SVG displacement map in backdrop-filter);
+     Safari/iOS doesn't allow that for websites, so there it's blur + specular light only. */
+  function dispMap(w, h, r, band, strength) {   // R/G = x/y push toward the centre, strongest at the rim
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const qx = Math.abs(x + 0.5 - w / 2) - (w / 2 - r), qy = Math.abs(y + 0.5 - h / 2) - (h / 2 - r);
+      const out = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;   // signed distance to the rounded rect
+      const depth = -out, k = depth < band ? Math.pow(1 - Math.max(depth, 0) / band, 2) * strength : 0;
+      let nx = 0, ny = 0;
+      if (qx > 0 || qy > 0) { const L = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) || 1; nx = Math.max(qx, 0) / L; ny = Math.max(qy, 0) / L; }
+      else if (qx > qy) nx = 1; else ny = 1;
+      nx *= Math.sign(x + 0.5 - w / 2); ny *= Math.sign(y + 0.5 - h / 2);
+      const i = (y * w + x) * 4; d[i] = 128 + nx * k * 127; d[i + 1] = 128 + ny * k * 127; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); return c.toDataURL();
+  }
+  const canRefract = () => !!window.chrome && !/Edg\/|OPR\//.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url(#a)') && !/[?&]lg=0/.test(location.search);
+  function refractFilters(tabs, lensW, lensH) {
+    const w = tabs.clientWidth, h = tabs.clientHeight;
+    let svg = document.getElementById('lg-svg');
+    if (!svg) { document.body.insertAdjacentHTML('beforeend', '<svg id="lg-svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>'); svg = document.getElementById('lg-svg'); }
+    const f = (id, W, H, map, scale) => `<filter id="${id}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feImage href="${map}" x="0" y="0" width="${W}" height="${H}" result="m" preserveAspectRatio="none"/>
+      <feDisplacementMap in="SourceGraphic" in2="m" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+    svg.querySelector('defs').innerHTML = f('lg-bar', w, h, dispMap(w, h, h / 2, 18, 1), -36) + f('lg-lens', lensW, lensH, dispMap(lensW, lensH, lensH / 2, 16, 1), -44);
+    tabs.classList.add('lg-refract');
+  }
   function liquidTabs(tabs) {
     if (!tabs || tabs.dataset.liquid) return; tabs.dataset.liquid = '1';
-    if (!document.getElementById('nl-goo-svg')) {
-      document.body.insertAdjacentHTML('beforeend', `<svg id="nl-goo-svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-        <filter id="nl-goo" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>
-          <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="g"/>
-          <feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs></svg>`);
-    }
-    tabs.insertAdjacentHTML('afterbegin', '<div class="goo" aria-hidden="true"><i class="g-orb"></i><i class="g-drop"></i><i class="g-blob"></i></div><i class="g-gloss" aria-hidden="true"></i>');
-    const blob = tabs.querySelector('.g-blob'), drop = tabs.querySelector('.g-drop'), gloss = tabs.querySelector('.g-gloss'), gorb = tabs.querySelector('.g-orb');
-    const orb = tabs.querySelector('.orb');
+    tabs.insertAdjacentHTML('afterbegin', '<i class="lens" aria-hidden="true"></i>');
+    const lens = tabs.querySelector('.lens');
     const items = () => [...tabs.querySelectorAll('a[data-t],button[data-t]')];
-    const BW = 66, BH = 54, DW = 36;
+    const LW = 72, LH = 56;
     let curX = null, curEl = null;
     const center = el => el.offsetLeft + el.offsetWidth / 2;
     const midY = () => tabs.clientHeight / 2;
-    const tf = (x, w, h, sx = 1, sy = 1) => `translate(${x - w / 2}px,${midY() - h / 2}px) scale(${sx},${sy})`;
-    function placeOrb() { if (orb) gorb.style.transform = `translate(${center(orb) - 30}px,${midY() - 30}px)`; }
-    function place(x) {
-      for (const a of [blob, drop, gloss]) a.getAnimations().forEach(an => an.cancel());
-      blob.style.transform = gloss.style.transform = tf(x, BW, BH); drop.style.transform = tf(x, DW, DW);
-      curX = x; tabs.classList.add('has-blob');
-    }
-    function nowX() { const m = new DOMMatrix(getComputedStyle(blob).transform); return m.m41 + BW / 2; }
+    const tf = (x, sx = 1, sy = 1) => `translate(${x - LW / 2}px,${midY() - LH / 2}px) scale(${sx},${sy})`;
+    function place(x) { lens.getAnimations().forEach(a => a.cancel()); lens.style.transform = tf(x); curX = x; tabs.classList.add('has-lens'); }
+    function nowX() { const m = new DOMMatrix(getComputedStyle(lens).transform); return m.m41 + LW / 2; }
     function move(to, from) {
-      placeOrb();
       if (from == null || still()) { place(to); return; }
-      const dx = to - from, s = Math.sign(dx) || 1, dur = 600;
-      const K = [[0, from, 1, 1], [0.22, from + dx * 0.16, 1.38, 0.8], [0.6, to + s * 7, 0.86, 1.12], [0.8, to - s * 2.5, 1.05, 0.96], [1, to, 1, 1]];
-      const kf = (w, h) => K.map(([o, x, sx, sy]) => ({ offset: o, transform: tf(x, w, h, sx, sy) }));
-      const opt = { duration: dur, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' };
-      for (const a of [blob, drop, gloss]) a.getAnimations().forEach(an => an.cancel());
-      blob.animate(kf(BW, BH), opt); gloss.animate(kf(BW, BH), opt);
-      drop.animate(K.map(([o, x]) => ({ offset: o, transform: tf(from + (x - from) * (o < 0.6 ? 0.55 : 1), DW, DW, 1, 1) })),
-        { ...opt, duration: dur + 140, easing: 'cubic-bezier(.5,0,.3,1)' });
-      if (orb) {   // the orb wobbles when the blob flows past it
-        const ox = center(orb);
-        if ((ox - from) * (ox - to) < 0) {
-          const at = Math.abs(ox - from) / Math.abs(dx) * dur * 0.6;
-          orb.animate([{ transform: 'none' }, { transform: 'scale(1.09,.9)' }, { transform: 'scale(.95,1.05)' }, { transform: 'none' }], { duration: 420, delay: at, easing: 'ease-out' });
-        }
-      }
-      curX = to; tabs.classList.add('has-blob');
+      const dx = to - from, s = Math.sign(dx) || 1, dist = Math.min(1, Math.abs(dx) / 200), dur = 520 + dist * 160;
+      lens.getAnimations().forEach(a => a.cancel());
+      lens.classList.add('lifted');
+      lens.animate([
+        { offset: 0, transform: tf(from, 1, 1) },
+        { offset: 0.14, transform: tf(from + dx * 0.04, 1.16, 1.16) },                  // lift: the drop swells
+        { offset: 0.45, transform: tf(from + dx * 0.55, 1.16 + 0.32 * dist, 1.04 - 0.1 * dist) },   // travel: stretched
+        { offset: 0.72, transform: tf(to + s * 5, 0.94, 1.08) },                         // land: squash past the target
+        { offset: 0.86, transform: tf(to - s * 1.5, 1.03, 0.98) },
+        { offset: 1, transform: tf(to, 1, 1) }],
+        { duration: dur, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      setTimeout(() => lens.classList.remove('lifted'), dur * 0.7);
+      curX = to; tabs.classList.add('has-lens');
     }
     function sync(animate = true) {
       const on = items().find(el => el.classList.contains('on'));
-      if (!on) { tabs.classList.remove('has-blob'); curEl = null; return; }
+      if (!on) { tabs.classList.remove('has-lens'); curEl = null; return; }
       if (on === curEl) return;
       const prevIdx = curEl ? items().indexOf(curEl) : -1, idx = items().indexOf(on);
       if (prevIdx >= 0) document.documentElement.dataset.dir = idx > prevIdx ? 'r' : 'l';
@@ -363,29 +375,37 @@
       curEl = on; move(center(on), from);
       if (from != null && !still()) {
         const svg = on.querySelector('svg');
-        svg && svg.animate([{ transform: 'none' }, { transform: 'scale(.7)', offset: 0.35 }, { transform: 'scale(1.2) translateY(-2px)', offset: 0.7 }, { transform: 'none' }],
-          { duration: 460, delay: 220, easing: 'cubic-bezier(.3,.7,.3,1)' });
+        svg && svg.animate([{ transform: 'none' }, { transform: 'scale(.72)', offset: 0.3 }, { transform: 'scale(1.18) translateY(-2px)', offset: 0.65 }, { transform: 'none' }],
+          { duration: 480, delay: 200, easing: 'cubic-bezier(.3,.7,.3,1)' });
       }
     }
     new MutationObserver(() => sync(true)).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    // arriving from the other page: start the blob where it left off, then flow to this page's tab
-    let fromFrac = null; try { fromFrac = parseFloat(sessionStorage.getItem('nl.gooFrom')); sessionStorage.removeItem('nl.gooFrom'); } catch (e) {}
+    // pressing the active tab swells the lens like a drop under your finger
+    tabs.addEventListener('pointerdown', e => {
+      const t = e.target.closest('[data-t]'); if (!t || t !== curEl || still()) return;
+      lens.getAnimations().forEach(a => a.cancel()); lens.classList.add('lifted');
+      lens.animate([{ transform: tf(curX) }, { transform: tf(curX, 1.14, 1.14) }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+      const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); lens.classList.remove('lifted');
+        lens.animate([{ transform: tf(curX, 1.14, 1.14) }, { transform: tf(curX, .96, 1.03), offset: .5 }, { transform: tf(curX) }], { duration: 360, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }); };
+      addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    let fromFrac = null; try { fromFrac = parseFloat(sessionStorage.getItem('nl.lensFrom')); sessionStorage.removeItem('nl.lensFrom'); } catch (e) {}
     const first = () => {
-      placeOrb();
+      if (canRefract()) refractFilters(tabs, LW, LH);
       const on = items().find(el => el.classList.contains('on'));
-      if (on && !isNaN(fromFrac) && fromFrac != null && curEl == null) { place(fromFrac * tabs.clientWidth); curEl = null; sync(true); fromFrac = null; }
+      if (on && fromFrac != null && !isNaN(fromFrac) && curEl == null) { place(fromFrac * tabs.clientWidth); sync(true); fromFrac = null; }
       else { curEl = null; curX = null; sync(false); }
     };
-    first(); (document.fonts && document.fonts.ready || Promise.resolve()).then(first);
-    addEventListener('resize', () => { placeOrb(); if (curEl) place(center(curEl)); });
-    // tabs that open the other page: let the blob flow first, then go
+    first(); (document.fonts && document.fonts.ready || Promise.resolve()).then(() => { if (curEl) place(center(curEl)); if (canRefract()) refractFilters(tabs, LW, LH); });
+    addEventListener('resize', () => { if (curEl) place(center(curEl)); if (canRefract()) refractFilters(tabs, LW, LH); });
+    // tabs that open the other page: the lens travels first, then we go
     tabs.addEventListener('click', e => {
       const a = e.target.closest('a[data-t]'); if (!a) return;
       const href = a.getAttribute('href') || ''; if (href.startsWith('#') || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       items().forEach(el => el.classList.toggle('on', el === a));
-      try { sessionStorage.setItem('nl.gooFrom', String(center(a) / tabs.clientWidth)); } catch (err) {}
-      setTimeout(() => { location.href = href; }, still() ? 0 : 420);
+      try { sessionStorage.setItem('nl.lensFrom', String(center(a) / tabs.clientWidth)); } catch (err) {}
+      setTimeout(() => { location.href = href; }, still() ? 0 : 430);
     });
   }
   NL.liquidTabs = liquidTabs;

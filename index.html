@@ -213,9 +213,9 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 <body>
 <div id="app"></div>
 <div class="dock"><nav class="tabs" id="tabs">
-  <a href="#/" data-t="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>Today</a>
   <a href="#/course" data-t="course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h5.5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5h-6z"/><path d="M20.5 5H15a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5h6z"/></svg>Course</a>
-  <button class="orb" id="orb" aria-label="Quick start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+  <a href="#/bank" data-t="bank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Bank</a>
+  <a href="#/" data-t="today" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>Home</a>
   <a href="scores.html" data-t="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5"/></svg>Scores</a>
   <a href="#/more" data-t="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="9" cy="16.5" r="2.3"/></svg>More</a>
 </nav></div>
@@ -223,6 +223,7 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 <script src="common.js"></script>
 <script src="curriculum.js"></script>
 <script src="seed.js"></script>
+<script src="bank.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -347,7 +348,7 @@ function md(src) {   // tiny markdown: ### headings, tables, lists, **bold**, *i
 const app = $('#app');
 function route() {
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'more' }[page] || 'today';
+  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      print: () => renderPrint(decodeURIComponent(arg)), more: renderMore, bank: renderBank }[page] || renderToday)();
@@ -358,12 +359,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
   clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 700);
 }
 addEventListener('hashchange', () => { route(); animateIn(); window.scrollTo(0, 0); });
-/* ---------- dock "+" orb: quick start ---------- */
-$('#orb').onclick = () => sheet(`<h4>Quick start</h4><div class="quick">
-  <a href="scores.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5"/></svg><span>Start scoring<small>Mark today's class</small></span></a>
-  <a href="#/course" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13.5 7 3.5 3.5"/></svg><span>Plan a lesson<small>Open the course and pick a lesson</small></span></a>
-  <a href="#/bank" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Activity bank<small>Games and warmers</small></span></a></div>
-  <button class="btn ghost" data-close>Close</button>`);
+
 
 
 /* ---------- theme: system / light / dark ---------- */
@@ -667,7 +663,7 @@ function renderMore() {
   const au = NL.cfg();
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
-    <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>🎲 Hooks & energizers</b><div class="sub">Your bank of 5-minute starters and mid-lesson games</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>💡 Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>✅ Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
     <h3>Appearance</h3>
     <div class="card"><div class="seg" id="themeSeg">${[['system', '⚙️ Auto'], ['light', '☀️ Day'], ['dark', '🌙 Night']].map(([k, l]) =>
@@ -722,9 +718,76 @@ function renderMore() {
   };
 }
 function renderBank() {
-  app.innerHTML = `<a class="crumb" href="#/more">‹ More</a><div class="lh">🎲 Hooks & energizers</div>
-    <p class="sub">5 minutes at the start, 5 minutes after the break. No translation, almost no prep.</p>
-    <div class="card md" style="padding:4px 14px 10px">${md(db.bank)}</div>`;
+  const K = window.BANK_KINDS, ALL = window.BANK;
+  db.bankFav = db.bankFav || {}; db.bankUsed = db.bankUsed || {};
+  let f = { k: 'all', np: false }; try { f = { ...f, ...JSON.parse(sessionStorage.getItem('nl.bankF') || '{}') }; } catch (e) {}
+  const list = ALL.filter(a => (f.k === 'all' || (f.k === 'fav' ? db.bankFav[a.id] : a.k === f.k)) && (!f.np || /^none/i.test(a.p)));
+  const ago = d => { const n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n <= 0 ? 'used today' : n === 1 ? 'used yesterday' : `used ${n}d ago`; };
+  const chip = (k, label, n) => `<button class="fchip ${f.k === k ? 'on' : ''}" data-k="${k}" ${K[k] ? `style="--h:${K[k].hue}"` : ''}>${label}${n != null ? ` <small>${n}</small>` : ''}</button>`;
+  const favN = ALL.filter(a => db.bankFav[a.id]).length;
+  app.innerHTML = `<a class="crumb" href="#/more">‹ More</a>
+    <div class="bank-h"><div><div class="lh">Hooks & energizers</div><p class="sub" style="margin:2px 0 0">${ALL.length} activities · English only · little or no prep</p></div>
+      <button class="chip surprise" id="surprise">🎲 Surprise me</button></div>
+    <div class="fchips">${chip('all', 'All', ALL.length)}${chip('fav', '★ Saved', favN)}${Object.entries(K).map(([k, v]) => chip(k, v.label, ALL.filter(a => a.k === k).length)).join('')}</div>
+    <label class="np"><input type="checkbox" id="np" ${f.np ? 'checked' : ''}> No prep only</label>
+    <div class="envs">${list.map(a => `<button class="env" data-id="${a.id}" style="--h:${K[a.k].hue}">
+        <span class="flap"></span><span class="seal">${a.e}</span>${db.bankFav[a.id] ? '<span class="fav">★</span>' : ''}
+        <span class="et">${esc(a.t)}</span><span class="ek">${K[a.k].one}</span>
+        <span class="em"><i>⏱ ${a.m} min</i><i title="energy">${'⚡'.repeat(a.n)}</i></span>
+        <span class="ep">${/^none/i.test(a.p) ? '✓ No prep' : '📦 ' + esc(a.p)}</span>
+        ${db.bankUsed[a.id] ? `<span class="eu">${ago(db.bankUsed[a.id])}</span>` : ''}</button>`).join('') || '<p class="sub">Nothing here yet. Tap ★ on an activity to save it.</p>'}</div>`;
+  const setF = p => { f = { ...f, ...p }; sessionStorage.setItem('nl.bankF', JSON.stringify(f)); renderBank(); };
+  app.querySelectorAll('.fchip').forEach(b => b.onclick = () => setF({ k: b.dataset.k }));
+  $('#np').onchange = e => setF({ np: e.target.checked });
+  const open = (el, id) => {
+    if (el) { el.classList.add('opening'); NL.sfx('paper'); }
+    setTimeout(() => { if (el) el.classList.remove('opening'); openAct(id, list.length ? list : ALL); }, el ? 380 : 0);
+  };
+  app.querySelectorAll('.env').forEach(b => b.onclick = () => open(b, b.dataset.id));
+  $('#surprise').onclick = () => {
+    const pool = list.length ? list : ALL, pick = pool[Math.floor(Math.random() * pool.length)];
+    const el = app.querySelector(`.env[data-id="${pick.id}"]`);
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('picked'); setTimeout(() => open(el, pick.id), 650); } else open(null, pick.id);
+  };
+}
+function actHTML(a) {
+  const K = window.BANK_KINDS[a.k];
+  return `<div class="act" style="--h:${K.hue}">
+    <div class="ah"><span class="ae">${a.e}</span><div class="at"><div class="ak">${K.one} · ${a.m} min · ${['', 'calm', 'lively', 'high energy'][a.n]}</div><h4>${esc(a.t)}</h4></div>
+      <button class="star ${db.bankFav[a.id] ? 'on' : ''}" data-star aria-label="Save">★</button></div>
+    <div class="ameta"><span>📦 ${esc(a.p)}</span><span>👥 ${esc(a.w)}</span></div>
+    <h5>How to play</h5><ol class="asteps">${a.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <h5>Language</h5><div class="alang">${a.l.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+    <div class="anote"><b>💡 Tip</b>${esc(a.tip)}</div><div class="anote"><b>🔁 Variation</b>${esc(a.v)}</div></div>`;
+}
+function openAct(id, list) {
+  let i = Math.max(0, list.findIndex(a => a.id === id));
+  sheet(`<div class="actwrap">${actHTML(list[i])}</div>
+    <div class="anav"><button class="chip ghost" data-prev aria-label="Previous">‹</button><button class="chip" data-used>✓ Used today</button><button class="chip ghost" data-next aria-label="Next">›</button></div>
+    <button class="btn ghost" data-close>Close</button>`, (el, close) => {
+    const wrap = $('.actwrap', el);
+    const show = (d) => {
+      i = (i + d + list.length) % list.length; const a = list[i];
+      wrap.innerHTML = actHTML(a); NL.sfx('paper');
+      wrap.firstElementChild.animate([{ opacity: 0, transform: `translateX(${d * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+    el.addEventListener('click', e => {
+      const a = list[i];
+      if (e.target.closest('[data-prev]')) show(-1);
+      else if (e.target.closest('[data-next]')) show(1);
+      else if (e.target.closest('[data-star]')) {
+        if (db.bankFav[a.id]) delete db.bankFav[a.id]; else db.bankFav[a.id] = 1; save();
+        e.target.closest('[data-star]').classList.toggle('on', !!db.bankFav[a.id]); NL.sfx(db.bankFav[a.id] ? 'done' : 'soft');
+      } else if (e.target.closest('[data-used]')) {
+        db.bankUsed[a.id] = today(); save(); NL.sfx('done'); const r = e.target.getBoundingClientRect(); NL.burst(r.left + r.width / 2, r.top); toast('Marked as used today');
+      }
+    });
+    let sx = null;   // swipe left/right to flip through
+    wrap.addEventListener('pointerdown', e => { sx = e.clientX; });
+    wrap.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 60) show(e.clientX < sx ? 1 : -1); sx = null; });
+  });
+  const onClose = () => { if (location.hash.startsWith('#/bank')) renderBank(); };
+  setTimeout(() => { const sc = document.querySelector('.scrim:last-of-type'); sc && new MutationObserver((m, o) => { if (!document.body.contains(sc)) { o.disconnect(); onClose(); } }).observe(document.body, { childList: true }); }, 0);
 }
 
 route(); animateIn();
