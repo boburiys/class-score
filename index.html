@@ -366,6 +366,17 @@ function setTheme(t) {
   if (t === 'system') delete root.dataset.theme; else root.dataset.theme = t;
   syncThemeColor(); setTimeout(() => root.classList.remove('theming'), 400);
 }
+// day/night rocker: rock the switch + charge the dots, then flip the theme
+function rockerToggle(e) {
+  const b = e.currentTarget, toDark = !isDark();
+  if (b.classList.contains('charging')) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  b.setAttribute('aria-checked', toDark);
+  if (still) { setTheme(toDark ? 'dark' : 'light'); return; }
+  b.classList.add('charging');
+  setTimeout(() => setTheme(toDark ? 'dark' : 'light'), 380);
+  setTimeout(() => b.classList.remove('charging'), 900);
+}
 function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', isDark() ? '#0f1115' : '#f3f4f8'); }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { syncThemeColor(); });
 syncThemeColor();
@@ -397,9 +408,9 @@ function renderToday() {
     </div>`;
   }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
-      <button class="ibtn" id="themeBtn" aria-label="Switch day / night mode">${isDark() ? '☀️' : '🌙'}</button></div>
+      <button class="rocker" id="themeBtn" role="switch" aria-checked="${isDark()}" aria-label="Night mode"><span class="rk-pill"><span class="rk-half rk-day">DAY</span><span class="rk-half rk-night">NIGHT</span></span><span class="rk-dots">${'<i></i>'.repeat(8)}</span></button></div>
     ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Create your groups and students in Scores, then they show up here.</p><a class="chip" href="scores.html">Open Scores</a></div>`}`;
-  $('#themeBtn').onclick = () => { setTheme(isDark() ? 'light' : 'dark'); $('#themeBtn').textContent = isDark() ? '☀️' : '🌙'; };
+  $('#themeBtn').onclick = rockerToggle;
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, '✓ Mark taught',
