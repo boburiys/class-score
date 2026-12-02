@@ -1,0 +1,394 @@
+/* Shared by index.html (Next Level) and scores.html:
+   sound effects, tap ripples + springs, the liquid tab-bar blob, the day/night rocker, confetti, theme reveal. */
+(function () {
+  'use strict';
+  const NL = window.NL = {};
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ================= SOUND (synthesised with Web Audio, no files) ================= */
+  let ac = null, master = null, sfxBus = null, musicBus = null;
+  /* settings: { music, mvol, sfx, svol, season }  — one localStorage key shared by both pages */
+  const DEF = { music: false, mvol: 0.45, sfx: true, svol: 0.7, season: 'auto' };
+  NL.cfg = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('nl.audio') || '{}'); } catch (e) {} return { ...DEF, ...c }; };
+  NL.setCfg = patch => { const c = { ...NL.cfg(), ...patch }; try { localStorage.setItem('nl.audio', JSON.stringify(c)); } catch (e) {} applyCfg(c); return c; };
+  NL.soundOn = () => NL.cfg().sfx;
+  function applyCfg(c) {
+    if (sfxBus) sfxBus.gain.value = c.svol;
+    if (musicBus) musicBus.gain.setTargetAtTime(c.music ? c.mvol * 0.55 : 0, ac.currentTime, 0.25);
+    if (c.music) NL.music.start(); else NL.music.stop();
+    NL.season.set(c.season);
+    document.querySelectorAll('.mbtn').forEach(b => { b.classList.toggle('playing', !!c.music); b.setAttribute('aria-pressed', !!c.music); });
+  }
+  function ctx() {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+      ac = new A(); master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+      sfxBus = ac.createGain(); sfxBus.gain.value = NL.cfg().svol; sfxBus.connect(master);
+      musicBus = ac.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(f1, f2, dur, type, vol, delay = 0) {
+    const c = ctx(); if (!c) return; const t = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t);
+    if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.85);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(sfxBus); o.start(t); o.stop(t + dur + 0.02);
+  }
+  let noiseBuf = null;
+  function noise(dur, vol, f1, f2, delay = 0) {
+    const c = ctx(); if (!c) return; const t = c.currentTime + delay;
+    if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(f1, t); bp.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(bp).connect(g).connect(sfxBus); s.start(t); s.stop(t + dur + 0.02);
+  }
+  const SFX = {
+    tap()   { tone(1500, 900, 0.05, 'sine', 0.07); noise(0.03, 0.025, 3200, 2400); },
+    soft()  { tone(900, 600, 0.05, 'sine', 0.05); },
+    liquid(){ tone(240, 640, 0.15, 'sine', 0.13); tone(520, 940, 0.08, 'sine', 0.05, 0.1); noise(0.2, 0.03, 700, 2600); },
+    pop()   { tone(170, 440, 0.1, 'sine', 0.15); tone(1250, 1250, 0.04, 'triangle', 0.03, 0.02); },
+    tick(i) { tone(620 + i * 85, 620 + i * 85, 0.035, 'triangle', 0.05); },
+    untick(i) { tone(1300 - i * 85, 1300 - i * 85, 0.035, 'triangle', 0.04); },
+    clunk() { tone(140, 60, 0.13, 'sine', 0.22); noise(0.05, 0.06, 1400, 700); },
+    night() { tone(55, 55, 0.7, 'sine', 0.06, 0.03); tone(1760, 2640, 0.4, 'sine', 0.025, 0.05); },
+    day()   { tone(880, 1320, 0.28, 'triangle', 0.035, 0.04); tone(1320, 1760, 0.22, 'sine', 0.02, 0.1); },
+    done()  { [660, 880, 1320].forEach((f, i) => tone(f, f, 0.38, 'sine', 0.07, i * 0.07)); },
+    open()  { tone(300, 520, 0.12, 'sine', 0.06); noise(0.14, 0.02, 500, 1800); },
+  };
+  NL.sfx = (name, arg) => { if (!NL.soundOn() || !SFX[name]) return; try { SFX[name](arg); } catch (e) {} };
+
+  /* ================= TAPS: ripple + spring + sound ================= */
+  const RIPPLE = '.chip,.btn,.sbtn,.tgl,.seg button,.quick a,.quick button,.les,.next,.crit';
+  const SPRING = RIPPLE + ',.gcard,.item,.card[href],.ibtn,.unit>summary,details.more>summary';
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest(RIPPLE); if (!el || still()) return;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const size = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+    const wrap = document.createElement('span'); wrap.className = 'nl-rpl';
+    const dot = document.createElement('i');
+    dot.style.cssText = `width:${size}px;height:${size}px;left:${x - size / 2}px;top:${y - size / 2}px`;
+    wrap.appendChild(dot); el.appendChild(wrap);
+    const end = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 450); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  }, { passive: true });
+  document.addEventListener('pointerup', e => {
+    const el = e.target.closest && e.target.closest(SPRING); if (!el || still()) return;
+    el.animate([{ transform: 'scale(.96)' }, { transform: 'scale(1.025)', offset: 0.55 }, { transform: 'none' }],
+      { duration: 320, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  }, { passive: true });
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('a,button,summary,[data-sfx]'); if (!el) return;
+    if (el.closest('.rocker') || el.id === 'musicBtn') return;                       // the rocker plays its own sequence
+    if (el.closest('.tabs')) { NL.sfx(el.classList.contains('orb') ? 'pop' : 'liquid'); return; }
+    NL.sfx(el.dataset.sfx || (el.matches('[data-close],.ghost') ? 'soft' : 'tap'));
+  }, true);
+
+  /* ================= CONFETTI BURST ================= */
+  NL.burst = (x, y, n = 18) => {
+    if (still()) return;
+    const cols = ['#7c5cff', '#a78bfa', '#22c55e', '#facc15', '#f472b6', '#38bdf8'];
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i'); p.className = 'nl-bit';
+      p.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % cols.length]}`;
+      document.body.appendChild(p);
+      const a = (Math.PI * 2 * i) / n + Math.random() * 0.5, d = 50 + Math.random() * 60;
+      const dx = Math.cos(a) * d, dy = Math.sin(a) * d - 30, rot = Math.random() * 720 - 360;
+      p.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${rot / 2}deg) scale(1)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(calc(-50% + ${dx * 1.2}px),calc(-50% + ${dy + 70}px)) rotate(${rot}deg) scale(.8)`, opacity: 0 }],
+        { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => p.remove();
+    }
+  };
+
+  /* ================= THEME REVEAL: the new theme grows out of a point ================= */
+  NL.reveal = (apply, x, y) => {
+    if (!document.startViewTransition || still()) { apply(); return; }
+    document.documentElement.classList.add('nl-vt');
+    const vt = document.startViewTransition(apply);
+    vt.ready.then(() => {
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 700, easing: 'cubic-bezier(.6,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => {});
+    vt.finished.finally(() => document.documentElement.classList.remove('nl-vt'));
+  };
+
+  /* ================= DAY/NIGHT ROCKER =================
+     Built from the reference video: a pill rocker with a purple side wall under the pressed end.
+     Switching charges the dots one by one (day→night) or drains them (night→day), the plate leans,
+     then snaps over; at night light leaks from under the raised end and the dots glow white. */
+  const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+  const DOTS = 8;
+  NL.rockerHTML = dark => `<button class="rocker" id="themeBtn" role="switch" aria-checked="${dark}" aria-label="Night mode">
+    <span class="rk-halo"></span>
+    <span class="rk-sw"><span class="rk-wall"></span><span class="rk-face"><span class="rk-half rk-d">DAY</span><span class="rk-half rk-n">NIGHT</span></span><span class="rk-flash"></span></span>
+    <span class="rk-track"><em class="rk-sun">${SUN}</em><span class="rk-dots">${Array.from({ length: DOTS }, () => `<i${dark ? ' class="on"' : ''}></i>`).join('')}</span><em class="rk-moon">${MOON}</em></span></button>`;
+  NL.rockerToggle = (b, toDark, apply) => {
+    if (b.classList.contains('charging')) return;
+    const dots = [...b.querySelectorAll('.rk-dots i')];
+    const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (still()) { b.setAttribute('aria-checked', toDark); dots.forEach(d => d.classList.toggle('on', toDark)); apply(); return; }
+    b.classList.add('charging', toDark ? 'to-night' : 'to-day');
+    const step = 60;
+    dots.forEach((d, i) => setTimeout(() => {
+      if (toDark) { dots[i].classList.add('on', 'zap'); NL.sfx('tick', i); }
+      else { dots[DOTS - 1 - i].classList.remove('on'); dots[DOTS - 1 - i].classList.add('zap'); NL.sfx('untick', i); }
+    }, 40 + i * step));
+    const snapAt = 40 + DOTS * step + 60;
+    setTimeout(() => {
+      b.classList.remove('to-night', 'to-day');
+      b.setAttribute('aria-checked', toDark);
+      b.classList.add('snap'); NL.sfx('clunk'); NL.sfx(toDark ? 'night' : 'day');
+      b.querySelector('.rk-flash').animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }],
+        { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)', offset: 0.25 }, { transform: 'scale(1.05)', offset: 0.6 }, { transform: 'none' }],
+        { duration: 460, easing: 'cubic-bezier(.3,.7,.3,1)' });
+      NL.reveal(apply, cx, cy);
+    }, snapAt);
+    setTimeout(() => { b.classList.remove('charging', 'to-night', 'to-day', 'snap'); dots.forEach(d => d.classList.remove('zap')); }, snapAt + 700);
+  };
+
+  /* ================= BACKGROUND MUSIC: a gentle generative lo-fi loop, synthesised live =================
+     Soft pad chords + bass + a sparse keys melody through an echo. The chord colours follow the season;
+     winter adds little bells, autumn a warm vinyl crackle. Nothing is downloaded, so it also works offline. */
+  const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+  const PROG = {
+    winter: [[57, 60, 64, 67, 71], [53, 57, 60, 64, 67], [48, 55, 60, 64, 67], [55, 59, 62, 67, 69]],   // Am9 Fmaj7 C G6
+    autumn: [[50, 57, 60, 65, 69], [55, 59, 62, 65, 69], [48, 55, 59, 64, 67], [57, 60, 64, 67, 72]],   // Dm7 G9 Cmaj7 Am7
+    spring: [[53, 57, 60, 64, 69], [55, 59, 62, 64, 67], [52, 55, 59, 62, 67], [57, 60, 64, 67, 71]],   // Fmaj7 G6 Em7 Am9
+    summer: [[48, 55, 59, 64, 69], [57, 60, 64, 67, 71], [50, 57, 60, 65, 69], [55, 59, 62, 65, 71]],   // C6/9 Am9 Dm7 G7
+  };
+  const BEAT = 60 / 70;   // 70 bpm
+  let mTimer = null, mNext = 0, mStep = 0, echo = null, mFilter = null;
+  function mVoice(f, t, dur, type, vol, dest, attack = 0.02, detune = 0) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f; o.detune.value = detune;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.setTargetAtTime(0.0001, t + Math.max(attack, dur * 0.6), dur * 0.35);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + dur * 2 + 0.5);
+  }
+  function crackle(t) {
+    const n = ac.createBufferSource(), g = ac.createGain(), hp = ac.createBiquadFilter();
+    if (!noiseBuf) noise(0.01, 0.0001, 1000, 1000);
+    n.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 3000;
+    g.gain.setValueAtTime(0.02 + Math.random() * 0.03, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+    n.connect(hp).connect(g).connect(musicBus); n.start(t, Math.random() * 0.4, 0.02);
+  }
+  function schedule() {
+    const season = NL.season.current() || 'winter', prog = PROG[season] || PROG.winter;
+    while (mNext < ac.currentTime + 0.4) {
+      const t = mNext, bar = Math.floor(mStep / 8), eighth = mStep % 8;
+      const chord = prog[bar % prog.length];
+      if (eighth === 0) {                                     // pad + bass on the bar
+        chord.slice(1).forEach((n, i) => { mVoice(midi(n), t, BEAT * 4, 'triangle', 0.028, mFilter, 0.9, -6 + i * 3); mVoice(midi(n), t, BEAT * 4, 'sine', 0.02, mFilter, 1.1, 7); });
+        mVoice(midi(chord[0] - 12), t, BEAT * 2.2, 'sine', 0.11, musicBus, 0.04);
+      }
+      if (eighth === 4) mVoice(midi(chord[0] - 12 + (bar % 2 ? 7 : 0)), t, BEAT * 1.6, 'sine', 0.08, musicBus, 0.04);
+      const play = eighth % 2 === 0 ? Math.random() < 0.55 : Math.random() < 0.2;   // sparse keys melody
+      if (play) {
+        const n = chord[1 + Math.floor(Math.random() * 4)] + 12;
+        mVoice(midi(n), t, BEAT * 0.9, 'triangle', 0.05, echo, 0.01);
+        mVoice(midi(n) * 2, t, BEAT * 0.4, 'sine', 0.012, echo, 0.005);
+      }
+      if (season === 'winter' && eighth === 6 && Math.random() < 0.5) {   // little bells
+        const n = chord[2 + Math.floor(Math.random() * 3)] + 24;
+        [1, 2.76, 5.4].forEach((h, i) => mVoice(midi(n) * h, t, 1.4 / (i + 1), 'sine', 0.018 / (i + 1), echo, 0.003));
+      }
+      if (season === 'autumn') for (let k = 0; k < 3; k++) if (Math.random() < 0.5) crackle(t + Math.random() * BEAT / 2);
+      if (season === 'spring' && eighth === 3 && Math.random() < 0.35) mVoice(midi(chord[3] + 24), t, BEAT * 0.25, 'sine', 0.02, echo, 0.004);
+      mNext += BEAT / 2; mStep++;
+    }
+  }
+  NL.music = {
+    playing: () => !!mTimer,
+    start() {
+      if (!ctx() || mTimer) return;
+      if (!echo) {
+        mFilter = ac.createBiquadFilter(); mFilter.type = 'lowpass'; mFilter.frequency.value = 1400; mFilter.Q.value = 0.3; mFilter.connect(musicBus);
+        echo = ac.createGain(); const d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+        d.delayTime.value = BEAT * 0.75; fb.gain.value = 0.32; lp.type = 'lowpass'; lp.frequency.value = 2200;
+        echo.connect(musicBus); echo.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(musicBus);
+      }
+      musicBus.gain.setTargetAtTime(NL.cfg().mvol * 0.55, ac.currentTime, 0.6);
+      mNext = ac.currentTime + 0.1; mStep = 0; mTimer = setInterval(schedule, 100); schedule();
+    },
+    stop() {
+      if (!mTimer) return; clearInterval(mTimer); mTimer = null;
+      if (musicBus) musicBus.gain.setTargetAtTime(0, ac.currentTime, 0.2);
+    },
+  };
+  // browsers only allow audio after a tap: start the music on the first touch if it's switched on
+  addEventListener('pointerdown', function first() { if (NL.cfg().music) NL.music.start(); removeEventListener('pointerdown', first, true); }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return;
+    if (document.hidden) ac.suspend(); else ac.resume();
+  });
+
+  /* ================= SEASON EFFECTS: snow, leaves, petals, fireflies (behind the cards) ================= */
+  NL.season = (function () {
+    let cv = null, g = null, parts = [], kind = null, raf = 0, W = 0, H = 0, dpr = 1, dark = false, wind = 0, last = 0;
+    const byMonth = () => { const m = new Date().getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; };
+    const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches; };
+    const AUT = ['#d9480f', '#f08c00', '#e8590c', '#c92a2a', '#c99700', '#a63e00'], PET = ['#f9a8d4', '#fbcfe8', '#f472b6', '#fda4af'];
+    function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function make(k, init) {
+      const p = { x: Math.random() * W, y: init ? Math.random() * H : -20, r: 0, a: Math.random() * Math.PI * 2, s: Math.random() * 0.02 + 0.005, ph: Math.random() * 6.28, vx: 0, vy: 0 };
+      if (k === 'winter') { p.r = 1 + Math.random() * 2.4; p.vy = 0.35 + p.r * 0.22; p.o = 0.45 + Math.random() * 0.45; }
+      if (k === 'autumn') { p.r = 7 + Math.random() * 6; p.vy = 0.55 + Math.random() * 0.5; p.c = AUT[Math.floor(Math.random() * AUT.length)]; p.spin = (Math.random() - 0.5) * 0.06; }
+      if (k === 'spring') { p.r = 4 + Math.random() * 3; p.vy = 0.4 + Math.random() * 0.4; p.c = PET[Math.floor(Math.random() * PET.length)]; p.spin = (Math.random() - 0.5) * 0.08; }
+      if (k === 'summer') { p.y = Math.random() * H; p.r = 1.4 + Math.random() * 1.8; p.vx = (Math.random() - 0.5) * 0.3; p.vy = (Math.random() - 0.5) * 0.3; }
+      return p;
+    }
+    const COUNT = { winter: 55, autumn: 16, spring: 22, summer: 26 };
+    function leaf(p) {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.cos(p.ph) * 0.6 + 0.4 || 0.4);
+      g.fillStyle = p.c; g.globalAlpha = dark ? 0.75 : 0.85; g.beginPath();
+      g.moveTo(0, -p.r); g.quadraticCurveTo(p.r * 0.9, -p.r * 0.2, 0, p.r); g.quadraticCurveTo(-p.r * 0.9, -p.r * 0.2, 0, -p.r); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -p.r * 0.8); g.lineTo(0, p.r * 1.25); g.stroke(); g.restore();
+    }
+    function frame(ts) {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(3, (ts - last) / 16.7 || 1); last = ts;
+      if (Math.random() < 0.02) dark = isDark();
+      wind += (Math.sin(ts / 4000) * 0.4 - wind) * 0.01;
+      g.clearRect(0, 0, W, H);
+      for (const p of parts) {
+        p.ph += p.s * dt;
+        if (kind === 'summer') {
+          p.vx += (Math.random() - 0.5) * 0.03; p.vy += (Math.random() - 0.5) * 0.03; p.vx *= 0.99; p.vy *= 0.99;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
+          const glow = 0.35 + 0.65 * Math.abs(Math.sin(p.ph * 2));
+          g.globalAlpha = glow * (dark ? 0.9 : 0.7);
+          g.fillStyle = dark ? '#d9f99d' : '#f5b301'; g.shadowColor = dark ? '#bef264' : '#fbbf24'; g.shadowBlur = 10;
+          g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.28); g.fill(); g.shadowBlur = 0; continue;
+        }
+        p.x += (Math.sin(p.ph) * (kind === 'winter' ? 0.35 : 0.9) + wind + p.vx) * dt; p.y += (p.vy + 0) * dt;
+        p.vx *= 0.96; if (p.spin) p.a += p.spin * dt;
+        if (p.y > H + 20 || p.x < -30 || p.x > W + 30) Object.assign(p, make(kind, false), { x: Math.random() * W });
+        if (kind === 'winter') {
+          g.globalAlpha = p.o; g.fillStyle = dark ? '#fff' : '#9fb3cf';
+          g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.28); g.fill();
+        } else if (kind === 'autumn') leaf(p);
+        else { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.globalAlpha = 0.8; g.fillStyle = p.c; g.beginPath(); g.ellipse(0, 0, p.r, p.r * 0.55 * (Math.abs(Math.cos(p.ph)) + 0.3), 0, 0, 6.28); g.fill(); g.restore(); }
+      }
+      g.globalAlpha = 1;
+    }
+    function stop() { cancelAnimationFrame(raf); raf = 0; parts = []; if (cv) { cv.remove(); cv = null; } kind = null; }
+    function start(k) {
+      if (kind === k) return; stop(); if (still()) return; kind = k;
+      cv = document.createElement('canvas'); cv.className = 'nl-season'; cv.setAttribute('aria-hidden', 'true');
+      document.body.prepend(cv); g = cv.getContext('2d'); size(); dark = isDark();
+      parts = Array.from({ length: Math.round(COUNT[k] * Math.min(1.6, W * H / (400 * 850))) }, () => make(k, true));
+      last = performance.now(); raf = requestAnimationFrame(frame);
+    }
+    addEventListener('resize', () => { if (cv) size(); });
+    document.addEventListener('visibilitychange', () => { if (!cv) return; if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } });
+    // a tap is a little gust: nearby flakes / leaves get blown away from your finger
+    addEventListener('pointerdown', e => { for (const p of parts) { const dx = p.x - e.clientX, dy = p.y - e.clientY, d = Math.hypot(dx, dy); if (d < 140 && d > 0) { const f = (140 - d) / 140 * 5; p.vx += dx / d * f; if (kind === 'summer') p.vy += dy / d * f * 0.4; else p.y += dy / d * f * 2; } } }, { passive: true });
+    return {
+      set(s) { const k = s === 'auto' ? byMonth() : s; if (!s || s === 'off') stop(); else start(k); },
+      current() { const s = NL.cfg().season; return s === 'auto' || s === 'off' ? byMonth() : s; },
+    };
+  })();
+  NL.musicBtnHTML = () => `<button class="mbtn${NL.cfg().music ? ' playing' : ''}" id="musicBtn" aria-label="Background music" aria-pressed="${NL.cfg().music}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span class="eq"><i></i><i></i><i></i></span></button>`;
+  NL.toggleMusic = () => { const on = !NL.cfg().music; ctx(); NL.setCfg({ music: on }); NL.sfx(on ? 'open' : 'soft'); };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#musicBtn')) NL.toggleMusic(); });
+
+  /* ================= LIQUID TAB BAR =================
+     A dark glossy blob (same material as the "+" orb) sits under the active tab and flows to the next one:
+     it stretches, leaves a droplet behind, merges with the orb as it passes (SVG goo filter) and wobbles into place. */
+  function liquidTabs(tabs) {
+    if (!tabs || tabs.dataset.liquid) return; tabs.dataset.liquid = '1';
+    if (!document.getElementById('nl-goo-svg')) {
+      document.body.insertAdjacentHTML('beforeend', `<svg id="nl-goo-svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+        <filter id="nl-goo" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>
+          <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="g"/>
+          <feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs></svg>`);
+    }
+    tabs.insertAdjacentHTML('afterbegin', '<div class="goo" aria-hidden="true"><i class="g-orb"></i><i class="g-drop"></i><i class="g-blob"></i></div><i class="g-gloss" aria-hidden="true"></i>');
+    const blob = tabs.querySelector('.g-blob'), drop = tabs.querySelector('.g-drop'), gloss = tabs.querySelector('.g-gloss'), gorb = tabs.querySelector('.g-orb');
+    const orb = tabs.querySelector('.orb');
+    const items = () => [...tabs.querySelectorAll('a[data-t],button[data-t]')];
+    const BW = 66, BH = 54, DW = 36;
+    let curX = null, curEl = null;
+    const center = el => el.offsetLeft + el.offsetWidth / 2;
+    const midY = () => tabs.clientHeight / 2;
+    const tf = (x, w, h, sx = 1, sy = 1) => `translate(${x - w / 2}px,${midY() - h / 2}px) scale(${sx},${sy})`;
+    function placeOrb() { if (orb) gorb.style.transform = `translate(${center(orb) - 30}px,${midY() - 30}px)`; }
+    function place(x) {
+      for (const a of [blob, drop, gloss]) a.getAnimations().forEach(an => an.cancel());
+      blob.style.transform = gloss.style.transform = tf(x, BW, BH); drop.style.transform = tf(x, DW, DW);
+      curX = x; tabs.classList.add('has-blob');
+    }
+    function nowX() { const m = new DOMMatrix(getComputedStyle(blob).transform); return m.m41 + BW / 2; }
+    function move(to, from) {
+      placeOrb();
+      if (from == null || still()) { place(to); return; }
+      const dx = to - from, s = Math.sign(dx) || 1, dur = 600;
+      const K = [[0, from, 1, 1], [0.22, from + dx * 0.16, 1.38, 0.8], [0.6, to + s * 7, 0.86, 1.12], [0.8, to - s * 2.5, 1.05, 0.96], [1, to, 1, 1]];
+      const kf = (w, h) => K.map(([o, x, sx, sy]) => ({ offset: o, transform: tf(x, w, h, sx, sy) }));
+      const opt = { duration: dur, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' };
+      for (const a of [blob, drop, gloss]) a.getAnimations().forEach(an => an.cancel());
+      blob.animate(kf(BW, BH), opt); gloss.animate(kf(BW, BH), opt);
+      drop.animate(K.map(([o, x]) => ({ offset: o, transform: tf(from + (x - from) * (o < 0.6 ? 0.55 : 1), DW, DW, 1, 1) })),
+        { ...opt, duration: dur + 140, easing: 'cubic-bezier(.5,0,.3,1)' });
+      if (orb) {   // the orb wobbles when the blob flows past it
+        const ox = center(orb);
+        if ((ox - from) * (ox - to) < 0) {
+          const at = Math.abs(ox - from) / Math.abs(dx) * dur * 0.6;
+          orb.animate([{ transform: 'none' }, { transform: 'scale(1.09,.9)' }, { transform: 'scale(.95,1.05)' }, { transform: 'none' }], { duration: 420, delay: at, easing: 'ease-out' });
+        }
+      }
+      curX = to; tabs.classList.add('has-blob');
+    }
+    function sync(animate = true) {
+      const on = items().find(el => el.classList.contains('on'));
+      if (!on) { tabs.classList.remove('has-blob'); curEl = null; return; }
+      if (on === curEl) return;
+      const prevIdx = curEl ? items().indexOf(curEl) : -1, idx = items().indexOf(on);
+      if (prevIdx >= 0) document.documentElement.dataset.dir = idx > prevIdx ? 'r' : 'l';
+      const from = animate && curX != null ? nowX() : null;
+      curEl = on; move(center(on), from);
+      if (from != null && !still()) {
+        const svg = on.querySelector('svg');
+        svg && svg.animate([{ transform: 'none' }, { transform: 'scale(.7)', offset: 0.35 }, { transform: 'scale(1.2) translateY(-2px)', offset: 0.7 }, { transform: 'none' }],
+          { duration: 460, delay: 220, easing: 'cubic-bezier(.3,.7,.3,1)' });
+      }
+    }
+    new MutationObserver(() => sync(true)).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    // arriving from the other page: start the blob where it left off, then flow to this page's tab
+    let fromFrac = null; try { fromFrac = parseFloat(sessionStorage.getItem('nl.gooFrom')); sessionStorage.removeItem('nl.gooFrom'); } catch (e) {}
+    const first = () => {
+      placeOrb();
+      const on = items().find(el => el.classList.contains('on'));
+      if (on && !isNaN(fromFrac) && fromFrac != null && curEl == null) { place(fromFrac * tabs.clientWidth); curEl = null; sync(true); fromFrac = null; }
+      else { curEl = null; curX = null; sync(false); }
+    };
+    first(); (document.fonts && document.fonts.ready || Promise.resolve()).then(first);
+    addEventListener('resize', () => { placeOrb(); if (curEl) place(center(curEl)); });
+    // tabs that open the other page: let the blob flow first, then go
+    tabs.addEventListener('click', e => {
+      const a = e.target.closest('a[data-t]'); if (!a) return;
+      const href = a.getAttribute('href') || ''; if (href.startsWith('#') || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      items().forEach(el => el.classList.toggle('on', el === a));
+      try { sessionStorage.setItem('nl.gooFrom', String(center(a) / tabs.clientWidth)); } catch (err) {}
+      setTimeout(() => { location.href = href; }, still() ? 0 : 420);
+    });
+  }
+  NL.liquidTabs = liquidTabs;
+  const boot = () => { liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

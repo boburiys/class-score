@@ -220,6 +220,7 @@ details.more[open]>summary::after{transform:rotate(90deg)}
   <a href="#/more" data-t="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="9" cy="16.5" r="2.3"/></svg>More</a>
 </nav></div>
 
+<script src="common.js"></script>
 <script src="curriculum.js"></script>
 <script src="seed.js"></script>
 <script>
@@ -374,16 +375,10 @@ function setTheme(t) {
   if (t === 'system') delete root.dataset.theme; else root.dataset.theme = t;
   syncThemeColor(); setTimeout(() => root.classList.remove('theming'), 400);
 }
-// day/night rocker: rock the switch + charge the dots, then flip the theme
+// day/night rocker (common.js): charge/drain the dots, lean, snap, then reveal the new theme from the switch
 function rockerToggle(e) {
-  const b = e.currentTarget, toDark = !isDark();
-  if (b.classList.contains('charging')) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  b.setAttribute('aria-checked', toDark);
-  if (still) { setTheme(toDark ? 'dark' : 'light'); return; }
-  b.classList.add('charging');
-  setTimeout(() => setTheme(toDark ? 'dark' : 'light'), 380);
-  setTimeout(() => b.classList.remove('charging'), 900);
+  const toDark = !isDark();
+  NL.rockerToggle(e.currentTarget, toDark, () => { setTheme(toDark ? 'dark' : 'light'); document.documentElement.classList.remove('theming'); });
 }
 function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', isDark() ? '#0f1115' : '#f3f4f8'); }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { syncThemeColor(); });
@@ -416,13 +411,13 @@ function renderToday() {
     </div>`;
   }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
-      <button class="rocker" id="themeBtn" role="switch" aria-checked="${isDark()}" aria-label="Night mode"><span class="rk-pill"><span class="rk-half rk-day">DAY</span><span class="rk-half rk-night">NIGHT</span></span><span class="rk-dots">${'<i></i>'.repeat(8)}</span></button></div>
+      ${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
     ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Create your groups and students in Scores, then they show up here.</p><a class="chip" href="scores.html">Open Scores</a></div>`}`;
   $('#themeBtn').onclick = rockerToggle;
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, '✓ Mark taught',
-      () => { taught(g.id)[it.c] = { date: today() }; save(); route(); });
+      () => { const r = b.getBoundingClientRect(); taught(g.id)[it.c] = { date: today() }; save(); route(); NL.sfx('done'); NL.burst(r.left + r.width / 2, r.top + r.height / 2); });
   });
 }
 
@@ -669,6 +664,7 @@ function renderPrint(code) {
 
 /* ---------- MORE ---------- */
 function renderMore() {
+  const au = NL.cfg();
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
     <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>🎲 Hooks & energizers</b><div class="sub">Your bank of 5-minute starters and mid-lesson games</div></a>
@@ -677,6 +673,17 @@ function renderMore() {
     <div class="card"><div class="seg" id="themeSeg">${[['system', '⚙️ Auto'], ['light', '☀️ Day'], ['dark', '🌙 Night']].map(([k, l]) =>
       `<button data-th="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="hint">Auto follows your phone's light/dark setting.</div></div>
+    <h3>Sound & music</h3>
+    <div class="card">
+      <div class="srow"><b>🎵 Background music</b><div class="seg sm" id="musSeg"><button data-v="1" class="${au.music ? 'on' : ''}">On</button><button data-v="0" class="${au.music ? '' : 'on'}">Off</button></div></div>
+      <input class="range" type="range" id="mvol" min="0" max="1" step="0.05" value="${au.mvol}" aria-label="Music volume">
+      <div class="srow" style="margin-top:12px"><b>🔊 Tap sounds</b><div class="seg sm" id="sfxSeg"><button data-v="1" class="${au.sfx ? 'on' : ''}">On</button><button data-v="0" class="${au.sfx ? '' : 'on'}">Off</button></div></div>
+      <input class="range" type="range" id="svol" min="0" max="1" step="0.05" value="${au.svol}" aria-label="Tap sound volume">
+      <div class="hint">Calm lo-fi made live by the app, so it works offline. Its mood follows the season. The ♪ button on Today turns it on or off quickly.</div></div>
+    <h3>Season effects</h3>
+    <div class="card"><div class="seg" id="seaSeg">${[['auto', 'Auto'], ['winter', '❄️'], ['autumn', '🍂'], ['spring', '🌸'], ['summer', '✨'], ['off', 'Off']].map(([k, l]) =>
+      `<button data-v="${k}" class="${au.season === k ? 'on' : ''}" aria-label="${k}">${l}</button>`).join('')}</div>
+      <div class="hint">Snow, falling leaves, petals or fireflies behind your cards. Auto picks by date (now: ${NL.season.current()}). Tap anywhere to blow them around.</div></div>
     <h3>Defaults for new plans</h3>
     <div class="card"><div class="row2"><div><label class="f">Grade</label><input type="text" id="sg" value="${esc(db.settings.grade)}"></div>
       <div><label class="f">Subject</label><input type="text" id="ss" value="${esc(db.settings.subject)}"></div></div></div>
@@ -687,6 +694,14 @@ function renderMore() {
     <p class="sub" style="text-align:center;margin-top:20px">Next Level · ${esc(C.book)}</p>`;
   app.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
     setTheme(b.dataset.th); app.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); });
+  const seg = (id, fn) => app.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    app.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); });
+  seg('musSeg', v => NL.setCfg({ music: v === '1' }));
+  seg('sfxSeg', v => { NL.setCfg({ sfx: v === '1' }); NL.sfx('tap'); });
+  seg('seaSeg', v => NL.setCfg({ season: v }));
+  $('#mvol').oninput = e => NL.setCfg({ mvol: +e.target.value });
+  $('#svol').oninput = e => NL.setCfg({ svol: +e.target.value });
+  $('#svol').onchange = () => NL.sfx('tap');
   $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || 'F1'; save(); };
   $('#ss').onchange = e => { db.settings.subject = e.target.value.trim() || 'English'; save(); };
   $('#exp').onclick = () => {

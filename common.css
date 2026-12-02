@@ -87,33 +87,68 @@ a,button,summary,label[for],select{cursor:pointer}
   .seg button:not(.on):hover{color:var(--text)}
 }
 
-/* ---------- day/night rocker (header theme switch) ---------- */
-.rocker{position:relative;width:98px;height:44px;padding:0;margin:0;background:none;border:0;cursor:pointer;perspective:240px;-webkit-tap-highlight-color:transparent;flex:none}
-.rocker:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:14px}
-.rk-pill{position:absolute;left:2px;right:2px;top:3px;height:30px;border-radius:999px;display:flex;overflow:hidden;
-  background:#d6d8de;transform:rotateY(-9deg);transform-style:preserve-3d;
-  box-shadow:0 2.5px 0 #7c5cff,0 7px 12px -5px rgba(30,24,70,.45),inset 0 1px 0 rgba(255,255,255,.8);
-  transition:transform .5s cubic-bezier(.3,1.5,.5,1),background .35s,box-shadow .45s}
-.rk-half{flex:1;display:grid;place-items:center;font:700 9px/1 Quicksand,system-ui,sans-serif;letter-spacing:.14em;transition:background .35s,color .35s}
-.rk-day{background:#b7bac3;color:#fff;box-shadow:inset 0 2px 4px rgba(0,0,0,.12)}
-.rk-night{background:#eef0f4;color:#a2a7b3}
-.rk-dots{position:absolute;left:16px;right:16px;bottom:2px;display:flex;justify-content:space-between;pointer-events:none}
-.rk-dots i{width:3px;height:3px;border-radius:50%;background:#8d93a3;opacity:.3;transition:opacity .25s,background .3s,box-shadow .3s}
+/* ---------- day/night rocker (header theme switch) — rebuilt from the reference video ----------
+   Day: matt light-grey plate, DAY end pressed down (darker) with the purple side wall showing under it,
+        NIGHT end raised (lighter, white label, casts a shadow).
+   Night: black plate, NIGHT end pressed (white label), DAY end raised with pink-purple light leaking from
+        under it + a purple halo and rim. Dots charge sun→moon going dark, drain moon→sun going light. */
+.rocker{position:relative;width:106px;height:50px;padding:0;margin:0;background:none;border:0;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent;
+  --t:-15deg;--rk-lit:#7c5cff}
+.rocker:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:16px}
+.rk-sw{position:absolute;left:4px;right:4px;top:5px;height:31px;perspective:200px}
+.rk-face{position:absolute;inset:0;border-radius:999px;display:flex;overflow:hidden;background:#dcdee2;
+  transform:rotateY(var(--t));transition:transform .55s cubic-bezier(.3,1.55,.45,1),background .4s,box-shadow .4s;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),7px 6px 10px -5px rgba(40,40,64,.38),1px 2px 3px rgba(40,40,64,.14)}
+.rk-half{flex:1;display:grid;place-items:center;font:700 9px/1 Quicksand,system-ui,sans-serif;letter-spacing:.14em;transition:background .4s,color .4s,text-shadow .4s,box-shadow .4s}
+.rk-d{background:linear-gradient(180deg,#a4a7ae,#b8bbc2);color:#575b64;box-shadow:inset 3px 2px 6px rgba(0,0,0,.2),inset -1px 0 0 rgba(0,0,0,.06)}
+.rk-n{background:linear-gradient(180deg,#f6f7f9,#e2e4e8);color:#fff;text-shadow:0 0 5px rgba(255,255,255,.95),0 1px 2px rgba(70,74,92,.55)}
+.rk-wall{position:absolute;inset:0;border-radius:999px;transform:translate(-1px,3.5px) rotateY(var(--t));transition:transform .55s cubic-bezier(.3,1.55,.45,1),background .4s,filter .4s;
+  background:linear-gradient(90deg,#7c3aed 0%,#a78bfa 28%,rgba(167,139,250,.25) 52%,rgba(167,139,250,0) 70%);filter:drop-shadow(0 2px 4px rgba(124,58,237,.35))}
+.rk-halo{position:absolute;left:-14px;top:-12px;width:80px;height:66px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:radial-gradient(closest-side,rgba(192,132,252,.75),rgba(147,51,234,.35) 55%,rgba(147,51,234,0))}
+.rk-flash{position:absolute;left:50%;top:50%;width:40px;height:40px;border-radius:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,#fff,rgba(196,170,255,.7) 45%,rgba(124,92,255,0))}
+.rk-track{position:absolute;left:8px;right:8px;bottom:1px;height:10px;display:flex;align-items:center;gap:5px;pointer-events:none}
+.rk-track em{display:grid;place-items:center;width:10px;height:10px;color:#9aa0ae;transition:color .4s,filter .4s}
+.rk-track svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rk-dots{flex:1;display:flex;justify-content:space-between;align-items:center}
+.rk-dots i{width:3px;height:3px;border-radius:50%;background:#a3a8b5;opacity:.45;transition:opacity .25s,background .3s,box-shadow .3s,transform .25s}
+.rk-dots i.on{opacity:1;background:var(--rk-lit);box-shadow:0 0 5px var(--rk-lit)}
+.rk-dots i.zap{animation:rkZap .35s ease}
+@keyframes rkZap{40%{transform:scale(2.3)}}
+.rocker.to-night{--t:-24deg}                          /* anticipation: lean further into the pressed end */
+.rocker.to-night .rk-halo{opacity:.35;transition:opacity .55s ease-in}
+.rocker.to-day .rk-halo{opacity:.2!important;transition:opacity .5s ease-in}
 /* night */
-.rocker[aria-checked=true] .rk-pill{background:#101114;transform:rotateY(9deg);
-  box-shadow:0 2.5px 0 #c9b8ff,0 3px 14px rgba(124,92,255,.95),0 0 26px rgba(124,92,255,.5),inset 0 0 0 1px rgba(170,145,255,.35)}
-.rocker[aria-checked=true] .rk-day{background:#1b1c21;color:#6f7380;box-shadow:none}
-.rocker[aria-checked=true] .rk-night{background:#0b0c0e;color:#fff;box-shadow:inset 0 2px 5px rgba(0,0,0,.6)}
-.rocker[aria-checked=true] .rk-dots i{background:#fff;opacity:.9;box-shadow:0 0 4px rgba(190,170,255,.9)}
-/* charging: dots light up one after another while the switch rocks */
-.rocker.charging .rk-dots i{animation:rkDot .5s ease forwards}
-.rocker.charging .rk-dots i:nth-child(2){animation-delay:.05s}.rocker.charging .rk-dots i:nth-child(3){animation-delay:.1s}
-.rocker.charging .rk-dots i:nth-child(4){animation-delay:.15s}.rocker.charging .rk-dots i:nth-child(5){animation-delay:.2s}
-.rocker.charging .rk-dots i:nth-child(6){animation-delay:.25s}.rocker.charging .rk-dots i:nth-child(7){animation-delay:.3s}
-.rocker.charging .rk-dots i:nth-child(8){animation-delay:.35s}
-@keyframes rkDot{0%{opacity:.3}60%{opacity:1;background:#fff;box-shadow:0 0 6px #a48bff}100%{opacity:1}}
-.rocker:active .rk-pill{filter:brightness(.97)}
-@media (prefers-reduced-motion:reduce){.rk-pill,.rk-half,.rk-dots i{transition:none}.rocker.charging .rk-dots i{animation:none}}
+.rocker[aria-checked=true]{--t:15deg;--rk-lit:#fff}
+.rocker[aria-checked=true] .rk-face{background:#111215;box-shadow:inset 0 0 0 1px rgba(190,160,255,.55),0 0 0 1px rgba(124,92,255,.35),0 0 12px rgba(124,92,255,.35)}
+.rocker[aria-checked=true] .rk-d{background:linear-gradient(180deg,#1e1f24,#16171b);color:#7d818c;text-shadow:none;box-shadow:none}
+.rocker[aria-checked=true] .rk-n{background:linear-gradient(180deg,#0b0c0e,#121317);color:#fff;text-shadow:0 0 6px rgba(255,255,255,.7);box-shadow:inset -3px 2px 6px rgba(0,0,0,.7)}
+.rocker[aria-checked=true] .rk-wall{transform:translate(-2px,3px) rotateY(var(--t));
+  background:linear-gradient(90deg,#fbefff 0%,#e9c8ff 12%,#b26bff 32%,rgba(168,85,247,.35) 55%,rgba(168,85,247,0) 75%);
+  filter:drop-shadow(0 0 4px #c084fc) drop-shadow(0 0 10px rgba(168,85,247,.85))}
+.rocker[aria-checked=true] .rk-halo{opacity:1;animation:rkBreathe 3.2s ease-in-out infinite}
+.rocker[aria-checked=true] .rk-track em{color:#fff;filter:drop-shadow(0 0 3px rgba(196,170,255,.9))}
+.rocker[aria-checked=true] .rk-track .rk-sun{color:#8b8f9a;filter:none}
+.rocker[aria-checked=false] .rk-track .rk-sun{color:#f5a524}
+.rocker[aria-checked=true].to-day{--t:24deg}
+@keyframes rkBreathe{0%,100%{opacity:.8;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+.rocker:active .rk-face{filter:brightness(.96)}
+@media (prefers-reduced-motion:reduce){.rk-face,.rk-wall,.rk-half,.rk-dots i{transition:none}.rk-halo{animation:none!important}}
+
+/* ---------- tap ripple, confetti, theme reveal, directional page entrances ---------- */
+.nl-rpl{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+.nl-rpl i{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:nlRpl .5s cubic-bezier(.2,.8,.2,1) forwards}
+.nl-rpl.out{opacity:0;transition:opacity .4s}
+@keyframes nlRpl{to{transform:scale(1)}}
+.nl-bit{position:fixed;width:7px;height:10px;border-radius:2px;z-index:90;pointer-events:none}
+html.nl-vt::view-transition-old(root),html.nl-vt::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@keyframes nl-in-r{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes nl-in-l{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-dir=r] .enter>*{animation-name:nl-in-r}
+  :root[data-dir=l] .enter>*{animation-name:nl-in-l}
+}
 
 /* ---------- floating glass tab bar (frosted pill + dark orb "+") ---------- */
 .dock{background:transparent!important;border-top:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
@@ -148,3 +183,40 @@ a,button,summary,label[for],select{cursor:pointer}
   text-decoration:none;font-size:15px;font-weight:600;text-align:left}
 .quick svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .quick small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- liquid active-tab blob (moves with a goo filter; see common.js) ---------- */
+.tabs{position:relative}
+.tabs>a,.tabs>button{position:relative;z-index:1}
+.tabs .goo{position:absolute;inset:0;pointer-events:none;z-index:0;filter:url(#nl-goo) drop-shadow(0 10px 12px rgba(10,12,22,.32))}
+.tabs .goo i,.tabs .g-gloss{position:absolute;left:0;top:0;display:block;pointer-events:none;will-change:transform}
+.tabs .g-orb{width:60px;height:60px;border-radius:50%;background:#2a2d39}
+.tabs .g-blob,.tabs .g-gloss{width:66px;height:54px;border-radius:27px}
+.tabs .g-drop{width:36px;height:36px;border-radius:50%}
+.tabs .g-blob,.tabs .g-drop{background:radial-gradient(120% 110% at 38% 22%,#6c7189 0%,#41465a 36%,#22242e 75%,#1b1c24 100%)}
+.tabs .g-gloss{z-index:0;box-shadow:inset 0 -5px 10px rgba(0,0,0,.35),inset 0 2px 3px rgba(255,255,255,.22),inset 0 0 0 1.5px rgba(255,255,255,.12)}
+.tabs:not(.has-blob) .goo .g-blob,.tabs:not(.has-blob) .goo .g-drop,.tabs:not(.has-blob) .g-gloss{opacity:0}
+.tabs a.on,.tabs button.on{color:#fff!important;transition:color .25s .18s}
+.tabs .orb{position:relative;z-index:2}
+
+/* ---------- music button (header) + season canvas ---------- */
+.mbtn{position:relative;width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:grid;place-items:center;padding:0;
+  -webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.3,1.6,.5,1),background .3s,color .3s,box-shadow .3s}
+.mbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s,transform .3s}
+.mbtn .eq{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:2.5px;padding-bottom:11px;opacity:0;transition:opacity .25s}
+.mbtn .eq i{width:3px;height:14px;border-radius:2px;background:currentColor;transform-origin:bottom;transform:scaleY(.3)}
+.mbtn.playing{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 6px 16px -6px rgba(106,72,245,.8)}
+.mbtn.playing svg{opacity:0;transform:scale(.6)}
+.mbtn.playing .eq{opacity:1}
+.mbtn.playing .eq i{animation:nlEq .9s ease-in-out infinite}
+.mbtn.playing .eq i:nth-child(2){animation-delay:-.3s;animation-duration:.75s}.mbtn.playing .eq i:nth-child(3){animation-delay:-.6s;animation-duration:1.05s}
+@keyframes nlEq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.mbtn:active{transform:scale(.88)}
+.nl-season{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.range{width:100%;accent-color:var(--accent)}
+
+body{background:transparent!important}   /* lets the season canvas (z-index:-1) show; html keeps the page colour */
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.seg.sm{flex:none;width:130px}.seg.sm button{min-height:34px;padding:6px}
+.top h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1{min-width:0}
+html,body{overflow-x:clip}   /* sideways page entrances must never widen the phone viewport */
