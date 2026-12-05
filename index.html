@@ -194,9 +194,6 @@ a.strip{text-decoration:none;color:inherit}
 .gnext{display:grid;gap:8px;margin-bottom:12px}.gnext .strip{margin:0}
 .gsearch{margin:0 0 12px}
 .gsearch input{border-radius:999px;padding-left:16px;background:var(--card)}
-.gunit{background:var(--card);border-radius:var(--r);margin-bottom:10px;overflow:hidden;box-shadow:inset 3px 0 0 hsl(var(--uh) 75% 58%),var(--shadow)}
-.guh{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
-.guh b{font-size:16px}
 .gr{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);text-decoration:none;min-height:56px}
 .gr .code{width:36px;flex:none;font-weight:800;color:hsl(var(--uh) 70% 60%)}
 .gr .tt{flex:1;min-width:0}.gr .tt b{display:block;font-size:15px}
@@ -496,12 +493,16 @@ function renderGrammar(code) {
   const gs = groups();
   const nexts = [...new Set(gs.map(g => nextFor(g.id)).filter(Boolean).map(i => i.c))].filter(c => G()[c]);
   const q = (sessionStorage.getItem('nl.gq') || '').trim().toLowerCase();
+  const nx0 = nexts[0] ? item(nexts[0]).unit.n : 1;
+  const open = sessionStorage.getItem('nl.gopen') || String(nx0);
   const hit = (c, e) => !q || [c, e.t, e.gist, ...(e.ex || []), ...(e.phrases || [])].join(' ').toLowerCase().includes(q);
   const units = C.units.map(u => {
     const rows = u.lessons.filter(l => G()[l.c] && hit(l.c, G()[l.c])).map(l => { const e = G()[l.c];
       return `<a class="gr${e.cafe ? ' cafe' : ''}" href="#/grammar/${l.c}"><span class="code">${l.c}</span>
         <span class="tt"><b>${esc(e.t)}</b><span class="sub">${e.cafe ? 'Café Hub · useful phrases' : esc(gplain(e.gist).split('. ')[0])}</span></span><span class="go">›</span></a>`; }).join('');
-    return rows ? `<section class="gunit" style="--uh:${hue(u.n)}"><div class="guh"><span class="ubadge">U${u.n}</span><b>${esc(u.t)}</b></div>${rows}</section>` : '';
+    const n = u.lessons.filter(l => G()[l.c] && !G()[l.c].cafe).length;
+    return rows ? `<details class="unit gunit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${q || String(u.n) === open ? 'open' : ''}>
+      <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">${n} grammar points · Café Hub</span></span></summary>${rows}</details>` : '';
   }).join('');
   app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1></div>
     ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
@@ -509,6 +510,7 @@ function renderGrammar(code) {
     <div class="gsearch"><input type="text" id="gq" placeholder="Search: past, questions, a/an…" value="${esc(q)}" autocomplete="off"></div>
     <div id="glist">${units || '<p class="muted" style="margin:16px 4px">Nothing found.</p>'}</div>
     <p class="sub" style="margin:14px 4px">${esc(window.GRAMMAR_NOTE || '')}</p>`;
+  app.querySelectorAll('details.gunit').forEach(d => d.addEventListener('toggle', () => { if (d.open && !q) sessionStorage.setItem('nl.gopen', d.dataset.u); }));
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
 }
