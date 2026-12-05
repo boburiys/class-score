@@ -1,7 +1,8 @@
-// Offline cache. Pages: network first (updates show up right away), cache when offline.
-// Scripts/icons: served from cache instantly, refreshed in the background.
-const CACHE = 'next-level-v12';
-const ASSETS = ['./', './index.html', './scores.html', './common.css', './common.js', './curriculum.js', './seed.js', './bank.js', './manifest.json', './icon-192.png', './icon-512.png',
+// Offline cache. Pages, scripts and styles: network first, so a page and its CSS/JS always come from the
+// same deploy (cache-first CSS once paired a new page with an old stylesheet). Cache only when offline.
+// Fonts, vendor libs and icons rarely change: served from cache instantly, refreshed in the background.
+const CACHE = 'next-level-v13';
+const ASSETS = ['./', './index.html', './scores.html', './common.css', './common.js', './curriculum.js', './seed.js', './bank.js', './grammar.js', './manifest.json', './icon-192.png', './icon-512.png',
   './fonts/patrick-hand.woff2', './fonts/roboto-slab.woff2', './fonts/quicksand.woff2', './vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js'];
 
 self.addEventListener('install', e => {
@@ -25,6 +26,15 @@ self.addEventListener('fetch', e => {
       fetch(e.request)
         .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return res; })
         .catch(() => caches.match(key).then(r => r || caches.match('./index.html')))
+    );
+    return;
+  }
+  const path = new URL(e.request.url).pathname;
+  if (/\.(css|js|json)$/.test(path) && !path.includes('/vendor/')) {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-cache' })
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; })
+        .catch(() => caches.match(e.request, { ignoreSearch: true }))
     );
     return;
   }

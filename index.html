@@ -168,6 +168,53 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 .seg button{flex:1;padding:9px 8px;border-radius:9px;font-size:14px;color:var(--muted);min-height:40px;transition:background-color .2s,color .2s}
 .seg button.on{background:var(--card);color:var(--text);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 
+/* ---------- grammar guide ---------- */
+a.strip{text-decoration:none;color:inherit}
+.strip .go,.gr .go{margin-left:auto;align-self:center;color:var(--muted);font-size:20px;line-height:1}
+.gnext{display:grid;gap:8px;margin-bottom:12px}.gnext .strip{margin:0}
+.gsearch{margin:0 0 12px}
+.gsearch input{border-radius:999px;padding-left:16px;background:var(--card)}
+.gunit{background:var(--card);border-radius:var(--r);margin-bottom:10px;overflow:hidden;box-shadow:inset 3px 0 0 hsl(var(--uh) 75% 58%),var(--shadow)}
+.guh{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
+.guh b{font-size:16px}
+.gr{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);text-decoration:none;min-height:56px}
+.gr .code{width:36px;flex:none;font-weight:800;color:hsl(var(--uh) 70% 60%)}
+.gr .tt{flex:1;min-width:0}.gr .tt b{display:block;font-size:15px}
+.gr .tt .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr.cafe .code{color:var(--amber)}
+.gist{font-size:17px;line-height:1.5;padding:14px 16px;border-radius:var(--r);background:var(--card);margin:0 0 12px;border-left:4px solid var(--accent);box-shadow:var(--shadow)}
+.gbody{font-size:15.5px;line-height:1.5}
+.gsec{background:var(--card);border-radius:var(--r);padding:12px 14px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.gsec h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.gsec h4 span{font-size:17px}
+.gl{margin:0;padding:0;list-style:none}
+.gl li{position:relative;padding:5px 0 5px 18px}
+.gl li::before{content:'';position:absolute;left:3px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.7}
+.gsec.ex .gl li{font-size:16.5px}
+.gbody mark,.gist mark{background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit;font-weight:700;border-radius:3px;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.gtable{overflow-x:auto;margin:0 -4px}
+.gtable table{border-collapse:collapse;width:100%;font-size:14.5px}
+.gtable th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:left;padding:4px 8px;font-weight:700}
+.gtable td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+.gtable td.k{color:var(--muted);font-size:13px;white-space:nowrap;font-weight:600}
+.traps{display:grid;gap:8px}
+.trap{border-radius:12px;background:var(--card2);padding:9px 12px;border:1px solid var(--line)}
+.trap .w{color:var(--red);text-decoration:line-through;text-decoration-thickness:1px;opacity:.9}
+.trap .w mark{background:none;font-weight:inherit}
+.trap .r{color:var(--green);font-weight:600;margin-top:2px}
+.trap .r mark{background:rgba(34,197,94,.18)}
+.trap .why{font-size:13px;color:var(--muted);margin-top:3px}
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scope>div{border-radius:12px;padding:10px 12px;font-size:14.5px}
+.scope b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.scope .do{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28)}.scope .do b{color:var(--green)}
+.scope .later{background:var(--card2);border:1px solid var(--line)}.scope .later b{color:var(--muted)}
+.gtip{margin:0 0 10px;font-size:15px}
+.gtag{text-decoration:none;background:rgba(56,189,248,.14);color:var(--sky)}
+.gnav .chip{font-size:12.5px;min-width:0;justify-content:flex-start}.gnav .chip.nx{justify-content:flex-end}
+.gnav .chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gnav .chip b{flex:none}
+@media (max-width:420px){.scope{grid-template-columns:1fr}}
+
 /* ---------- paper planner (print / PDF) ---------- */
 .ptools{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
 .pv{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:20px}
@@ -214,6 +261,7 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 <div id="app"></div>
 <div class="dock"><nav class="tabs" id="tabs">
   <a href="#/course" data-t="course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h5.5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5h-6z"/><path d="M20.5 5H15a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5h6z"/></svg>Course</a>
+  <a href="#/grammar" data-t="grammar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 18.5 7.6 5.5h1.3l4.8 13M4.6 14h7.3"/><circle cx="17.6" cy="15.6" r="2.9"/><path d="M20.5 12.2v6.3"/></svg>Grammar</a>
   <a href="#/bank" data-t="bank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Bank</a>
   <a href="#/" data-t="today" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>Home</a>
   <a href="scores.html" data-t="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5"/></svg>Scores</a>
@@ -224,6 +272,7 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 <script src="curriculum.js"></script>
 <script src="seed.js"></script>
 <script src="bank.js"></script>
+<script src="grammar.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -343,16 +392,16 @@ function md(src) {   // tiny markdown: ### headings, tables, lists, **bold**, *i
 }
 
 /* =========================================================
-   ROUTER  (#/ · #/course · #/lesson/1.3 · #/edit/1.3 · #/more · #/bank)
+   ROUTER  (#/ · #/course · #/lesson/1.3 · #/edit/1.3 · #/more · #/bank · #/grammar/1.3)
    ========================================================= */
 const app = $('#app');
 function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank' }[page] || 'today';
+  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
-     print: () => renderPrint(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -397,7 +446,7 @@ function renderToday() {
         <div class="t">${label(cur)} ${esc(cur.review ? '' : cur.t)}</div>
         <div class="sub">${pages(cur)} · ${hasPlan(cur.c) ? '📝 plan ready' : 'no plan yet'}</div></a>` : `<div class="next"><div class="t">🎓 Book finished!</div></div>`}
       ${cur && todayItem ? `<div class="strip prep"><span>🎒</span><div><b>Get ready for next class</b><div>${esc((db.plans[cur.c] && (db.plans[cur.c].nextPrep || '').trim()) || autoPrep(cur.c))}</div></div></div>`
-        : cur && db.plans[cur.c] && (db.plans[cur.c].grammar || '').trim() ? `<div class="strip gram"><span>🧩</span><div><b>Today's grammar</b><div>${esc(firstLine(db.plans[cur.c].grammar))}</div></div></div>` : ''}
+        : cur && ((db.plans[cur.c] && (db.plans[cur.c].grammar || '').trim()) || G()[cur.c]) ? `<${G()[cur.c] ? `a href="#/grammar/${cur.c}"` : 'div'} class="strip gram"><span>🧩</span><div><b>Today's grammar${G()[cur.c] ? ' · revise ›' : ''}</b><div>${esc(firstLine(db.plans[cur.c] && db.plans[cur.c].grammar) || G()[cur.c].t)}</div></div></${G()[cur.c] ? 'a' : 'div'}>` : ''}
       <div class="row2">
         <a class="chip" style="justify-content:center" href="scores.html?g=${encodeURIComponent(g.id)}${cur ? '&l=' + cur.c : ''}">✅ Score class</a>
         ${cur && !todayItem ? `<button class="chip ghost" style="justify-content:center" data-done="${g.id}" data-c="${cur.c}">✓ Taught today</button>`
@@ -416,6 +465,62 @@ function renderToday() {
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, '✓ Mark taught',
       () => { const r = b.getBoundingClientRect(); taught(g.id)[it.c] = { date: today() }; save(); route(); NL.sfx('done'); NL.burst(r.left + r.width / 2, r.top + r.height / 2); });
   });
+}
+
+/* ---------- GRAMMAR GUIDE (teacher reference, grammar.js) ---------- */
+const G = () => window.GRAMMAR || {};
+const gfmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+const gplain = s => (s || '').replace(/\*\*?/g, '');
+function renderGrammar(code) {
+  if (code && G()[code]) return renderGrammarTopic(code);
+  const gs = groups();
+  const nexts = [...new Set(gs.map(g => nextFor(g.id)).filter(Boolean).map(i => i.c))].filter(c => G()[c]);
+  const q = (sessionStorage.getItem('nl.gq') || '').trim().toLowerCase();
+  const hit = (c, e) => !q || [c, e.t, e.gist, ...(e.ex || []), ...(e.phrases || [])].join(' ').toLowerCase().includes(q);
+  const units = C.units.map(u => {
+    const rows = u.lessons.filter(l => G()[l.c] && hit(l.c, G()[l.c])).map(l => { const e = G()[l.c];
+      return `<a class="gr${e.cafe ? ' cafe' : ''}" href="#/grammar/${l.c}"><span class="code">${l.c}</span>
+        <span class="tt"><b>${esc(e.t)}</b><span class="sub">${e.cafe ? 'Café Hub · useful phrases' : esc(gplain(e.gist).split('. ')[0])}</span></span><span class="go">›</span></a>`; }).join('');
+    return rows ? `<section class="gunit" style="--uh:${hue(u.n)}"><div class="guh"><span class="ubadge">U${u.n}</span><b>${esc(u.t)}</b></div>${rows}</section>` : '';
+  }).join('');
+  app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1></div>
+    ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
+      return `<a class="strip gram" href="#/grammar/${c}"><span>🧩</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
+    <div class="gsearch"><input type="text" id="gq" placeholder="Search: past, questions, a/an…" value="${esc(q)}" autocomplete="off"></div>
+    <div id="glist">${units || '<p class="muted" style="margin:16px 4px">Nothing found.</p>'}</div>
+    <p class="sub" style="margin:14px 4px">${esc(window.GRAMMAR_NOTE || '')}</p>`;
+  const inp = $('#gq'); let t;
+  inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
+}
+function renderGrammarTopic(code) {
+  const e = G()[code], it = item(code);
+  const codes = ITEMS.filter(i => G()[i.c]).map(i => i.c), k = codes.indexOf(code);
+  const prev = codes[k - 1], next = codes[k + 1];
+  const sec = (icon, title, body, cls = '') => body ? `<section class="gsec ${cls}"><h4><span>${icon}</span>${title}</h4>${body}</section>` : '';
+  const list = a => a && a.length ? `<ul class="gl">${a.map(x => `<li>${gfmt(x)}</li>`).join('')}</ul>` : '';
+  const form = e.form ? `<div class="gtable"><table>${e.form.head.some(Boolean) ? `<tr>${e.form.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}
+      ${e.form.rows.map(r => `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="k"' : ''}>${gfmt(c)}</td>`).join('')}</tr>`).join('')}</table></div>` : '';
+  const traps = e.traps && e.traps.length ? `<div class="traps">${e.traps.map(([w, r, why]) => `<div class="trap">
+      <div class="w">✗ ${gfmt(w)}</div><div class="r">✓ ${gfmt(r)}</div>${why ? `<div class="why">${gfmt(why)}</div>` : ''}</div>`).join('')}</div>` : '';
+  const scope = e.scope ? `<div class="scope">${e.scope.map(s => { const [h, ...rest] = s.split(': ');
+      return `<div class="${/^do/i.test(h) ? 'do' : 'later'}"><b>${/^do/i.test(h) ? '✓ Teach now' : '⏳ Leave for later'}</b>${gfmt(rest.join(': '))}</div>`; }).join('')}</div>` : '';
+  app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/grammar">‹ Grammar · Unit ${it.unit.n} ${esc(it.unit.t)}</a>
+      <div class="lh">${esc(e.t)}</div>
+      <div class="chips" style="margin-top:8px"><span class="ubadge">${code}</span>${e.cafe ? '<span class="tag cafe">Café Hub · functional language</span>' : ''}
+        <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">📝 Lesson plan ›</a></div></div>
+    <div class="gist">${gfmt(e.gist)}</div>
+    <div class="gbody">
+    ${sec('🧱', 'Form', form)}
+    ${sec('💬', e.cafe ? 'Key phrases' : 'Examples', list(e.cafe ? e.phrases : e.ex), 'ex')}
+    ${sec('🎯', 'When & why we use it', list(e.use))}
+    ${sec('⚠️', 'Watch out: typical mistakes', traps)}
+    ${sec('👩‍🏫', 'How to teach it', e.teach && e.teach.length ? `<ol class="flow">${e.teach.map(x => `<li>${gfmt(x)}</li>`).join('')}</ol>` : '')}
+    ${sec('❓', 'Check they understood', list(e.ccq))}
+    ${sec('📏', 'How deep to go (F1)', scope)}
+    ${e.tip ? `<div class="strip prep gtip"><span>💡</span><div><b>Tip</b><div>${gfmt(e.tip)}</div></div></div>` : ''}
+    </div>
+    <div class="anav2 gnav">${prev ? `<a class="chip ghost" href="#/grammar/${prev}"><b>‹ ${prev}</b><span>${esc(G()[prev].t)}</span></a>` : '<span></span>'}
+      ${next ? `<a class="chip ghost nx" href="#/grammar/${next}"><span>${esc(G()[next].t)}</span><b>${next} ›</b></a>` : ''}</div>`;
 }
 
 /* ---------- COURSE ---------- */
@@ -461,7 +566,7 @@ function renderLesson(code) {
   app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/course">‹ Unit ${it.unit.n} · ${esc(it.unit.t)}</a>
     <div class="lh">${label(it)} ${esc(it.review ? '' : it.t)}</div>
     <div class="chips" style="margin-top:8px"><span class="ubadge">U${it.unit.n}</span>${it.cafe ? '<span class="tag cafe">Café Hub · video</span>' : ''}${it.review ? '<span class="tag rev">Review</span>' : ''}
-      <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span></div></div>
+      <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">📘 Grammar guide ›</a>` : ''}</div></div>
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>

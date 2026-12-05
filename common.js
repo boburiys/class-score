@@ -343,7 +343,9 @@
     tabs.insertAdjacentHTML('afterbegin', '<i class="lens" aria-hidden="true"></i>');
     const lens = tabs.querySelector('.lens');
     const items = () => [...tabs.querySelectorAll('a[data-t],button[data-t]')];
-    const LW = 72, LH = 56;
+    let LW = 72; const LH = 56;
+    const fitLens = () => { const n = items().length || 1; LW = Math.min(72, Math.round((tabs.clientWidth - 10) / n) + 4); lens.style.width = LW + 'px'; };
+    fitLens();
     let curX = null, curEl = null;
     const center = el => el.offsetLeft + el.offsetWidth / 2;
     const midY = () => tabs.clientHeight / 2;
@@ -398,7 +400,7 @@
       else { curEl = null; curX = null; sync(false); }
     };
     first(); (document.fonts && document.fonts.ready || Promise.resolve()).then(() => { if (curEl) place(center(curEl)); if (canRefract()) refractFilters(tabs, LW, LH); });
-    addEventListener('resize', () => { if (curEl) place(center(curEl)); if (canRefract()) refractFilters(tabs, LW, LH); });
+    addEventListener('resize', () => { fitLens(); if (curEl) place(center(curEl)); if (canRefract()) refractFilters(tabs, LW, LH); });
     // tabs that open the other page: the lens travels first, then we go
     tabs.addEventListener('click', e => {
       const a = e.target.closest('a[data-t]'); if (!a) return;
