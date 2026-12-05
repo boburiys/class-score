@@ -169,6 +169,26 @@ details.more[open]>summary::after{transform:rotate(90deg)}
 .seg button.on{background:var(--card);color:var(--text);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 
 /* ---------- grammar guide ---------- */
+.nb{position:relative;border-radius:var(--r);margin:0 0 12px;padding:12px 14px 12px 22px;background:#fffdf6;color:#1f2433;box-shadow:var(--shadow);border:1px solid #eadfbf;
+  background-image:linear-gradient(90deg,transparent 12px,rgba(230,90,90,.45) 12px,rgba(230,90,90,.45) 13.5px,transparent 13.5px)}
+.nbh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nbh>span:first-child{font-size:18px}
+.nbh b{white-space:nowrap;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#6b5a2a}
+.nbh .sub{color:#9a8c66;font-size:12px}
+.nbh .chip{margin-left:auto;min-height:32px;padding:5px 12px;background:#f3ecd8;border-color:#e2d6b3;color:#4a4130}
+.nb ol{margin:0;padding:0 0 0 20px;font-size:16px;line-height:1.5}
+.nb li{padding:6px 0 6px 4px;border-bottom:1px solid rgba(120,150,200,.25)}
+.nb li:last-child{border-bottom:0}
+.nb li::marker{font-weight:800;color:#b07d10}
+.nb mark{background:rgba(255,214,79,.55);color:inherit;font-weight:700;border-radius:3px;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+:root[data-theme=dark] .nb,:root:not([data-theme=light]) .nb{background-color:#1f1d17;color:#f1ead6;border-color:#3a3424}
+:root[data-theme=dark] .nb mark,:root:not([data-theme=light]) .nb mark{background:rgba(255,200,60,.28)}
+:root[data-theme=dark] .nbh .chip,:root:not([data-theme=light]) .nbh .chip{background:#2c2920;border-color:#454030;color:#f1ead6}
+:root[data-theme=dark] .nbh b,:root:not([data-theme=light]) .nbh b{color:#e0c98a}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .nb{background-color:#fffdf6;color:#1f2433;border-color:#eadfbf}
+  :root:not([data-theme=dark]) .nb mark{background:rgba(255,214,79,.55)}
+  :root:not([data-theme=dark]) .nbh .chip{background:#f3ecd8;border-color:#e2d6b3;color:#4a4130}
+  :root:not([data-theme=dark]) .nbh b{color:#6b5a2a}}
 a.strip{text-decoration:none;color:inherit}
 .strip .go,.gr .go{margin-left:auto;align-self:center;color:var(--muted);font-size:20px;line-height:1}
 .gnext{display:grid;gap:8px;margin-bottom:12px}.gnext .strip{margin:0}
@@ -496,6 +516,7 @@ function renderGrammarTopic(code) {
   const e = G()[code], it = item(code);
   const codes = ITEMS.filter(i => G()[i.c]).map(i => i.c), k = codes.indexOf(code);
   const prev = codes[k - 1], next = codes[k + 1];
+  const rules = (window.GRAMMAR_RULES || {})[code] || [];
   const sec = (icon, title, body, cls = '') => body ? `<section class="gsec ${cls}"><h4><span>${icon}</span>${title}</h4>${body}</section>` : '';
   const list = a => a && a.length ? `<ul class="gl">${a.map(x => `<li>${gfmt(x)}</li>`).join('')}</ul>` : '';
   const form = e.form ? `<div class="gtable"><table>${e.form.head.some(Boolean) ? `<tr>${e.form.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}
@@ -509,6 +530,8 @@ function renderGrammarTopic(code) {
       <div class="chips" style="margin-top:8px"><span class="ubadge">${code}</span>${e.cafe ? '<span class="tag cafe">Café Hub · functional language</span>' : ''}
         <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">📝 Lesson plan ›</a></div></div>
     <div class="gist">${gfmt(e.gist)}</div>
+    ${rules.length ? `<section class="nb"><div class="nbh"><span>📓</span><b>Rules for students</b><button class="chip ghost" id="nbCopy">Copy</button></div>
+      <ol>${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol></section>` : ''}
     <div class="gbody">
     ${sec('🧱', 'Form', form)}
     ${sec('💬', e.cafe ? 'Key phrases' : 'Examples', list(e.cafe ? e.phrases : e.ex), 'ex')}
@@ -521,6 +544,12 @@ function renderGrammarTopic(code) {
     </div>
     <div class="anav2 gnav">${prev ? `<a class="chip ghost" href="#/grammar/${prev}"><b>‹ ${prev}</b><span>${esc(G()[prev].t)}</span></a>` : '<span></span>'}
       ${next ? `<a class="chip ghost nx" href="#/grammar/${next}"><span>${esc(G()[next].t)}</span><b>${next} ›</b></a>` : ''}</div>`;
+  const cp = $('#nbCopy');
+  if (cp) cp.onclick = async () => {
+    const txt = `${code} ${e.t}\n` + rules.map((r, i) => `${i + 1}. ${gplain(r)}`).join('\n');
+    try { await navigator.clipboard.writeText(txt); toast('Rules copied'); }
+    catch (err) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Rules copied'); }
+  };
 }
 
 /* ---------- COURSE ---------- */
