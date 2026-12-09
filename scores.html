@@ -701,7 +701,7 @@ function parentReports(sids, period = 'month') {
       ${lessons.length ? `<h5>What we studied</h5><p class="rles">${lessons.map(c => `<span><b>${c.replace('.R', ' Review')}</b> ${esc(ttl(c))}</span>`).join('')}</p>` : ''}
       <h5>Teacher's comment</h5><textarea class="rcom" data-sid="${sid}" rows="3">${esc(cm[ck(sid)] ?? autoC(st, me, ca))}</textarea>
       <footer><span>Scores: homework, homework accuracy, participation, note taking and materials, 0–2 each, 10 in total.</span><span>Signature ____________</span></footer></section>`; };
-  const ov = document.createElement('div'); ov.className = 'prep';
+  const ov = document.createElement('div'); ov.className = 'preport';
   const draw = () => { ov.innerHTML = `<div class="rtool"><button class="ibtn" id="rX" aria-label="Close">${NL.ic('x')}</button><div class="seg">${[['month', 'This month'], ['last', 'Last month'], ['all', 'All']].map(([k, l]) => `<button data-p="${k}" class="${k === period ? 'on' : ''}">${l}</button>`).join('')}</div>
       <button class="btn" id="rP">${NL.ic('print')} Print / PDF</button></div><div class="rpages">${sids.map(page).join('')}</div>`;
     ov.querySelector('#rX').onclick = () => { ov.remove(); document.documentElement.classList.remove('rep-on'); };

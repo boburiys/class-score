@@ -442,11 +442,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -830,6 +830,7 @@ function searchIndex() {
   act('Pick a name', 'Fair random picker', '#/tools/pick', 'users', 'random student choose');
   act('Make teams', 'Balanced or random', '#/tools/teams', 'layers', 'groups split');
   act('Month calendar', 'Classes, holidays, finish date', '#/month', 'cal', 'calendar month holidays term');
+  act('Keyboard shortcuts', 'For a laptop: g h, g c, n, ?', '#/keys', 'key', 'keys shortcuts keyboard laptop');
   act('Words', 'Word wall, flash cards, spelling', '#/words', 'book', 'vocabulary vocab flashcards spelling');
   act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
   act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
@@ -881,6 +882,22 @@ function openSearch() {
   inp.oninput = draw; $('#sx', el).onclick = close; el.onclick = e => { if (e.target === el) close(); };
   draw(); setTimeout(() => inp.focus(), 30);
 }
+/* laptop shortcuts: g then a letter to jump, n = next lesson, ? = list, Esc = back */
+const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course', '#/course'], ['g g', 'Grammar', '#/grammar'], ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'],
+  ['g t', 'Class tools', '#/tools'], ['g q', 'Team quiz', '#/quiz'], ['g v', 'Words', '#/words'], ['g e', 'Tests', '#/tests'], ['g r', 'Weekly report', '#/report'], ['g s', 'Scores', 'scores.html']];
+function keysSheet() { sheet(`<h4>Keyboard shortcuts</h4><div class="kbd">${[['/', 'Search'], ['⌘ K', 'Search'], ['n', 'Next lesson to teach'], ['Esc', 'Back'], ...KEYS.map(k => [k[0], k[1]]), ['?', 'This list']].map(([k, l]) => `<div><span>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span>${l}</div>`).join('')}</div>
+  <p class="hint">Board mode and Words also take ← → and Space.</p><button class="btn ghost" data-close>Close</button>`); }
+let gKey = 0;
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (document.querySelector('.scrim')) { if (e.key === 'Escape') { const sc = document.querySelector('.scrim'); sc.click && sc.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); sc.click(); } return; }
+  if (document.documentElement.classList.contains('board-on')) return;
+  if (gKey && Date.now() - gKey < 1200) { gKey = 0; const k = KEYS.find(x => x[0] === 'g ' + e.key.toLowerCase()); if (k) { e.preventDefault(); location.href = k[2].startsWith('#') ? k[2] : k[2]; } return; }
+  if (e.key === 'g') { gKey = Date.now(); return; }
+  if (e.key === '?') { e.preventDefault(); keysSheet(); return; }
+  if (e.key === 'n') { const g = groups()[0]; const nx = g && nextFor(g.id); if (nx) location.hash = '#/lesson/' + nx.c; return; }
+  if (e.key === 'Escape' && depthOf(location.hash) > 0) history.back();
+});
 addEventListener('keydown', e => { if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { e.preventDefault(); openSearch(); } });
 const searchBtn = () => `<button class="ibtn sbtn2" data-search aria-label="Search">${NL.ic('search')}</button>`;
 document.addEventListener('click', e => { if (e.target.closest('[data-search]')) openSearch(); });
@@ -1206,6 +1223,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.12', 'key', 'Laptop ready', 'Keyboard shortcuts (press ? to see them), a wider Home on big screens, and fixes so every tile and the Live class bar look right.'],
   ['1.11', 'home', 'Seating plan', 'Class tools now has Seats: set the desks, shuffle or mix levels so strong and weaker students sit together, swap with two taps, and show the plan on the board.'],
   ['1.10', 'bolt', 'Draft it for me', 'A new plan fills itself from the lesson goal, the grammar notes and the word list: hook, timeline, grammar wrap-up, homework and exit ticket. It never overwrites what you wrote.'],
   ['1.9', 'print', 'Parent reports', 'A printable page per student: average, attendance, a chart of every lesson, skills against the class, tests, what you studied, and your comment. One student or the whole group, A4 or PDF.'],
@@ -1903,6 +1921,7 @@ function renderMore() {
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
     <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/keys"><b>Keyboard shortcuts</b><div class="sub">On a laptop: press ? anywhere</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/tests"><b>Tests</b><div class="sub">Unit tests and quizzes: marks, average, who passed, histogram, CSV</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/report"><b>Weekly report</b><div class="sub">Classes, average, attendance and stars per group, as a picture to share</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
