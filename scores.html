@@ -649,6 +649,10 @@ function profileSheet(sid) {
       ${lineChart(me.series)}
       <h5>By criterion <span class="muted">(class average in grey)</span></h5>
       <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / 2 * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>
+      ${(() => { let T = []; try { T = (JSON.parse(localStorage.getItem('nextLevel')) || {}).tests || []; } catch (e) {}
+        T = T.filter(t => t.gid === g.id && t.marks && t.marks[sid] != null).sort((a, b) => b.date.localeCompare(a.date));
+        return T.length ? `<h5>Tests</h5><div class="pnotes">${T.map(t => { const m = t.marks[sid]; const p = typeof m === 'number' ? Math.round(m / t.max * 100) : null;
+          return `<div style="display:flex;justify-content:space-between;align-items:center"><span style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);font-weight:600">${esc(t.name)}</span><b style="color:${p == null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--accent)'}">${m === 'a' ? 'absent' : `${m}/${t.max} · ${p}%`}</b></div>`; }).join('')}</div>` : ''; })()}
       ${notes.length ? `<h5>Notes</h5><div class="pnotes">${notes.slice(0, 8).map(se => `<div><span>${prettyDate(se.date, { day: 'numeric', month: 'short' })}</span>${esc(se.records[sid].note)}</div>`).join('')}</div>` : ''}
     </div><button class="btn" id="fbB">${NL.ic('chat')} Write feedback for ${esc(st.name)}</button><button class="btn ghost" data-close>Close</button>`, (el) => {
     $('#fbB', el).onclick = () => {

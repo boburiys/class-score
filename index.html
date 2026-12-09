@@ -441,11 +441,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', board: 'grammar', quiz: 'today', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, tests: () => renderTests(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +454,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -744,6 +744,7 @@ function searchIndex() {
   act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
   act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
   act('Timetable', 'This week, class days', '#/week', 'cal', 'schedule calendar week days');
+  act('Tests', 'Unit tests and marks', '#/tests', 'ruler', 'exam marks grades gradebook');
   act('Weekly report', 'A picture to share', '#/report', 'up', 'parents admin share summary');
   act(isDark() ? 'Day mode' : 'Night mode', 'Switch the theme', '!theme', isDark() ? 'sun' : 'moon', 'dark light theme');
   act('Back up everything', 'Plans + scores file', '#/more', 'down', 'backup export restore');
@@ -1115,6 +1116,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.6', 'ruler', 'Tests', 'A gradebook for unit tests: fast mark entry, average, pass rate, histogram, CSV and a share picture. Results show in each student\'s profile.'],
   ['1.5', 'star', 'Team quiz battle', 'Pick units and teams; the app makes the questions from its grammar notes. Reveal, tap the winning team, crown a champion.'],
   ['1.4', 'teach', 'Board mode', 'Every grammar point becomes projector slides: the form, find-the-mistake with a tap to reveal, examples, and rules to copy.'],
   ['1.3', 'bag', 'Tomorrow, ready', 'From 3 pm Home shows tomorrow\'s classes: time, plan ready or not, materials, homework to check. Plus a backup reminder every two weeks.'],
@@ -1194,6 +1196,64 @@ function renderGrammar(code) {
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
 }
+/* ---------- TESTS GRADEBOOK (#/tests, #/tests/<id>): unit tests and quizzes with marks ----------
+   db.tests = [{ id, gid, name, date, max, unit, marks: { sid: number | 'a' } }] */
+const pct = (m, max) => typeof m === 'number' && max ? Math.round(m / max * 100) : null;
+const gradeCol = p => p == null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--accent)';
+function testStats(t) { const v = Object.values(t.marks || {}).filter(x => typeof x === 'number'); const ps = v.map(x => x / t.max * 100);
+  return { n: v.length, avg: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null, hi: ps.length ? Math.max(...ps) : null, lo: ps.length ? Math.min(...ps) : null, pass: ps.length ? Math.round(ps.filter(x => x >= 60).length / ps.length * 100) : null, ps }; }
+function renderTests(id) {
+  db.tests = db.tests || [];
+  if (id) return renderTest(id);
+  const gs = groups(), gid = toolsGid(), g = gs.find(x => x.id === gid);
+  const list = db.tests.filter(t => t.gid === gid).sort((a, b) => b.date.localeCompare(a.date));
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Tests<small>${g ? esc(g.name) : ''}</small></h1>
+      ${gs.length > 1 ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
+    <button class="btn bigbtn" id="tNew">${NL.ic('plus')} New test</button>
+    ${list.length ? `<div class="tlist">${list.map(t => { const st = testStats(t);
+      return `<a class="tcard" href="#/tests/${t.id}" style="--uh:${hue(t.unit || 1)}"><div class="tcl"><b>${esc(t.name)}</b><span>${pretty(t.date)} · out of ${t.max} · ${st.n} marked</span></div>
+        <div class="tcr"><span class="num" style="color:${gradeCol(st.avg)}">${st.avg == null ? '–' : Math.round(st.avg) + '%'}</span><span class="numl">average</span></div></a>`; }).join('')}</div>`
+      : `<div class="card muted" style="margin-top:12px">No tests yet. Add the unit test after each Review class: marks go in fast, and you get the average, who passed, and who needs help.</div>`}`;
+  const sel = $('#tg'); if (sel) sel.onchange = () => { sessionStorage.setItem('nl.toolsG', sel.value); route(); };
+  $('#tNew').onclick = () => { if (!g) return toast('Add a group in Scores first');
+    const nx = nextFor(gid), u = nx ? (nx.review ? nx.unit.n : Math.max(1, nx.unit.n - (ITEMS.indexOf(nx) % 5 === 0 ? 1 : 0))) : 12;
+    sheet(`<h4>New test · ${esc(g.name)}</h4><label class="f">Name</label><input type="text" id="tnN" value="Unit ${u} test">
+      <div class="row2"><div><label class="f">Out of</label><input type="text" inputmode="numeric" id="tnM" value="20"></div><div><label class="f">Date</label><input type="date" id="tnD" value="${today()}"></div></div>
+      <button class="btn" id="tnOk">${NL.ic('check')} Create and enter marks</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
+      $('#tnOk', el).onclick = () => { const t = { id: Math.random().toString(36).slice(2, 9), gid, name: $('#tnN', el).value.trim() || 'Test', date: $('#tnD', el).value || today(), max: Math.max(1, +$('#tnM', el).value || 20), unit: u, marks: {} };
+        db.tests.push(t); save(); close(); location.hash = '#/tests/' + t.id; }; });
+  };
+}
+function renderTest(id) {
+  const t = (db.tests || []).find(x => x.id === id); if (!t) { location.hash = '#/tests'; return; }
+  const sg = (scoreDb().groups || []).find(x => x.id === t.gid); const sts = sg ? sg.students.filter(st => st.active || t.marks[st.id] != null) : [];
+  const paint = () => { const st = testStats(t);
+    $('#tst').innerHTML = `<div><span class="num" style="color:${gradeCol(st.avg)}">${st.avg == null ? '–' : Math.round(st.avg) + '%'}</span><span class="numl">average</span></div><div><span class="num">${st.pass == null ? '–' : st.pass + '%'}</span><span class="numl">passed (60%+)</span></div><div><span class="num">${st.n}/${sts.length}</span><span class="numl">marked</span></div>`;
+    const bins = [0, 0, 0, 0, 0]; st.ps.forEach(p => bins[Math.min(4, Math.floor(p / 20))]++); const mx = Math.max(1, ...bins);
+    $('#thist').innerHTML = bins.map((b, k) => `<div><i style="height:${b / mx * 100}%;background:${b ? gradeCol(k * 20 + 10) : 'var(--line)'}"></i><span>${k * 20}–${k === 4 ? 100 : k * 20 + 19}</span><b>${b || ''}</b></div>`).join('');
+    sts.forEach(s2 => { const r = app.querySelector(`.trow[data-s="${s2.id}"] .tp`); const m = t.marks[s2.id]; if (r) { const p = pct(m, t.max); r.textContent = m === 'a' ? 'absent' : p == null ? '' : p + '%'; r.style.color = gradeCol(p); } });
+  };
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/tests" aria-label="Back">‹</a><h1>${esc(t.name)}<small>${pretty(t.date)} · out of ${t.max}</small></h1><button class="ibtn" id="tMenu" aria-label="More">${NL.ic('edit')}</button></div>
+    <div class="card"><div class="rstat" id="tst" style="margin:0 0 12px"></div><div class="thist" id="thist"></div></div>
+    <div class="card tmarks">${sts.map((s2, k) => `<div class="trow" data-s="${s2.id}"><b>${esc(s2.name)}</b><input type="text" inputmode="decimal" enterkeyhint="${k < sts.length - 1 ? 'next' : 'done'}" value="${t.marks[s2.id] === 'a' ? '' : t.marks[s2.id] ?? ''}" placeholder="–" aria-label="Mark for ${esc(s2.name)}"><span class="tmx">/${t.max}</span><span class="tp"></span><button class="tab2 ${t.marks[s2.id] === 'a' ? 'on' : ''}" aria-label="Absent">A</button></div>`).join('')}</div>
+    <div class="row2"><button class="btn ghost" id="tCsv">${NL.ic('down')} CSV</button><button class="btn" id="tShare">${NL.ic('up')} Share result</button></div>`;
+  app.querySelectorAll('.trow').forEach((r, k, all) => { const sid = r.dataset.s, inp = r.querySelector('input'), ab = r.querySelector('.tab2');
+    inp.oninput = () => { const v = inp.value.replace(',', '.').trim(); if (v === '') delete t.marks[sid]; else if (!isNaN(+v)) t.marks[sid] = Math.max(0, Math.min(t.max, +v)); ab.classList.remove('on'); save(); paint(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n = all[k + 1]; n ? n.querySelector('input').focus() : inp.blur(); } };
+    ab.onclick = () => { if (t.marks[sid] === 'a') delete t.marks[sid]; else { t.marks[sid] = 'a'; inp.value = ''; } ab.classList.toggle('on', t.marks[sid] === 'a'); save(); paint(); NL.haptic(); }; });
+  $('#tCsv').onclick = () => { const rows = [['Student', `Mark /${t.max}`, '%'], ...sts.map(s2 => [s2.name, t.marks[s2.id] === 'a' ? 'absent' : t.marks[s2.id] ?? '', pct(t.marks[s2.id], t.max) ?? ''])];
+    const csv = rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${t.name.replace(/\W+/g, '-')}-${t.date}.csv`; a.click(); };
+  $('#tShare').onclick = () => { const st = testStats(t), g = groups().find(x => x.id === t.gid); const top = sts.filter(s2 => typeof t.marks[s2.id] === 'number').sort((a, b) => t.marks[b.id] - t.marks[a.id]).slice(0, 3);
+    NL.shareCard({ title: `${t.name} · ${g ? g.name : ''}`, sub: pretty(t.date, { weekday: 'long', day: 'numeric', month: 'long' }), big: st.avg == null ? '–' : Math.round(st.avg) + '%', bigl: 'class average',
+      lines: [st.pass != null ? `${st.pass}% passed` : '', top.length ? `Top: ${top.map(s2 => `${s2.name} ${t.marks[s2.id]}/${t.max}`).join(', ')}` : ''].filter(Boolean), file: `test-${t.date}.png` }); };
+  $('#tMenu').onclick = () => sheet(`<h4>${esc(t.name)}</h4><label class="f">Name</label><input type="text" id="teN" value="${esc(t.name)}"><div class="row2"><div><label class="f">Out of</label><input type="text" inputmode="numeric" id="teM" value="${t.max}"></div><div><label class="f">Date</label><input type="date" id="teD" value="${t.date}"></div></div>
+    <button class="btn" id="teOk">${NL.ic('save')} Save</button><button class="btn danger" id="teDel">Delete this test</button>`, (el, close) => {
+    $('#teOk', el).onclick = () => { t.name = $('#teN', el).value.trim() || t.name; t.max = Math.max(1, +$('#teM', el).value || t.max); t.date = $('#teD', el).value || t.date; save(); close(); route(); };
+    $('#teDel', el).onclick = () => { close(); ask(`Delete ${esc(t.name)}?`, 'All marks in it are removed. This cannot be undone.', 'Delete', () => { db.tests = db.tests.filter(x => x !== t); save(); location.hash = '#/tests'; }, true); }; });
+  paint();
+}
+
 /* ---------- TEAM QUIZ BATTLE (#/quiz): questions made from the grammar already taught ---------- */
 const strip2 = t => (t || '').replace(/\*\*?/g, '');
 function quizQuestions(codes, n) {
@@ -1394,6 +1454,7 @@ function renderLesson(code) {
       <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">Grammar guide ›</a>` : ''}</div></div>
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
+    ${it.review ? `<a class="strip gram" href="#/tests"><span>${NL.ic('ruler')}</span><div><b>Unit ${it.unit.n} test</b><div>Enter the marks in Tests: average, who passed, who needs help.</div></div><span class="go">›</span></a>` : ''}
     ${(() => { const hist = gs.map(g => { const t = taught(g.id)[code]; if (!t) return null; const rf = (db.reflect || {})[`${g.id}|${code}`];
         const sg = (scoreDb().groups || []).find(x => x.id === g.id); const se = sg && sg.sessions.find(x => x.lesson === code || x.date === t.date); const av = se ? sessAvg(se) : null;
         return `<div class="hist"><span class="gd" style="background:${PAWN(g.id)}"></span><div><b>${esc(g.name)}</b><span>${pretty(t.date)}${av != null ? ` · class avg ${av.toFixed(1)}` : ''}${rf && rf.note ? ` · “${esc(rf.note)}”` : ''}</span></div>${rf && rf.mood ? `<i class="m-${rf.mood}" title="${rf.mood}"></i>` : ''}</div>`; }).filter(Boolean);
@@ -1640,6 +1701,7 @@ function renderMore() {
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
     <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/tests"><b>Tests</b><div class="sub">Unit tests and quizzes: marks, average, who passed, histogram, CSV</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/report"><b>Weekly report</b><div class="sub">Classes, average, attendance and stars per group, as a picture to share</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
