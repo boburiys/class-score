@@ -733,6 +733,65 @@ function toolTimer(body) {
   paint(); pageCleanup = () => { cancelAnimationFrame(raf); document.documentElement.classList.remove('tmr-fs'); };
 }
 
+/* ---------- SEARCH EVERYTHING: lessons, plans, grammar, activities, students, actions ---------- */
+function searchIndex() {
+  const L = liveState(), gs = groups(), out = [];
+  const act = (t, sub, href, ic, kw = '') => out.push({ k: 'Actions', t, sub, href, ic, txt: (t + ' ' + kw).toLowerCase() });
+  if (L) act('Back to the live class', 'Class running now', `#/live/${L.c}/${encodeURIComponent(L.g)}`, 'clock', 'live timer');
+  act('Pick a name', 'Fair random picker', '#/tools/pick', 'users', 'random student choose');
+  act('Make teams', 'Balanced or random', '#/tools/teams', 'layers', 'groups split');
+  act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
+  act('Timetable', 'This week, class days', '#/week', 'cal', 'schedule calendar week days');
+  act('Weekly report', 'A picture to share', '#/report', 'up', 'parents admin share summary');
+  act(isDark() ? 'Day mode' : 'Night mode', 'Switch the theme', '!theme', isDark() ? 'sun' : 'moon', 'dark light theme');
+  act('Back up everything', 'Plans + scores file', '#/more', 'down', 'backup export restore');
+  ITEMS.forEach(i => out.push({ k: 'Lessons', t: `${label(i)} ${i.review ? '' : i.t}`.trim(), sub: `Unit ${i.unit.n} · ${[i.g, i.v].filter(Boolean).join(' · ')}`, href: '#/lesson/' + i.c, ic: 'book', uh: hue(i.unit.n),
+    txt: [i.c, i.t, i.g, i.v, i.pr, i.s, i.unit.t, ...(db.plans[i.c] ? FIELDS.map(([f]) => db.plans[i.c][f] || '') : []), ...((db.plans[i.c] || {}).steps || []).map(x => x.t)].join(' ').toLowerCase() }));
+  Object.entries(G()).forEach(([c, e]) => out.push({ k: 'Grammar', t: e.t, sub: `${c} · ${gplain(e.gist).split('. ')[0]}`, href: '#/grammar/' + c, ic: 'grammar', txt: [c, e.t, e.gist, ...(e.ex || []), ...(e.phrases || [])].join(' ').toLowerCase() }));
+  (window.BANK || []).forEach(a => out.push({ k: 'Hooks & games', t: a.t, sub: `${a.m} min · ${a.w}`, href: '#/bank/' + a.id, em: a.e, txt: [a.t, a.k, a.w, ...(a.s || []), ...(a.l || [])].join(' ').toLowerCase() }));
+  (scoreDb().groups || []).filter(g => gs.some(x => x.id === g.id)).forEach(g => g.students.filter(st => st.active).forEach(st =>
+    out.push({ k: 'Students', t: st.name, sub: g.name, href: `scores.html?g=${encodeURIComponent(g.id)}&tab=stats&s=${encodeURIComponent(st.id)}`, ic: 'users', txt: (st.name + ' ' + g.name).toLowerCase() })));
+  return out;
+}
+function openSearch() {
+  if ($('.srch')) return;
+  const idx = searchIndex();
+  let recent = []; try { recent = JSON.parse(localStorage.getItem('nl.recent') || '[]'); } catch (e) {}
+  const el = document.createElement('div'); el.className = 'srch';
+  el.innerHTML = `<div class="srch-p"><div class="srch-f">${NL.ic('search')}<input type="search" id="sq" placeholder="Lessons, grammar, games, students…" autocomplete="off" enterkeyhint="go"><button id="sx">Cancel</button></div><div class="srch-r" id="sr"></div></div>`;
+  document.body.appendChild(el); document.documentElement.classList.add('srch-on');
+  const inp = $('#sq', el), box = $('#sr', el); let cur = 0, shown = [];
+  const close = () => { el.classList.add('out'); document.documentElement.classList.remove('srch-on'); setTimeout(() => el.remove(), 200); removeEventListener('keydown', onKey, true); };
+  const hl = (t, q) => { if (!q) return esc(t); const i = t.toLowerCase().indexOf(q); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); };
+  const go = r => { if (!r) return; recent = [r.href, ...recent.filter(h => h !== r.href)].slice(0, 6); localStorage.setItem('nl.recent', JSON.stringify(recent)); close();
+    if (r.href === '!theme') { setTheme(isDark() ? 'light' : 'dark'); route(); return; }
+    if (r.href.startsWith('#')) location.hash = r.href; else location.href = r.href; };
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase();
+    if (!q) { shown = recent.map(h => idx.find(r => r.href === h)).filter(Boolean); if (!shown.length) shown = idx.filter(r => r.k === 'Actions').slice(0, 6); }
+    else {
+      const words = q.split(/\s+/);
+      shown = idx.map(r => { const tl = r.t.toLowerCase(); if (!words.every(w => r.txt.includes(w) || tl.includes(w))) return null;
+        const sc = (tl.startsWith(q) ? 100 : 0) + (tl.includes(q) ? 50 : 0) + (new RegExp('\\b' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(tl) ? 30 : 0) + (r.k === 'Actions' ? 8 : r.k === 'Students' ? 6 : 0) - tl.length / 100;
+        return { ...r, sc }; }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 40);
+      const ks = [...new Set(shown.map(r => r.k))]; shown = ks.flatMap(k => shown.filter(r => r.k === k).slice(0, k === 'Lessons' ? 8 : 6));
+    }
+    cur = 0; let lastK = null;
+    box.innerHTML = shown.length ? shown.map((r, i) => { const head = r.k !== lastK && q ? `<div class="srch-h">${r.k}</div>` : (!q && i === 0 ? `<div class="srch-h">${recent.length ? 'Recent' : 'Quick actions'}</div>` : ''); lastK = r.k;
+      return `${head}<button class="srch-i${i === 0 ? ' on' : ''}" data-i="${i}"><span class="si" ${r.uh != null ? `style="--uh:${r.uh}"` : ''}>${r.em || NL.ic(r.ic || 'book')}</span><span class="st"><b>${hl(r.t, q)}</b><span>${esc(r.sub || '')}</span></span></button>`; }).join('')
+      : `<p class="srch-0">Nothing for “${esc(q)}”. Try a lesson number like 2.3, a grammar word, or a student's name.</p>`;
+    box.querySelectorAll('.srch-i').forEach(b => b.onclick = () => go(shown[+b.dataset.i]));
+  };
+  const mark = () => box.querySelectorAll('.srch-i').forEach((b, i) => { b.classList.toggle('on', i === cur); if (i === cur) b.scrollIntoView({ block: 'nearest' }); });
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'ArrowDown') { e.preventDefault(); cur = Math.min(shown.length - 1, cur + 1); mark(); } else if (e.key === 'ArrowUp') { e.preventDefault(); cur = Math.max(0, cur - 1); mark(); } else if (e.key === 'Enter') { e.preventDefault(); go(shown[cur]); } };
+  addEventListener('keydown', onKey, true);
+  inp.oninput = draw; $('#sx', el).onclick = close; el.onclick = e => { if (e.target === el) close(); };
+  draw(); setTimeout(() => inp.focus(), 30);
+}
+addEventListener('keydown', e => { if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { e.preventDefault(); openSearch(); } });
+const searchBtn = () => `<button class="ibtn sbtn2" data-search aria-label="Search">${NL.ic('search')}</button>`;
+document.addEventListener('click', e => { if (e.target.closest('[data-search]')) openSearch(); });
+
 /* ---------- INSIGHTS: what the numbers mean (shared by Home, Scores, reports) ---------- */
 const PAWN = gid => PAWN_COLORS[Math.max(0, groups().findIndex(g => g.id === gid)) % 4];
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -828,6 +887,7 @@ function renderToday() {
       <div class="gpr"><i style="width:${r.done / ITEMS.length * 100}%;background:${PAWN(r.g.id)}"></i></div></div>`; }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       ${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
+    <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div></div>
       ${tiles}</div>
@@ -952,7 +1012,7 @@ function renderGrammar(code) {
     return rows ? `<details class="unit gunit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${q || String(u.n) === open ? 'open' : ''}>
       <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">${n} grammar points · Café Hub</span></span></summary>${rows}</details>` : '';
   }).join('');
-  app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1></div>
+  app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1>${searchBtn()}</div>
     ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
       return `<a class="strip gram" href="#/grammar/${c}"><span>${NL.ic('grammar')}</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
     <div class="gsearch"><input type="text" id="gq" placeholder="Search: past, questions, a/an…" value="${esc(q)}" autocomplete="off"></div>
@@ -1018,7 +1078,7 @@ function renderCourse() {
     return `<details class="unit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${String(u.n) === open ? 'open' : ''}>
       <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">5 classes · ${planned} planned · p.${u.lessons[0].p}–${u.review}</span></span></summary>${rows}</details>`;
   }).join('');
-  app.innerHTML = `<div class="top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1></div>
+  app.innerHTML = `<div class="top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${searchBtn()}</div>
     <div class="w3d map" id="w3d"><div class="w3d-cap"><b>${ITEMS.filter(i => gs.some(g => taught(g.id)[i.c])).length} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island</span></div></div>
     ${gs.some(g => forecast(g.id)) ? `<a class="fcast" href="#/week">${NL.ic('flag')}<span>${gs.filter(g => forecast(g.id)).map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}
     ${gs.length > 1 ? `<p class="sub" style="margin:-4px 4px 10px">Dots = groups (${gs.map(g => esc(g.name)).join(', ')}). Green = taught.</p>` : ''}
@@ -1099,13 +1159,19 @@ function newPlan(it) {
 }
 function renderEdit(code) {
   const it = item(code); if (!it) { location.hash = '#/course'; return; }
-  const isNew = !db.plans[code];
-  const p = db.plans[code] ? { ...db.plans[code] } : newPlan(it);
+  const isNew = !db.plans[code], DK = 'nl.draft.' + code;
+  let p = db.plans[code] ? { ...db.plans[code] } : newPlan(it);
+  let draft = null; try { draft = JSON.parse(localStorage.getItem(DK)); } catch (e) {}
+  if (draft && draft.p) p = { ...p, ...draft.p };
+  let steps = (p.steps || []).map(x => ({ m: +x.m || 0, t: x.t || '' }));
   const ta = (k, lbl, rows, hint) => `<label class="f" for="f_${k}">${lbl}</label><textarea id="f_${k}" data-k="${k}" rows="${rows || 3}">${esc(p[k] || '')}</textarea>${hint ? `<div class="hint">${hint}</div>` : ''}`;
-  const stepsText = (p.steps || []).map(s => `${s.m} ${s.t}`).join('\n');
+  const sources = ITEMS.filter(i => i.c !== code && hasPlan(i.c));
   setTimeout(() => { const np = $('#f_nextPrep'); if (np) np.placeholder = 'Auto: ' + autoPrep(code); });
-  app.innerHTML = `<a class="crumb" href="#/lesson/${code}">‹ Back without saving</a>
+  app.innerHTML = `<a class="crumb" href="#/lesson/${code}" id="edBack">‹ ${label(it)}</a>
     <div class="lh">${isNew ? 'New plan' : 'Edit plan'} · ${label(it)}</div><p class="sub">${esc(it.t)} · SB ${pages(it)}</p>
+    ${draft ? `<div class="strip prep" id="drBar"><span>${NL.ic('save')}</span><div><b>Unsaved changes restored</b><div>From ${new Date(draft.at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. <button class="lnk" id="drX">Discard them</button></div></div></div>` : ''}
+    ${sources.length ? `<div class="card cpy"><label class="f" style="margin-top:0">Start from another plan</label><div class="row2" style="grid-template-columns:1fr auto"><select id="cpS"><option value="">Choose a lesson…</option>${sources.map(i => `<option value="${i.c}">${label(i)} ${esc(i.review ? '' : i.t)}</option>`).join('')}</select><button class="chip" id="cpGo">Copy</button></div>
+      <div class="hint">Copies the hook, structure, timeline, materials and closure. Topic and objectives stay.</div></div>` : ''}
     <div class="card">
       <div class="row2"><div><label class="f">Grade</label><input type="text" data-k="grade" value="${esc(p.grade)}"></div>
         <div><label class="f">Subject</label><input type="text" data-k="subject" value="${esc(p.subject)}"></div></div>
@@ -1121,25 +1187,60 @@ function renderEdit(code) {
       ${ta('nextPrep', 'Prep for next class', 3, 'Leave empty to use the next lesson’s materials automatically.')}
     </div>
     <div class="card">
-      <label class="f" for="f_steps">Cheat card (minute + step)</label><textarea id="f_steps" rows="9">${esc(stepsText)}</textarea>
-      <div class="hint">One per line, starting with the minute: <b>65 Simon says</b></div>
+      <div class="sedh"><label class="f" style="margin:0">Class timeline · ${CLASS_MIN} min</label><button class="lnk" id="sedTxt">Edit as text</button></div>
+      <div class="tlbar" id="tlbar"></div><div class="tlsum" id="tlsum"></div>
+      <div id="sed"></div>
+      <button class="chip ghost" id="sedAdd" style="margin-top:8px">${NL.ic('plus')} Add a step</button>
+      <textarea id="f_steps" rows="9" class="hidden"></textarea>
+    </div>
+    <div class="card">
       ${ta('after', 'After class: what worked, what to change', 3)}
       ${ta('keys', 'Answer keys (only on this phone)', 4)}
       ${ta('guide', 'Full plan notes (timeline, key moments…)', 6, 'Simple formatting works: ### heading, - list, **bold**, | tables |')}
     </div>
-    <button class="btn" id="saveP">${NL.ic('save')} Save plan</button>
-    <div style="height:8px"></div><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;padding-top:13px" href="#/lesson/${code}">Cancel</a>
+    <div class="savebar"><a class="btn ghost" href="#/lesson/${code}" id="edCancel">Cancel</a><button class="btn" id="saveP">${NL.ic('save')} Save plan</button></div>
     ${!isNew ? `<div style="height:20px"></div><button class="btn danger" id="delP">Delete this plan</button>` : ''}`;
+  const sed = $('#sed'), txt = $('#f_steps');
+  const sorted = () => steps.slice().sort((a, b) => a.m - b.m);
+  const drawBar = () => {
+    const ss = sorted(); const segs = ss.map((x, i) => ({ ...x, end: i < ss.length - 1 ? ss[i + 1].m : Math.max(CLASS_MIN, x.m + 5) }));
+    const total = segs.length ? segs[segs.length - 1].end : 0, over = total > CLASS_MIN;
+    $('#tlbar').innerHTML = segs.map((x, i) => `<i class="${/break/i.test(x.t) ? 'brk' : ''}" style="flex:${Math.max(1, x.end - x.m)};--uh:${hue(it.unit.n) + (i % 2) * 14}" title="${esc(x.t)}"></i>`).join('');
+    const brk = segs.filter(x => /break/i.test(x.t)).reduce((a, x) => a + x.end - x.m, 0);
+    const longest = segs.slice().sort((a, b) => (b.end - b.m) - (a.end - a.m))[0];
+    $('#tlsum').innerHTML = segs.length ? `${segs.length} steps${brk ? ` · ${brk} min break` : ''}${longest ? ` · longest: ${esc(longest.t || '—')} (${longest.end - longest.m}′)` : ''}${over ? ` · <b class="warn">runs ${total - CLASS_MIN} min over</b>` : ''}` : 'No steps yet. Add the first one: minute 0, Warm-up.';
+  };
+  const drawRows = () => {
+    sed.innerHTML = steps.map((x, i) => `<div class="srow2" data-i="${i}"><input type="number" inputmode="numeric" min="0" max="240" value="${x.m}" aria-label="Start minute"><span class="mu">′</span><input type="text" value="${esc(x.t)}" placeholder="What happens"><button class="sdel" aria-label="Remove step">${NL.ic('x')}</button></div>`).join('');
+    sed.querySelectorAll('.srow2').forEach(r => { const i = +r.dataset.i; const [m, t] = r.querySelectorAll('input');
+      m.oninput = () => { steps[i].m = +m.value || 0; drawBar(); stash(); }; m.onchange = () => { steps.sort((a, b) => a.m - b.m); drawRows(); };
+      t.oninput = () => { steps[i].t = t.value; drawBar(); stash(); };
+      r.querySelector('.sdel').onclick = () => { steps.splice(i, 1); drawRows(); drawBar(); stash(); NL.haptic(); }; });
+  };
+  const fromText = () => { steps = txt.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(\d+)\s*[-–:.)]?\s*(.*)$/); return m ? { m: +m[1], t: m[2] } : { m: 0, t: l }; }); };
+  const toText = () => { txt.value = sorted().map(x => `${x.m} ${x.t}`).join('\n'); };
+  $('#sedTxt').onclick = () => { const on = txt.classList.toggle('hidden'); if (!on) { toText(); sed.classList.add('hidden'); $('#sedAdd').classList.add('hidden'); $('#sedTxt').textContent = 'Back to the timeline'; }
+    else { fromText(); sed.classList.remove('hidden'); $('#sedAdd').classList.remove('hidden'); $('#sedTxt').textContent = 'Edit as text'; drawRows(); drawBar(); } };
+  txt.oninput = () => { fromText(); drawBar(); stash(); };
+  $('#sedAdd').onclick = () => { const last = sorted().slice(-1)[0]; steps.push({ m: last ? Math.min(CLASS_MIN - 5, last.m + 10) : 0, t: '' }); steps.sort((a, b) => a.m - b.m); drawRows(); drawBar();
+    const ins = sed.querySelectorAll('input[type=text]'); const k = steps.findIndex(x => x.t === ''); if (ins[k]) ins[k].focus(); };
+  drawRows(); drawBar();
+  const collect = () => { const np = { ...p }; app.querySelectorAll('[data-k]').forEach(el => { np[el.dataset.k] = el.value; }); if (!txt.classList.contains('hidden')) fromText(); np.steps = sorted().filter(x => x.t.trim()); return np; };
+  let stT; const stash = () => { clearTimeout(stT); stT = setTimeout(() => { try { localStorage.setItem(DK, JSON.stringify({ at: Date.now(), p: collect() })); } catch (e) {} }, 400); };
+  app.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', stash));
+  const clearDraft = () => { clearTimeout(stT); localStorage.removeItem(DK); };
+  if ($('#drX')) $('#drX').onclick = () => { clearDraft(); route(); };
+  if ($('#cpGo')) $('#cpGo').onclick = () => { const src = db.plans[$('#cpS').value]; if (!src) return;
+    ['hook', 'mid', 'structure', 'materials', 'sm', 'closure', 'hw'].forEach(k => { const el = app.querySelector(`[data-k="${k}"]`); if (el && (src[k] || '').trim()) el.value = src[k]; });
+    if (src.steps && src.steps.length) { steps = src.steps.map(x => ({ m: +x.m || 0, t: x.t })); drawRows(); drawBar(); }
+    stash(); NL.sfx('paper'); toast(`Copied from ${$('#cpS').value}`); };
+  $('#edCancel').onclick = $('#edBack').onclick = () => clearDraft();
   $('#saveP').onclick = () => {
-    const np = { ...p };
-    app.querySelectorAll('[data-k]').forEach(el => { np[el.dataset.k] = el.value; });
-    np.steps = $('#f_steps').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const m = l.match(/^(\d+)\s*[-–:.)]?\s*(.*)$/); return m ? { m: +m[1], t: m[2] } : { m: '', t: l }; });
-    np.updated = new Date().toISOString();
-    db.plans[code] = np; save(); toast('Plan saved'); location.hash = `#/lesson/${code}`;
+    const np = collect(); np.updated = new Date().toISOString();
+    db.plans[code] = np; save(); clearDraft(); NL.haptic('strong'); toast('Plan saved'); location.hash = `#/lesson/${code}`;
   };
   if ($('#delP')) $('#delP').onclick = () => ask(`Delete the ${label(it)} plan?`, 'This removes the plan for all groups. It cannot be undone.', 'Delete plan',
-    () => { delete db.plans[code]; save(); location.hash = `#/lesson/${code}`; }, true);
+    () => { delete db.plans[code]; save(); clearDraft(); location.hash = `#/lesson/${code}`; }, true);
 }
 
 /* ---------- PRINT / PDF: the paper "Lesson Daily Planner" ---------- */
