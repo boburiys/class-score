@@ -710,23 +710,27 @@ let timerSt = { total: 300, end: 0, left: 300, run: false };
 try { Object.assign(timerSt, JSON.parse(localStorage.getItem('nl.timer') || '{}')); } catch (e) {}
 const saveTimer = () => { try { localStorage.setItem('nl.timer', JSON.stringify(timerSt)); } catch (e) {} };
 function renderTools(tool) {
-  tool = ['pick', 'teams', 'seats', 'timer'].includes(tool) ? tool : (sessionStorage.getItem('nl.tool') || 'pick');
+  tool = ['pick', 'teams', 'pairs', 'seats', 'timer', 'noise', 'dice'].includes(tool) ? tool : (sessionStorage.getItem('nl.tool') || 'pick');
   sessionStorage.setItem('nl.tool', tool);
   const gs = groups(), gid = toolsGid(), g = gs.find(x => x.id === gid);
-  const tabs = [['pick', 'users', 'Pick'], ['teams', 'layers', 'Teams'], ['seats', 'home', 'Seats'], ['timer', 'clock', 'Timer']];
+  const tabs = [['pick', 'users', 'Pick'], ['teams', 'layers', 'Teams'], ['pairs', 'repeat', 'Pairs'], ['seats', 'home', 'Seats'], ['timer', 'clock', 'Timer'], ['noise', 'sound', 'Noise'], ['dice', 'star', 'Dice']];
   app.innerHTML = `<div class="top"><a class="ibtn" href="${liveState() ? `#/live/${liveState().c}/${encodeURIComponent(liveState().g)}` : '#/'}" aria-label="Back">‹</a><h1>Class tools<small>${g ? esc(g.name) : 'No group yet'}</small></h1>
-      ${gs.length > 1 && tool !== 'timer' ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
+      ${gs.length > 1 && !['timer', 'noise', 'dice'].includes(tool) ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="seg ttabs">${tabs.map(([k, ic, l]) => `<button data-tool="${k}" class="${k === tool ? 'on' : ''}">${NL.ic(ic)} ${l}</button>`).join('')}</div>
     <div id="tbody"></div>
     <a class="bt qentry" href="#/words">${NL.ic('book')}<span><b>Words</b><span>Word wall, flash cards and a spelling game for every lesson.</span></span>›</a>
     <a class="bt qentry" href="#/quiz">${NL.ic('star')}<span><b>Team quiz battle</b><span>Questions made from the grammar you've taught. Teams, points, a winner.</span></span>›</a>`;
   app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { location.replace('#/tools/' + b.dataset.tool); });
+  { const on = app.querySelector('.ttabs .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.clientWidth / 2 + on.clientWidth / 2; }
   const sel = $('#tg'); if (sel) sel.onchange = () => { sessionStorage.setItem('nl.toolsG', sel.value); route(); };
   const body = $('#tbody');
   if (tool === 'timer') return toolTimer(body);
+  if (tool === 'noise') return toolNoise(body);
+  if (tool === 'dice') return toolDice(body);
   if (!g) { body.innerHTML = `<div class="card muted">Add a group in Scores first.</div>`; return; }
   if (tool === 'pick') return toolPick(body, gid);
   if (tool === 'seats') return toolSeats(body, gid);
+  if (tool === 'pairs') return toolPairs(body, gid);
   return toolTeams(body, gid);
 }
 /* seating plan: db.seats[gid] = { cols, rows, map: { 'r-c': sid } }; tap a name then a desk, or tap two desks to swap */
@@ -819,6 +823,65 @@ function toolTeams(body, gid) {
     $('#tmGo').onclick = () => { NL.sfx('paper'); draw(); };
   };
   draw();
+}
+/* pairs that change every round (round robin), for speaking practice */
+function toolPairs(body, gid) {
+  const st = presentStudents(gid); let r = +(sessionStorage.getItem('nl.pairR.' + gid) || 0);
+  let ring = JSON.parse(sessionStorage.getItem('nl.pairO.' + gid) || 'null');
+  if (!ring || ring.length !== st.length + (st.length % 2) || !st.every(x => ring.includes(x.id))) { ring = st.map(x => x.id).sort(() => Math.random() - .5); if (ring.length % 2) ring.push(null); r = 0; sessionStorage.setItem('nl.pairO.' + gid, JSON.stringify(ring)); }
+  const nm = id => id == null ? null : (st.find(x => x.id === id) || {}).name;
+  const roundOf = k => { const n = ring.length; const fixed = ring[0], rest = ring.slice(1); const rot = rest.map((_, i) => rest[(i + k) % rest.length]); const arr = [fixed, ...rot];
+    return [...Array(n / 2)].map((_, i) => [arr[i], arr[n - 1 - i]]); };
+  const draw = (anim) => { const pr = roundOf(r);
+    body.innerHTML = `<div class="card prc"><div class="prh"><b>Round ${r % Math.max(1, ring.length - 1) + 1}</b><span>of ${Math.max(1, ring.length - 1)} · everyone meets everyone</span></div>
+      <div class="pgrid">${pr.map(([a, b], k) => `<div class="pp" style="animation-delay:${anim ? k * 40 : 0}ms"><span>${esc(nm(a) || 'Teacher')}</span><i>${NL.ic('repeat')}</i><span>${esc(nm(b) || 'Teacher')}</span></div>`).join('')}</div></div>
+      <div class="row2"><button class="btn ghost" id="prNew">Mix again</button><button class="btn" id="prNext">Next round ›</button></div>
+      <p class="hint">${st.length % 2 ? 'Odd number today: one student works with you each round.' : ''} Students absent in Scores today are left out.</p>`;
+    $('#prNext').onclick = () => { r++; sessionStorage.setItem('nl.pairR.' + gid, r); NL.sfx('pop'); NL.haptic(); draw(true); };
+    $('#prNew').onclick = () => { sessionStorage.removeItem('nl.pairO.' + gid); sessionStorage.removeItem('nl.pairR.' + gid); toolPairs(body, gid); NL.sfx('open'); };
+  };
+  if (st.length < 2) { body.innerHTML = '<div class="card muted">Need at least two students here today.</div>'; return; }
+  draw(true);
+}
+/* noise meter: microphone level only, nothing is recorded or sent. Quiet time earns stars. */
+function toolNoise(body) {
+  let lim = +(localStorage.getItem('nl.noiseLim') || 60), stream = null, raf = 0, ctx = null, stars = 0, quietMs = 0, last = 0, loud = 0;
+  body.innerHTML = `<div class="card nzc"><div class="nzm" id="nzM"><div class="nzf" id="nzF"></div><div class="nzl" id="nzL" style="bottom:${lim}%"></div><div class="nzt" id="nzT">Tap start</div></div>
+      <div class="nzs" id="nzS"></div></div>
+    <label class="f">How loud is too loud</label><input type="range" id="nzR" min="20" max="95" value="${lim}">
+    <div class="row2"><button class="btn" id="nzGo">${NL.ic('sound')} Start listening</button><button class="btn ghost" id="nzX">Reset stars</button></div>
+    <p class="hint">Uses the microphone to show the level only. Nothing is recorded. Every 20 quiet seconds the class earns a star.</p>`;
+  const stop = () => { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; if (ctx) ctx.close(); ctx = null; };
+  const paintStars = () => { $('#nzS').innerHTML = stars ? [...Array(Math.min(stars, 30))].map(() => NL.ic('star')).join('') + (stars > 30 ? ` +${stars - 30}` : '') : '<span>Quiet stars show here</span>'; };
+  paintStars();
+  $('#nzR').oninput = e => { lim = +e.target.value; localStorage.setItem('nl.noiseLim', lim); $('#nzL').style.bottom = lim + '%'; };
+  $('#nzX').onclick = () => { stars = 0; quietMs = 0; paintStars(); };
+  $('#nzGo').onclick = async () => { if (stream) { stop(); $('#nzGo').innerHTML = `${NL.ic('sound')} Start listening`; $('#nzT').textContent = 'Paused'; return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); } catch (e) { toast('Microphone not allowed'); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an); const buf = new Float32Array(an.fftSize);
+    $('#nzGo').innerHTML = `${NL.ic('pause')} Stop`; let lv = 0; last = performance.now();
+    const tick = t => { an.getFloatTimeDomainData(buf); let sum = 0; for (const v of buf) sum += v * v; const db2 = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-6); const pctv = Math.max(0, Math.min(100, (db2 + 60) * 1.9));
+      lv = lv * .85 + pctv * .15; const dt = t - last; last = t; const over = lv > lim;
+      loud = over ? loud + dt : Math.max(0, loud - dt * 2); const M = $('#nzM'); if (!M) return stop();
+      $('#nzF').style.height = lv + '%'; M.classList.toggle('loud', loud > 700); $('#nzT').textContent = loud > 700 ? 'Too loud!' : lv > lim * .8 ? 'Getting loud' : 'Nice and quiet';
+      if (!over) { quietMs += dt; if (quietMs > 20000) { quietMs = 0; stars++; paintStars(); NL.sfx('chime'); } } else quietMs = Math.max(0, quietMs - dt);
+      raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick); };
+  const pc = pageCleanup; pageCleanup = () => { stop(); pc && pc(); };
+}
+/* dice: 1–3 dice with a tumble */
+function toolDice(body) {
+  let n = +(sessionStorage.getItem('nl.diceN') || 1);
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const face = v => `<div class="die">${[...Array(9)].map((_, k) => `<i class="${PIPS[v].includes(k) ? 'on' : ''}"></i>`).join('')}</div>`;
+  const draw = vals => { body.innerHTML = `<div class="card dcard" id="dRoll"><div class="dice">${vals.map(face).join('')}</div><div class="dsum">${vals.length > 1 ? `Total <b>${vals.reduce((a, b) => a + b, 0)}</b>` : 'Tap to roll'}</div></div>
+      <div class="row2"><div class="stp"><button data-n="-">−</button><span><b class="num">${n}</b> ${n === 1 ? 'die' : 'dice'}</span><button data-n="+">+</button></div><button class="btn" id="dGo">Roll</button></div>`;
+    const roll = () => { let k = 0; NL.sfx('tap'); const iv = setInterval(() => { const v = [...Array(n)].map(() => 1 + Math.floor(Math.random() * 6)); body.querySelector('.dice').innerHTML = v.map(face).join('');
+      body.querySelectorAll('.die').forEach(d => d.style.transform = `rotate(${(Math.random() - .5) * 40}deg) scale(.94)`);
+      if (++k > 9) { clearInterval(iv); draw(v); NL.sfx('pop'); NL.haptic('strong'); } }, 70); };
+    $('#dRoll').onclick = roll; $('#dGo').onclick = roll;
+    body.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { n = Math.max(1, Math.min(3, n + (b.dataset.n === '+' ? 1 : -1))); sessionStorage.setItem('nl.diceN', n); draw([...Array(n)].map(() => 6)); }); };
+  draw([...Array(n)].map(() => 6));
 }
 function toolTimer(body) {
   const presets = [1, 2, 3, 5, 10, 15];
@@ -1276,6 +1339,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.19', 'sound', 'More class tools', 'Pairs that rotate every round so everyone talks to everyone, a noise meter where quiet time earns the class stars, and dice.'],
   ['1.18', 'star', 'Certificates', 'Weekly report › Star of the week certificate: pick the student and the award (star, most improved, super participant) and share a printable picture.'],
   ['1.17', 'target', 'Insights', 'Eight weeks at a glance: class average and attendance per group, habits going up or down, who needs attention, who improved most, and how your classes felt.'],
   ['1.16', 'up', 'Homework link', 'After class, send students one link: the homework with its due date, the grammar rules, the words to learn and a 5-question self-check. Nothing about students goes in it.'],
