@@ -398,6 +398,11 @@ function refreshWorldTheme() { if (worldInst) setTimeout(() => worldInst && worl
 /* =========================================================
    UI helpers
    ========================================================= */
+/* deletions can be undone for 6 s: keep a copy of db before the change */
+function undoable(msg, change) { const before = JSON.stringify(db); change(); save();
+  const t = document.createElement('div'); t.className = 'toast undo'; t.innerHTML = `<span>${esc(msg)}</span><button>Undo</button>`; document.body.appendChild(t);
+  const kill = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }; const tm = setTimeout(kill, 6000);
+  t.querySelector('button').onclick = () => { clearTimeout(tm); db = JSON.parse(before); save(); kill(); NL.sfx('soft'); route(); }; }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1600); setTimeout(() => t.remove(), 1900); }
 function sheet(html, mount) {
   const sc = document.createElement('div'); sc.className = 'scrim';
@@ -1247,6 +1252,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.15', 'later', 'Safety net', 'A copy of all your data is kept every day for 14 days (More › Time machine), and deleting a plan or a test can be undone.'],
   ['1.14', 'flag', 'End-of-term pace', 'Set the last day of term and a goal lesson: each group shows spare classes or how many it is short, and Home warns you early.'],
   ['1.13', 'print', 'Worksheets', 'Every grammar point and every Review makes a printable A4 practice sheet: gap-fill with a word box, find the mistake, words and writing, plus an answer key page.'],
   ['1.12', 'key', 'Laptop ready', 'Keyboard shortcuts (press ? to see them), a wider Home on big screens, and fixes so every tile and the Live class bar look right.'],
@@ -1456,7 +1462,7 @@ function renderTest(id) {
   $('#tMenu').onclick = () => sheet(`<h4>${esc(t.name)}</h4><label class="f">Name</label><input type="text" id="teN" value="${esc(t.name)}"><div class="row2"><div><label class="f">Out of</label><input type="text" inputmode="numeric" id="teM" value="${t.max}"></div><div><label class="f">Date</label><input type="date" id="teD" value="${t.date}"></div></div>
     <button class="btn" id="teOk">${NL.ic('save')} Save</button><button class="btn danger" id="teDel">Delete this test</button>`, (el, close) => {
     $('#teOk', el).onclick = () => { t.name = $('#teN', el).value.trim() || t.name; t.max = Math.max(1, +$('#teM', el).value || t.max); t.date = $('#teD', el).value || t.date; save(); close(); route(); };
-    $('#teDel', el).onclick = () => { close(); ask(`Delete ${esc(t.name)}?`, 'All marks in it are removed. This cannot be undone.', 'Delete', () => { db.tests = db.tests.filter(x => x !== t); save(); location.hash = '#/tests'; }, true); }; });
+    $('#teDel', el).onclick = () => { close(); ask(`Delete ${esc(t.name)}?`, 'All marks in it are removed. You can undo it for a few seconds.', 'Delete', () => { location.hash = '#/tests'; setTimeout(() => undoable(`${t.name} deleted`, () => { db.tests = db.tests.filter(x => x.id !== t.id); }), 60); }, true); }; });
   paint();
 }
 
@@ -1833,8 +1839,8 @@ function renderEdit(code) {
     const np = collect(); np.updated = new Date().toISOString();
     db.plans[code] = np; save(); clearDraft(); NL.haptic('strong'); toast('Plan saved'); location.hash = `#/lesson/${code}`;
   };
-  if ($('#delP')) $('#delP').onclick = () => ask(`Delete the ${label(it)} plan?`, 'This removes the plan for all groups. It cannot be undone.', 'Delete plan',
-    () => { delete db.plans[code]; save(); clearDraft(); location.hash = `#/lesson/${code}`; }, true);
+  if ($('#delP')) $('#delP').onclick = () => ask(`Delete the ${label(it)} plan?`, 'This removes the plan for all groups. You can undo it for a few seconds.', 'Delete plan',
+    () => { clearDraft(); location.hash = `#/lesson/${code}`; setTimeout(() => undoable(`${label(it)} plan deleted`, () => { delete db.plans[code]; }), 60); }, true);
 }
 
 /* ---------- PRINT / PDF: the paper "Lesson Daily Planner" ---------- */
@@ -2043,7 +2049,7 @@ function renderMore() {
     <h3>Backup</h3>
     <div class="card"><p class="sub" style="margin-top:0">Everything is saved on this phone only (${planned} plans). Back up now and then, especially before clearing Safari data.</p>
       <button class="btn" id="exp">⬇︎ Download backup (plans + scores)</button><div style="height:8px"></div>
-      <button class="btn ghost" id="imp">${NL.ic('up')} Restore from backup</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
+      <button class="btn ghost" id="imp">${NL.ic('up')} Restore from backup</button><button class="btn ghost" id="tmach">${NL.ic('later')} Time machine · daily snapshots</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
     <button class="linkbtn" id="wnB">${NL.ic('star')} What's new in ${NL.version}</button>
     <p class="sub" style="text-align:center;margin-top:8px">Next Level ${NL.version} · ${esc(C.book)}</p>`;
   $('#wnB').onclick = () => whatsNew(true);
@@ -2072,6 +2078,15 @@ function renderMore() {
   $('#ss').onchange = e => { db.settings.subject = e.target.value.trim() || 'English'; save(); };
   $('#exp').onclick = doBackup;
   $('#imp').onclick = () => $('#impF').click();
+  $('#tmach').onclick = async () => { const list = await NL.snaps.list();
+    const sum = x => { let a = {}, b = {}; try { a = JSON.parse(x.nextLevel || '{}'); b = JSON.parse(x.classScore || '{}'); } catch (e) {}
+      return `${Object.keys(a.plans || {}).length} plans · ${Object.values(a.progress || {}).reduce((n, p) => n + Object.keys(p).length, 0)} lessons taught · ${(b.groups || []).reduce((n, g) => n + g.sessions.length, 0)} scored classes`; };
+    sheet(`<h4>Time machine</h4><p class="muted">Next Level keeps a copy of everything once a day (the last 14 days), on this device. Restoring saves the current state first, so you can go back again.</p>
+      ${list.length ? `<div class="card snaps">${list.map(x => `<button class="snap" data-k="${x.key}"><span><b>${x.key === 'before-restore' ? 'Just before the last restore' : new Date(x.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b><span>${new Date(x.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · ${sum(x)}</span></span>›</button>`).join('')}</div>` : '<p class="card muted">No snapshots yet. The first one is made today.</p>'}
+      <button class="btn ghost" data-close>Close</button>`, (el, close) => {
+      el.querySelectorAll('.snap').forEach(b => b.onclick = () => { close(); ask('Restore this copy?', 'Everything goes back to how it was then. Your current data is kept as “Just before the last restore”.', 'Restore', async () => {
+        if (await NL.snaps.restore(b.dataset.k)) { toast('Restored'); setTimeout(() => location.reload(), 500); } }); }); });
+  };
   $('#impF').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {

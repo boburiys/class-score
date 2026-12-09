@@ -1112,3 +1112,11 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:3px 6px;border
 .pace.ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
 .pace.bad{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .gi .pl .pace{display:inline-block;width:auto}
+
+/* ================= v1.15 SAFETY NET ================= */
+.toast.undo{display:flex;align-items:center;gap:14px;pointer-events:auto}
+.toast.undo button{background:none;border:0;color:var(--accent);font-weight:800;font-size:15px;padding:4px 2px;min-height:auto}
+.snaps{padding:4px 12px;max-height:46vh;overflow:auto}
+.snap{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);font-size:18px;color:var(--muted)}
+.snap:first-child{border-top:0}.snap>span{flex:1}.snap b{display:block;font-size:15px;color:var(--text)}.snap span span{font-size:12.5px}
+.toast.undo span{white-space:nowrap}
