@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '0.4';
+  NL.version = '0.5';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */

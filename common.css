@@ -557,3 +557,72 @@ html.has-isl #app{padding-bottom:calc(var(--safe-b,0px) + 150px)!important}
 .swipe-shade{position:fixed;inset:0;pointer-events:none;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%);opacity:0}
 .dock:has(#tools:not(.hidden)) ~ .isl{bottom:calc(var(--safe-b,0px) + 148px)}
 html.has-isl .dock:has(#tools:not(.hidden)) ~ #app,html.has-isl body:has(#tools:not(.hidden)) #app{padding-bottom:calc(var(--safe-b,0px) + 210px)!important}
+
+/* ================= v0.5 BENTO HOME ================= */
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.bt{display:block;position:relative;background:var(--card);border-radius:22px;padding:14px 15px;text-decoration:none;color:inherit;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.bento .hero2,.bento .w3d{grid-column:1/-1}
+.bento .w3d{margin:0;height:200px;padding:0}
+.bt .tk{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:5px}
+.bt .tk .ic{width:14px;height:14px}
+.bt .tn{display:flex;align-items:baseline;gap:6px;margin:10px 0 8px}
+.bt .tn .num{font-size:38px;letter-spacing:-1.4px}
+.hero2{padding:16px 16px 14px;color:#fff;background:hsl(var(--uh) 50% 38%)}
+:root[data-theme=dark] .hero2,:root:not([data-theme=light]) .hero2{background:hsl(var(--uh) 42% 27%)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .hero2{background:hsl(var(--uh) 50% 38%)}}
+:root[data-theme=light] .hero2{background:hsl(var(--uh) 50% 38%)}
+.hero2::after{content:"";position:absolute;right:-30px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent);pointer-events:none}
+.hero2 .bk{font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;opacity:.85;display:flex;align-items:center;gap:7px}
+.hero2 .lvtag{color:#fff;background:var(--accent);padding:1px 6px;border-radius:5px;letter-spacing:1px}
+.gd{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.hero2 .bh{display:block;color:#fff;text-decoration:none;font-size:27px;font-weight:800;letter-spacing:-.7px;line-height:1.1;margin:8px 0 4px}
+.hero2 .bm{font-size:13px;opacity:.75}
+.hchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+.hc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:650;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc .ic{width:14px;height:14px;flex:none}
+.hc.ok{background:rgba(52,199,123,.25)}
+.hc.warn{background:rgba(240,166,58,.28)}
+.hrow{display:flex;gap:8px}
+.hero2 .btn{margin:0}
+.hero2 .hb{background:#fff;color:#14120f;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+.hero2 .hb .ic{color:var(--accent)}
+.hero2 .hb2{width:52px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#fff;padding:0}
+.hero2 .prepl{background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px;font-size:13.5px}
+.hero2 .prepl b{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px;opacity:.85}
+.hero2 .prepl .ic{width:14px;height:14px}
+.wk{display:flex;justify-content:space-between;gap:2px}
+.wk span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--muted)}
+.wk i{display:block;width:14px;height:22px;border-radius:5px;background:var(--card2);position:relative;overflow:hidden}
+.wk i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--n) * 33.4%);background:var(--green);border-radius:4px}
+.wk .td{color:var(--accent)}.wk .td i{box-shadow:0 0 0 1.5px var(--accent)}
+.t-avg .tr{font-size:12.5px;color:var(--muted);font-weight:600}
+.t-avg .tr.up{color:var(--green)}.t-avg .tr.down{color:var(--amber)}
+.t-watch ul{list-style:none;margin:10px 0 0;padding:0}
+.t-watch li{display:flex;flex-direction:column;padding:4px 0;border-top:1px solid var(--line)}
+.t-watch li:first-child{border-top:0}
+.t-watch li b{font-size:14px}.t-watch li span{font-size:12px;color:var(--amber);font-weight:600}
+.t-watch .tk{color:var(--amber)}
+.t-watch .calm{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.t-watch .more3{font-size:12px;color:var(--muted);margin-top:4px}
+.t-hook{background:hsl(var(--h) 70% 55% / .12)}
+.t-hook .he{font-size:34px;line-height:1;margin:10px 0 8px}
+.t-hook b{display:block;font-size:15px;line-height:1.2}
+.t-hook .sub{display:block;margin-top:3px}
+.glist{padding:4px 12px}
+.grw{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:8px;padding:10px 0 12px;border-top:1px solid var(--line);position:relative}
+.grw:first-child{border-top:0}
+.grw .gd{box-shadow:none}
+.grw .gi{min-width:0;text-decoration:none;color:inherit}
+.grw .gi b{display:block;font-size:15px}
+.grw .gi span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grw .ib{width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;color:var(--text);text-decoration:none}
+.grw .ib .ic{width:18px;height:18px}
+.grw .gpr{position:absolute;left:17px;right:0;bottom:4px;height:3px;border-radius:3px;background:var(--card2);overflow:hidden}
+.grw .gpr i{display:block;height:100%;border-radius:3px}
+.grw:has(.ib:nth-of-type(2):last-of-type){grid-template-columns:auto 1fr auto auto}
+.linkbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 0;padding:12px;font-size:13px;color:var(--muted)}
+.linkbtn .ic{width:15px;height:15px}
+.hero-empty{padding:22px 18px}
+.hero-empty .bk{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--accent);font-weight:800}
+.hero-empty .bh{font-size:28px;font-weight:800;letter-spacing:-.7px;margin:6px 0}
+@media (min-width:760px){.bento{grid-template-columns:repeat(4,1fr)}.bento .hero2{grid-column:1/3;grid-row:1/3}.bento .w3d{grid-column:3/5;height:auto;min-height:200px}}

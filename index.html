@@ -501,55 +501,109 @@ function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', 
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { syncThemeColor(); });
 syncThemeColor();
 
-/* ---------- TODAY ---------- */
+/* ---------- INSIGHTS: what the numbers mean (shared by Home, Scores, reports) ---------- */
+const PAWN = gid => PAWN_COLORS[Math.max(0, groups().findIndex(g => g.id === gid)) % 4];
+const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const recTotal = r => r && !r.absent ? (r.H || 0) + (r.HA || 0) + (r.P || 0) + (r.NT || 0) + (r.M || 0) : null;
+function sessAvg(se) { const t = Object.values(se.records || {}).map(recTotal).filter(x => x != null && x >= 0); return t.length ? t.reduce((a, b) => a + b, 0) / t.length : null; }
+function insights() {
+  const gs = groups(), sdb = scoreDb(), ws = weekStart(), we = addDays(ws, 7), pws = addDays(ws, -7);
+  const inR = (d, a, b) => { const x = parseDate(d); return x >= a && x < b; };
+  const days = [0, 0, 0, 0, 0, 0, 0]; let taughtWeek = 0;
+  gs.forEach(g => Object.values(taught(g.id)).forEach(v => { if (inR(v.date, ws, we)) { taughtWeek++; days[(parseDate(v.date).getDay() + 6) % 7]++; } }));
+  const avgOf = (a, b) => { const v = []; (sdb.groups || []).filter(g => gs.some(x => x.id === g.id)).forEach(g => g.sessions.forEach(se => { if (inR(se.date, a, b)) { const m = sessAvg(se); if (m != null) v.push(m); } }));
+    return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  // "last 7 days" vs "the 7 before" reads better than calendar weeks early on a Monday
+  const t0 = addDays(new Date(), 1), now7 = avgOf(addDays(t0, -7), t0), prev7 = avgOf(addDays(t0, -14), addDays(t0, -7));
+  const watch = [];
+  (sdb.groups || []).filter(g => gs.some(x => x.id === g.id)).forEach(g => {
+    const ses = g.sessions.slice().sort((a, b) => a.date.localeCompare(b.date));
+    g.students.filter(st => st.active).forEach(st => {
+      const hist = ses.filter(se => se.records[st.id]).map(se => se.records[st.id]);
+      if (hist.length < 2) return;
+      const last2 = hist.slice(-2), early = hist.slice(0, -2).map(recTotal).filter(x => x != null);
+      const l2 = last2.map(recTotal).filter(x => x != null), l2avg = l2.length ? l2.reduce((a, b) => a + b, 0) / l2.length : null;
+      const eavg = early.length ? early.reduce((a, b) => a + b, 0) / early.length : null;
+      let why = null, sev = 0;
+      if (last2.every(r => r.absent)) { why = 'absent twice in a row'; sev = 3; }
+      else if (l2avg != null && eavg != null && eavg - l2avg >= 2.5) { why = `down from ${eavg.toFixed(0)} to ${l2avg.toFixed(0)}`; sev = 2 + (eavg - l2avg) / 10; }
+      else if (l2avg != null && l2avg < 4) { why = `${l2avg.toFixed(0)}/10 lately`; sev = 1; }
+      if (why) watch.push({ name: st.name, sid: st.id, gid: g.id, gname: g.name, why, sev });
+    });
+  });
+  watch.sort((a, b) => b.sev - a.sev);
+  return { taughtWeek, days, now7, prev7, watch };
+}
+
+/* ---------- TODAY: bento home ---------- */
+const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+function pickHook(code) {   // a hook from the Bank that fits the lesson's day (changes daily, not on every render)
+  const B = window.BANK || []; if (!B.length) return null;
+  const used = db.bankUsed || {}; const fresh = B.filter(a => !used[a.id] || (Date.now() - parseDate(used[a.id])) > 14 * 864e5);
+  const pool = fresh.length ? fresh : B; let h = 0; for (const ch of today() + code) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length];
+}
 function renderToday() {
-  const gs = groups();
-  const lv = liveState();
-  const lvIt = lv && item(lv.c), lvG = lv && gs.find(g => g.id === lv.g);
-  const liveBar = false && lvIt && lvG ? (() => { const st = liveNow(lv, liveSteps(lv.c));
-    return `<a class="livebar" href="#/live/${lv.c}/${encodeURIComponent(lv.g)}"><span class="dot"></span>
-      <span class="lt"><b>${label(lvIt)} ${esc(lvIt.review ? '' : lvIt.t)}</b><span>${esc(lvG.name)} · ${st.cur ? esc(st.cur.t) : 'running over'}</span></span>
-      <span><span class="num" data-live-left>${st.left}</span><small>min left</small></span></a>`; })() : '';
-  const cards = gs.map(g => {
-    const t = taught(g.id); const nx = nextFor(g.id); const last = lastFor(g.id);
-    const todayItem = Object.entries(t).find(([, v]) => v.date === today());
-    const cur = todayItem ? item(todayItem[0]) : nx;
-    const done = Object.keys(t).length;
-    const n = g.students.filter(s => s.active).length;
-    const isLive = lv && lv.g === g.id;
-    return `<div class="gcard">
-      <div class="gh"><b>${esc(g.name)}</b><span class="sub">${n} student${n === 1 ? '' : 's'}</span></div>
-      ${cur ? `<a class="next" href="#/lesson/${cur.c}">
-        <div class="k">${todayItem ? 'Taught today' : 'Next class'} · Unit ${cur.unit.n} ${esc(cur.unit.t)}</div>
-        <div class="t">${label(cur)} ${esc(cur.review ? '' : cur.t)}</div>
-        <div class="sub">${pages(cur)} · ${hasPlan(cur.c) ? 'plan ready' : 'no plan yet'}</div></a>` : `<div class="next"><div class="t">Book finished.</div><div class="sub">All ${ITEMS.length} classes taught. That's the whole course.</div></div>`}
-      ${cur && todayItem ? `<div class="strip prep"><span>${NL.ic('bag')}</span><div><b>Get ready for next class</b><div>${esc((db.plans[cur.c] && (db.plans[cur.c].nextPrep || '').trim()) || autoPrep(cur.c))}</div></div></div>`
-        : cur && ((db.plans[cur.c] && (db.plans[cur.c].grammar || '').trim()) || G()[cur.c]) ? `<${G()[cur.c] ? `a href="#/grammar/${cur.c}"` : 'div'} class="strip gram"><span>${NL.ic('grammar')}</span><div><b>Today's grammar${G()[cur.c] ? ' · revise ›' : ''}</b><div>${esc(firstLine(db.plans[cur.c] && db.plans[cur.c].grammar) || G()[cur.c].t)}</div></div></${G()[cur.c] ? 'a' : 'div'}>` : ''}
-      ${cur && !todayItem && !isLive ? `<a class="btn" style="margin-bottom:8px" href="#/live/${cur.c}/${encodeURIComponent(g.id)}">${NL.ic('play')} Start class</a>` : ''}
-      <div class="row2">
-        <a class="chip ghost" style="justify-content:center" href="scores.html?g=${encodeURIComponent(g.id)}${cur ? '&l=' + cur.c : ''}">${NL.ic('check')} Score class</a>
-        ${cur && !todayItem ? `<button class="chip ghost" style="justify-content:center" data-done="${g.id}" data-c="${cur.c}">Taught today</button>`
-                            : `<a class="chip ghost" style="justify-content:center" href="#/lesson/${cur ? cur.c : ''}">${NL.ic('plan')} Open plan</a>`}
-      </div>
-      <div class="gprog"><div><div class="nb2"><span class="num">${done}</span><span class="numl">of ${ITEMS.length} classes</span></div></div><div class="prog"><i style="width:${done / ITEMS.length * 100}%"></i></div></div>
-      ${last ? `<div class="sub" style="margin-top:6px">Last: ${label(item(last.c))} on ${pretty(last.date)}</div>` : ''}
-    </div>`;
-  }).join('');
-  app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
+  const gs = groups(), lv = liveState();
+  const rows = gs.map(g => { const t = taught(g.id); const ti = Object.entries(t).find(([, v]) => v.date === today());
+    return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id }; });
+  if (!gs.length) {
+    app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
+      <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a></div>`;
+    $('#themeBtn').onclick = rockerToggle; return;
+  }
+  // the hero: the class running now, else the next group that has not been taught today
+  const focus = rows.find(r => r.live) || rows.find(r => !r.todayItem && r.nx) || rows[0];
+  const fit = focus.live ? item(lv.c) : (focus.todayItem || focus.nx);
+  const I = insights();
+  const fp = fit && db.plans[fit.c];
+  const gram = fit && ((fp && firstLine(fp.grammar)) || (G()[fit.c] && G()[fit.c].t));
+  const hook = fit && pickHook(fit.c);
+  const heroState = focus.live ? 'live' : focus.todayItem ? 'done' : 'next';
+  const hero = fit ? `<section class="bt hero2" style="--uh:${hue(fit.unit.n)}">
+      <div class="bk"><span class="gd" style="background:${PAWN(focus.g.id)}"></span>${esc(focus.g.name)} · ${heroState === 'live' ? '<b class="lvtag">LIVE</b>' : heroState === 'done' ? 'taught today' : 'next class'}</div>
+      <a class="bh" href="#/lesson/${fit.c}">${label(fit)} ${esc(fit.review ? '' : fit.t)}</a>
+      <div class="bm">Unit ${fit.unit.n} · ${esc(fit.unit.t)} · SB ${pages(fit)}</div>
+      <div class="hchips">${hasPlan(fit.c) ? `<span class="hc ok">${NL.ic('check')} Plan ready</span>` : `<a class="hc warn" href="#/edit/${fit.c}">${NL.ic('plus')} No plan yet</a>`}
+        ${gram ? `<a class="hc" href="#/grammar/${fit.c}">${NL.ic('grammar')} ${esc(gram)}</a>` : ''}</div>
+      ${heroState === 'live' ? `<a class="btn hb" href="#/live/${lv.c}/${encodeURIComponent(lv.g)}">${NL.ic('clock')} Back to the class</a>`
+        : heroState === 'done' ? `<div class="prepl"><b>${NL.ic('bag')} Get ready for next class</b>${esc((fp && (fp.nextPrep || '').trim()) || autoPrep(fit.c))}</div>`
+        : `<div class="hrow"><a class="btn hb" href="#/live/${fit.c}/${encodeURIComponent(focus.g.id)}">${NL.ic('play')} Start class</a>
+          <a class="btn ghost hb2" href="scores.html?g=${encodeURIComponent(focus.g.id)}&l=${fit.c}" aria-label="Score class">${NL.ic('check')}</a></div>`}
+    </section>` : `<section class="bt hero2"><div class="bh">Book finished.</div><p class="sub">All ${ITEMS.length} classes taught. That's the whole course.</p></section>`;
+  const wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], tdi = (new Date().getDay() + 6) % 7;
+  const trend = I.now7 != null && I.prev7 != null ? I.now7 - I.prev7 : null;
+  const tiles = `
+    <a class="bt t-week" href="#/course"><div class="tk">This week</div><div class="tn"><span class="num">${I.taughtWeek}</span><span class="numl">classes taught</span></div>
+      <div class="wk">${wd.map((d, i) => `<span class="${i === tdi ? 'td' : ''}"><i style="--n:${Math.min(3, I.days[i])}"></i>${d}</span>`).join('')}</div></a>
+    <a class="bt t-avg" href="scores.html"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(1) : '–'}</span><span class="numl">/ 10 · 7 days</span></div>
+      <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
+    <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats"><div class="tk">${NL.ic('warn')} Watch</div>
+      ${I.watch.length ? `<ul>${I.watch.slice(0, 3).map(w => `<li><b>${esc(w.name)}</b><span>${esc(w.why)}</span></li>`).join('')}</ul>${I.watch.length > 3 ? `<div class="more3">+${I.watch.length - 3} more</div>` : ''}` : `<p class="calm">Nobody is slipping. Nice.</p>`}</a>
+    ${hook ? `<a class="bt t-hook" href="#/bank/${hook.id}" style="--h:${(window.BANK_KINDS[hook.k] || {}).hue || 20}"><div class="tk">${NL.ic('bulb')} Hook idea</div><div class="he">${hook.e}</div><b>${esc(hook.t)}</b><span class="sub">${hook.m} min · ${esc(hook.w)}</span></a>` : ''}`;
+  const others = rows.filter(r => r !== focus).map(r => { const c = r.todayItem || r.nx;
+    return `<div class="grw"><span class="gd" style="background:${PAWN(r.g.id)}"></span>
+      <a class="gi" href="${c ? '#/lesson/' + c.c : '#/course'}"><b>${esc(r.g.name)}</b><span>${r.live ? 'Live now · ' : r.todayItem ? 'Taught today · ' : 'Next · '}${c ? `${label(c)} ${esc(c.review ? '' : c.t)}` : 'book finished'}</span></a>
+      ${c && !r.todayItem && !r.live ? `<a class="ib" href="#/live/${c.c}/${encodeURIComponent(r.g.id)}" aria-label="Start class">${NL.ic('play')}</a>` : ''}
+      <a class="ib" href="scores.html?g=${encodeURIComponent(r.g.id)}${c ? '&l=' + c.c : ''}" aria-label="Score">${NL.ic('check')}</a>
+      ${c && !r.todayItem ? `<button class="ib" data-done="${r.g.id}" data-c="${c.c}" aria-label="Mark taught">${NL.ic('flag')}</button>` : ''}
+      <div class="gpr"><i style="width:${r.done / ITEMS.length * 100}%;background:${PAWN(r.g.id)}"></i></div></div>`; }).join('');
+  app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       ${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
-    ${liveBar}
-    ${gs.length ? `<div class="w3d island" id="w3d"><div class="w3d-cap"><b>Level map</b><span>Tap an island</span></div></div>` : ''}
-    ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Add your first group in Scores and it shows up here, ready for class.</p><a class="chip" href="scores.html">${NL.ic('plus')} Add a group</a></div>`}`;
+    <div class="bento">${hero}
+      <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div></div>
+      ${tiles}</div>
+    ${others ? `<h3>Other groups</h3><div class="card glist">${others}</div>` : ''}
+    ${focus.nx && !focus.todayItem && !focus.live ? `<button class="linkbtn" data-done="${focus.g.id}" data-c="${focus.nx.c}">${NL.ic('flag')} Taught ${label(focus.nx)} without the timer? Mark it taught</button>` : ''}`;
   $('#themeBtn').onclick = rockerToggle;
   const offs = [];
-  if (liveBar) { const iv = setInterval(() => { const l = liveState(); const el = $('[data-live-left]'); if (!l || !el) return; el.textContent = liveNow(l, liveSteps(l.c)).left; }, 15000);
-    offs.push(() => clearInterval(iv)); }
   if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => { sessionStorage.setItem('nl.open', String(n)); location.hash = '#/course'; }));
   pageCleanup = () => offs.forEach(f => f());
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, 'Mark taught',
-      () => { const r = b.getBoundingClientRect(); taught(g.id)[it.c] = { date: today() }; save(); route(); NL.sfx('done'); NL.burst(r.left + r.width / 2, r.top + r.height / 2); });
+      () => { const r = b.getBoundingClientRect(); taught(g.id)[it.c] = { date: today() }; save(); route(); NL.sfx('done'); NL.haptic('strong'); NL.burst(r.left + r.width / 2, r.top + r.height / 2); });
   });
 }
 
