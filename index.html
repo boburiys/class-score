@@ -447,11 +447,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', insights: 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -460,7 +460,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, month: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -858,6 +858,7 @@ function searchIndex() {
   act('Pick a name', 'Fair random picker', '#/tools/pick', 'users', 'random student choose');
   act('Make teams', 'Balanced or random', '#/tools/teams', 'layers', 'groups split');
   act('Month calendar', 'Classes, holidays, finish date', '#/month', 'cal', 'calendar month holidays term');
+  act('Insights', '8 weeks of trends, who needs help', '#/insights', 'target', 'analytics trends stats risk improved');
   act('Keyboard shortcuts', 'For a laptop: g h, g c, n, ?', '#/keys', 'key', 'keys shortcuts keyboard laptop');
   act('Words', 'Word wall, flash cards, spelling', '#/words', 'book', 'vocabulary vocab flashcards spelling');
   act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
@@ -1064,7 +1065,7 @@ function renderToday() {
   const tiles = `
     <a class="bt t-week" href="#/week"><div class="tk">${NL.ic('cal')} This week</div><div class="tn"><span class="num">${I.taughtWeek}</span><span class="numl">${I.plannedWeek ? `of ${I.plannedWeek} taught` : 'classes taught'}</span></div>
       <div class="wk">${wd.map((d, i) => `<span class="${i === tdi ? 'td' : ''}${I.plan[i] ? ' pl' : ''}"><i style="--n:${Math.min(3, I.days[i])}"></i>${d}</span>`).join('')}</div>${I.plannedWeek ? '' : '<div class="tset">Set class days ›</div>'}</a>
-    <a class="bt t-avg" href="scores.html"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(1) : '–'}</span><span class="numl">/ 10 · 7 days</span></div>
+    <a class="bt t-avg" href="#/insights"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(1) : '–'}</span><span class="numl">/ 10 · 7 days</span></div>
       <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
     <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats${I.watch[0] ? '&s=' + encodeURIComponent(I.watch[0].sid) : ''}"><div class="tk">${NL.ic('warn')} Watch</div>
       ${I.watch.length ? `<ul>${I.watch.slice(0, 3).map(w => `<li><b>${esc(w.name)}</b><span>${esc(w.why)}</span></li>`).join('')}</ul>${I.watch.length > 3 ? `<div class="more3">+${I.watch.length - 3} more</div>` : ''}` : `<p class="calm">Nobody is slipping. Nice.</p>`}</a>
@@ -1263,6 +1264,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.17', 'target', 'Insights', 'Eight weeks at a glance: class average and attendance per group, habits going up or down, who needs attention, who improved most, and how your classes felt.'],
   ['1.16', 'up', 'Homework link', 'After class, send students one link: the homework with its due date, the grammar rules, the words to learn and a 5-question self-check. Nothing about students goes in it.'],
   ['1.15', 'later', 'Safety net', 'A copy of all your data is kept every day for 14 days (More › Time machine), and deleting a plan or a test can be undone.'],
   ['1.14', 'flag', 'End-of-term pace', 'Set the last day of term and a goal lesson: each group shows spare classes or how many it is short, and Home warns you early.'],
@@ -1353,6 +1355,44 @@ function renderGrammar(code) {
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
 }
+/* ---------- INSIGHTS (#/insights): the last 8 weeks across groups — scores, attendance, habits, who needs help, how classes felt ---------- */
+function renderInsights() {
+  const gs = groups(); const sd = scoreDb(); const W = 8; const ws0 = addDays(weekStart(), -7 * (W - 1));
+  const weeks = [...Array(W)].map((_, k) => { const a = addDays(ws0, 7 * k); return { a: dateStr(a), b: dateStr(addDays(a, 6)), lbl: a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }; });
+  const CR = ['H', 'HA', 'P', 'NT', 'M'], CN = { H: 'Homework', HA: 'HW accuracy', P: 'Participation', NT: 'Notes', M: 'Materials' };
+  const per = gs.map(g => { const sg = (sd.groups || []).find(x => x.id === g.id) || { sessions: [], students: [] };
+    const wk = weeks.map(w => { const ss = sg.sessions.filter(se => se.date >= w.a && se.date <= w.b); let n = 0, sum = 0, pres = 0, slots = 0; const cr = Object.fromEntries(CR.map(k => [k, [0, 0]]));
+      ss.forEach(se => Object.values(se.records || {}).forEach(r => { slots++; if (r.absent) return; pres++; const t = recTotal(r); if (t != null) { n++; sum += t; } CR.forEach(k => { cr[k][0] += r[k] || 0; cr[k][1]++; }); }));
+      return { avg: n ? sum / n : null, att: slots ? pres / slots : null, cr: Object.fromEntries(CR.map(k => [k, cr[k][1] ? cr[k][0] / cr[k][1] : null])) }; });
+    const stu = sg.students.filter(x => x.active).map(st => { const recs = sg.sessions.filter(se => se.records[st.id]).sort((a, b) => a.date.localeCompare(b.date)).map(se => se.records[st.id]);
+      const last = recs.slice(-4), prev = recs.slice(-8, -4); const av = a => { const t = a.map(recTotal).filter(x => x != null); return t.length ? t.reduce((x, y) => x + y, 0) / t.length : null; };
+      const abs = last.filter(r => r.absent).length; return { g, st, now: av(last), was: av(prev), abs, n: last.length }; });
+    return { g, wk, stu }; });
+  const allStu = per.flatMap(p => p.stu);
+  const risk = allStu.filter(x => x.n >= 2 && (x.abs >= 2 || (x.now != null && x.now < 5) || (x.now != null && x.was != null && x.was - x.now >= 1.5))).sort((a, b) => (a.now ?? 0) - (b.now ?? 0)).slice(0, 8);
+  const up = allStu.filter(x => x.now != null && x.was != null && x.now - x.was >= 1).sort((a, b) => (b.now - b.was) - (a.now - a.was)).slice(0, 5);
+  const mx = 10, H = 120, Wd = 320;
+  const line = (vals, col) => { const pts = vals.map((v, k) => v == null ? null : [14 + k * (Wd - 28) / (W - 1), H - 16 - v / mx * (H - 30)]); let d = '', pen = false;
+    pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); pen = true; });
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>${pts.filter(Boolean).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${col}"/>`).join('')}`; };
+  const chart = (fn, max = 10) => `<svg class="ichart" viewBox="0 0 ${Wd} ${H}">${[0, .5, 1].map(f => `<line x1="10" x2="${Wd - 10}" y1="${H - 16 - f * (H - 30)}" y2="${H - 16 - f * (H - 30)}" class="gl"/>`).join('')}
+    ${per.map(p => line(p.wk.map(w => { const v = fn(w); return v == null ? null : v / max * 10; }), PAWN(p.g.id))).join('')}
+    ${weeks.map((w, k) => k % 2 ? '' : `<text x="${14 + k * (Wd - 28) / (W - 1)}" y="${H - 2}" text-anchor="middle">${w.lbl}</text>`).join('')}</svg>`;
+  const crAll = CR.map(k => { const vals = per.flatMap(p => p.wk.slice(-4).map(w => w.cr[k])).filter(v => v != null); const old = per.flatMap(p => p.wk.slice(0, 4).map(w => w.cr[k])).filter(v => v != null);
+    const a = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null, b = old.length ? old.reduce((x, y) => x + y, 0) / old.length : null; return { k, a, d: a != null && b != null ? a - b : null }; });
+  const moods = Object.entries(db.reflect || {}).filter(([, v]) => v.mood && v.date >= weeks[0].a); const mc = { great: 0, ok: 0, rough: 0 }; moods.forEach(([, v]) => mc[v.mood]++);
+  const legend = `<div class="ileg">${gs.map(g => `<span><i style="background:${PAWN(g.id)}"></i>${esc(g.name)}</span>`).join('')}</div>`;
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Insights<small>Last 8 weeks · all groups</small></h1></div>
+    <div class="ibento">
+      <div class="card iw"><div class="tk">${NL.ic('target')} Class average</div>${chart(w => w.avg)}${legend}</div>
+      <div class="card iw"><div class="tk">${NL.ic('users')} Attendance</div>${chart(w => w.att == null ? null : w.att * 10, 10)}${legend}</div>
+      <div class="card"><div class="tk">${NL.ic('layers')} Habits · last 4 weeks</div><div class="icr">${crAll.map(c => `<div><span>${CN[c.k]}</span><i><em style="width:${c.a == null ? 0 : c.a / 2 * 100}%;background:${c.a == null ? 'transparent' : c.a >= 1.5 ? 'var(--green)' : c.a >= 1 ? 'var(--amber)' : 'var(--accent)'}"></em></i><b>${c.a == null ? '–' : c.a.toFixed(1)}</b><small class="${c.d > 0.05 ? 'up' : c.d < -0.05 ? 'dn' : ''}">${c.d == null ? '' : (c.d > 0 ? '▲' : c.d < 0 ? '▼' : '') + Math.abs(c.d).toFixed(1)}</small></div>`).join('')}</div></div>
+      <div class="card"><div class="tk">${NL.ic('star')} How classes felt</div>${moods.length ? `<div class="imood">${['great', 'ok', 'rough'].map(k => `<div style="flex:${mc[k] || .001}" class="m-${k}"></div>`).join('')}</div><div class="ilbl"><span>Great ${mc.great}</span><span>Fine ${mc.ok}</span><span>Rough ${mc.rough}</span></div>` : '<p class="muted" style="margin:6px 0 0">Tap a mood when you finish a class and it shows here.</p>'}</div>
+      <div class="card iw"><div class="tk">${NL.ic('warn')} Needs attention</div>${risk.length ? risk.map(x => `<a class="irow" href="scores.html?g=${encodeURIComponent(x.g.id)}&s=${encodeURIComponent(x.st.id)}"><span class="gd" style="background:${PAWN(x.g.id)}"></span><b>${esc(x.st.name)}</b><span>${[x.abs >= 2 ? `absent ${x.abs} of last ${x.n}` : '', x.now != null && x.was != null && x.was - x.now >= 1.5 ? `down ${x.was.toFixed(1)} → ${x.now.toFixed(1)}` : x.now != null && x.now < 5 ? `${x.now.toFixed(1)}/10 lately` : ''].filter(Boolean).join(' · ')}</span>›</a>`).join('') : '<p class="muted" style="margin:6px 0 0">Nobody stands out. Good sign.</p>'}</div>
+      <div class="card iw"><div class="tk">${NL.ic('steps')} Most improved</div>${up.length ? up.map(x => `<a class="irow" href="scores.html?g=${encodeURIComponent(x.g.id)}&s=${encodeURIComponent(x.st.id)}"><span class="gd" style="background:${PAWN(x.g.id)}"></span><b>${esc(x.st.name)}</b><span class="upn">${x.was.toFixed(1)} → ${x.now.toFixed(1)}</span>›</a>`).join('') : '<p class="muted" style="margin:6px 0 0">Needs a few more scored classes.</p>'}</div>
+    </div>`;
+}
+
 /* ---------- WORDS (#/words, #/words/<code>): word wall, flash cards, spelling game ----------
    Starter lists in words.js; teacher's own words in db.words[code] (added in Live class or here). */
 const wordsFor = code => [...((window.WORDS || {})[code] || []), ...(((db.words || {})[code]) || [])].filter((w, i, a) => a.indexOf(w) === i);

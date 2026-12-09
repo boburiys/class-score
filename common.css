@@ -1120,3 +1120,28 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:3px 6px;border
 .snap{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);font-size:18px;color:var(--muted)}
 .snap:first-child{border-top:0}.snap>span{flex:1}.snap b{display:block;font-size:15px;color:var(--text)}.snap span span{font-size:12.5px}
 .toast.undo span{white-space:nowrap}
+
+/* ================= v1.17 INSIGHTS ================= */
+.ibento{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:760px){.ibento{grid-template-columns:1fr 1fr}}
+.ibento .card{margin:0}
+.ibento .tk{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.ibento .tk .ic{width:14px;height:14px}
+.ichart{width:100%;height:auto;display:block}
+.ichart .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.ichart text{font-size:9px;fill:var(--muted);font-weight:600}
+.ileg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:4px}
+.ileg span{display:flex;align-items:center;gap:5px}.ileg i{width:9px;height:9px;border-radius:50%}
+.icr{display:grid;gap:8px}
+.icr div{display:grid;grid-template-columns:96px 1fr 30px 34px;align-items:center;gap:8px;font-size:13px}
+.icr i{height:8px;border-radius:5px;background:var(--card2);overflow:hidden}.icr em{display:block;height:100%;border-radius:5px}
+.icr b{text-align:right;font-size:13px}.icr small{font-size:11px;font-weight:800;color:var(--muted)}
+.icr small.up{color:var(--green)}.icr small.dn{color:var(--accent)}
+.imood{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:3px;margin-top:6px}
+.imood .m-great{background:var(--green)}.imood .m-ok{background:var(--amber)}.imood .m-rough{background:var(--accent)}
+.ilbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;font-weight:650}
+.irow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;font-size:14px}
+.irow:first-of-type{border-top:0}
+.irow b{font-weight:700}.irow>span:not(.gd){flex:1;text-align:right;color:var(--muted);font-size:12.5px}
+.irow .upn{color:var(--green)!important;font-weight:800}
+.imood>div{border-radius:0!important;width:auto!important;height:100%!important;box-shadow:none!important}
