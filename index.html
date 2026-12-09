@@ -1168,6 +1168,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.10', 'bolt', 'Draft it for me', 'A new plan fills itself from the lesson goal, the grammar notes and the word list: hook, timeline, grammar wrap-up, homework and exit ticket. It never overwrites what you wrote.'],
   ['1.9', 'print', 'Parent reports', 'A printable page per student: average, attendance, a chart of every lesson, skills against the class, tests, what you studied, and your comment. One student or the whole group, A4 or PDF.'],
   ['1.8', 'cal', 'Month calendar', 'Every group\'s classes for the month with the lesson number in each dot, holidays, one-tap day off for all groups, and the day each group finishes the book.'],
   ['1.7', 'book', 'Words', 'A word wall for every lesson (430+ starter words, add your own), flash cards on auto, a spelling game, and a mixed review of everything taught.'],
@@ -1623,6 +1624,40 @@ function newPlan(it) {
     materials: 'lesson prep, markers, laptop (audio …)', sm: "student's book, workbook, notebooks", hook: '', mid: '',
     structure: '', hw: '', closure: '', after: '', grammar: it.g && !it.cafe ? `${it.g}:\n• rule: \n• examples: ` : '', nextPrep: '', keys: '', guide: '', steps: JSON.parse(JSON.stringify(db.routine || [])) };
 }
+/* ---------- AUTO DRAFT: a first plan made from the course data (objective, grammar notes, words, lesson type) ---------- */
+function autoDraft(it) {
+  const e = G()[it.c], W = wordsFor(it.c), N = CLASS_MIN; const strip = t => (t || '').replace(/\*\*/g, '').replace(/\*/g, '');
+  const at = f => Math.round(N * f / 25) * 5; const pick = (a, n) => a.slice(0, n).join(', ');
+  const prevG = ITEMS[ITEMS.indexOf(it) - 1]; const pe = prevG && G()[prevG.c];
+  let steps, hook, mid, hw, closure, grammar = '';
+  if (it.review) {
+    const us = it.unit.lessons.filter(l => G()[l.c] && !G()[l.c].cafe);
+    hook = `Board race: two teams write words from Unit ${it.unit.n} (${pick(it.unit.lessons.flatMap(l => wordsFor(l.c)).filter((_, k) => k % 4 === 0), 5)}…).`;
+    mid = 'Team quiz battle in the app (Units ' + it.unit.n + '), 10 questions.';
+    steps = [[0, 'Greeting + homework check'], [at(.6), 'Board race: unit vocabulary'], [at(1.4), `Grammar review: ${us.map(l => G()[l.c].t).join(' · ')}`], [at(2.4), 'Review page exercises (SB ' + pages(it) + ') in pairs'], [at(3.3), 'Team quiz battle'], [at(4.2), 'Find the mistake: 5 sentences from the unit'], [at(4.7), 'Wrap-up + what is in the test']];
+    hw = `Revise Unit ${it.unit.n}: words + grammar. Workbook review page.`;
+    closure = 'Each student says one thing they can do now in English (I can… ).';
+  } else if (it.cafe) {
+    hook = `Watch the first 30 s of the video with no sound: who are they, where are they?`;
+    mid = 'Role-play the situation in pairs, then swap roles.';
+    steps = [[0, 'Greeting + homework check'], [at(.5), 'Hook: guess the situation from pictures'], [at(1), 'Video, first watch: who, where, what?'], [at(1.6), 'Second watch: useful phrases'], [at(2.3), 'Phrases drill (board, choral)'], [at(2.9), 'Pair role-play'], [at(3.6), `Writing: ${it.unit.writing.t}`], [at(4.6), 'Share + feedback']];
+    if (e && e.phrases) grammar = `Useful phrases:\n${e.phrases.slice(0, 4).map(x => '- ' + strip(x)).join('\n')}`;
+    hw = `Writing: ${it.unit.writing.t} (focus: ${it.unit.writing.k}). SB p.${it.unit.writing.p}.`;
+    closure = 'Act out the best role-play for the class.';
+  } else {
+    hook = W.length ? `Word warm-up: show pictures for ${pick(W, 4)}; who can say the word first?` : `Talk in pairs: ${it.o.toLowerCase()}.`;
+    mid = e && e.traps && e.traps.length ? `Find the mistake (Board mode): ${strip(e.traps[0][0])} → ?` : 'Pair speaking with the new language.';
+    steps = [[0, 'Greeting + homework check'], [at(.4), pe && !pe.cafe ? `Quick review: ${pe.t}` : 'Warm-up'], [at(.8), `Vocabulary: ${it.v || 'new words'} (word wall, drill)`], [at(1.6), `Reading / listening: ${(it.s || '').split('·')[0].trim() || 'SB ' + pages(it)}`], [at(2.3), `Grammar: ${e ? e.t : it.g} (board, examples)`], [at(3), 'Controlled practice: SB exercises'], [at(3.6), 'Find the mistake + quiz'], [at(4.1), `Speaking: ${((it.s || '').split('·').slice(-1)[0] || '').trim() || 'pair work'}`], [at(4.7), 'Wrap-up: rule + homework']];
+    if (e) grammar = `${strip(e.gist).split('. ')[0]}.\n${(e.ex || []).slice(0, 3).map(x => '- ' + strip(x)).join('\n')}`;
+    hw = `Workbook: Lesson ${it.c}. Learn the words: ${pick(W, 6)}${W.length > 6 ? '…' : '.'}`;
+    closure = e && e.traps ? `Exit ticket: correct this sentence — ${strip(e.traps[0][0])}` : 'Exit ticket: one sentence with today\'s language.';
+  }
+  if (N >= 90) { const k = steps.findIndex(x => x[0] >= N * .45); if (k > 0) { const b = steps[k][0], end = N - 5;
+      steps.splice(k, 0, [b, 'BREAK']); for (let j = k + 1; j < steps.length; j++) steps[j][0] = Math.round((b + 10 + (steps[j][0] - b) * (end - b - 10) / Math.max(1, end - b)) / 5) * 5; } }
+  return { objectives: `Students can ${it.o.charAt(0).toLowerCase() + it.o.slice(1)}.${e && !it.cafe && !it.review ? `\nUse ${e.t} correctly.` : ''}`, materials: `SB ${pages(it)}, Workbook, board${it.cafe ? ', video + speakers' : ''}, projector (Board mode)`,
+    sm: 'Book, notebook, pen', hook, mid, structure: steps.map(x => x[1]).join('\n'), hw, closure, grammar, steps: steps.map(([m, t]) => ({ m, t })) };
+}
+
 function renderEdit(code) {
   const it = item(code); if (!it) { location.hash = '#/course'; return; }
   const isNew = !db.plans[code], DK = 'nl.draft.' + code;
@@ -1638,6 +1673,7 @@ function renderEdit(code) {
     ${draft ? `<div class="strip prep" id="drBar"><span>${NL.ic('save')}</span><div><b>Unsaved changes restored</b><div>From ${new Date(draft.at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. <button class="lnk" id="drX">Discard them</button></div></div></div>` : ''}
     ${sources.length ? `<div class="card cpy"><label class="f" style="margin-top:0">Start from another plan</label><div class="row2" style="grid-template-columns:1fr auto"><select id="cpS"><option value="">Choose a lesson…</option>${sources.map(i => `<option value="${i.c}">${label(i)} ${esc(i.review ? '' : i.t)}</option>`).join('')}</select><button class="chip" id="cpGo">Copy</button></div>
       <div class="hint">Copies the hook, structure, timeline, materials and closure. Topic and objectives stay.</div></div>` : ''}
+    <button class="card autod" id="autoD">${NL.ic('bolt')}<span><b>Draft it for me</b><span>Fills the empty parts from this lesson's goal, grammar notes, word list and type${it.cafe ? ' (Café Hub)' : it.review ? ' (Review)' : ''}. You edit the rest.</span></span></button>
     <div class="card">
       <div class="row2"><div><label class="f">Grade</label><input type="text" data-k="grade" value="${esc(p.grade)}"></div>
         <div><label class="f">Subject</label><input type="text" data-k="subject" value="${esc(p.subject)}"></div></div>
@@ -1696,6 +1732,10 @@ function renderEdit(code) {
   app.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', stash));
   const clearDraft = () => { clearTimeout(stT); localStorage.removeItem(DK); };
   if ($('#drX')) $('#drX').onclick = () => { clearDraft(); route(); };
+  $('#autoD').onclick = () => { const d = autoDraft(it), def = newPlan(it); let n = 0; const same = (a, b) => (a || '').trim() === (b || '').trim();
+    Object.entries(d).forEach(([k, v]) => { if (k === 'steps') return; const el = app.querySelector(`[data-k="${k}"]`); if (el && (!el.value.trim() || same(el.value, def[k])) && v) { el.value = v; n++; el.animate([{ background: 'color-mix(in srgb,var(--accent) 14%,transparent)' }, { background: 'transparent' }], 1200); } });
+    const defS = (def.steps || []).map(x => x.t).join('|'); if (!steps.some(x => x.t.trim()) || steps.map(x => x.t).join('|') === defS) { steps = d.steps.map(x => ({ ...x })); n++; drawRows(); drawBar(); }
+    stash(); NL.sfx('pop'); toast(n ? `Filled ${n} parts. Check them and save.` : 'Everything already has text'); };
   if ($('#cpGo')) $('#cpGo').onclick = () => { const src = db.plans[$('#cpS').value]; if (!src) return;
     ['hook', 'mid', 'structure', 'materials', 'sm', 'closure', 'hw'].forEach(k => { const el = app.querySelector(`[data-k="${k}"]`); if (el && (src[k] || '').trim()) el.value = src[k]; });
     if (src.steps && src.steps.length) { steps = src.steps.map(x => ({ m: +x.m || 0, t: x.t })); drawRows(); drawBar(); }

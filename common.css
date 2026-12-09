@@ -1043,3 +1043,8 @@ html.rep-on body{overflow:hidden}
   html.rep-on .rcom{border:0!important;resize:none}
   @page{size:A4;margin:0}
 }
+
+/* ================= v1.10 AUTO DRAFT ================= */
+.autod{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,transparent)!important;background:color-mix(in srgb,var(--accent) 6%,var(--card))}
+.autod>.ic{width:26px;height:26px;color:var(--accent);flex:none}
+.autod b{display:block;font-size:15.5px}.autod span span{display:block;font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:2px}
