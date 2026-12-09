@@ -290,6 +290,7 @@ a.strip{text-decoration:none;color:inherit}
 <script src="seed.js"></script>
 <script src="bank.js"></script>
 <script src="grammar.js"></script>
+<script src="words.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -441,11 +442,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, tests: () => renderTests(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +455,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -641,6 +642,7 @@ function renderTools(tool) {
       ${gs.length > 1 && tool !== 'timer' ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="seg ttabs">${tabs.map(([k, ic, l]) => `<button data-tool="${k}" class="${k === tool ? 'on' : ''}">${NL.ic(ic)} ${l}</button>`).join('')}</div>
     <div id="tbody"></div>
+    <a class="bt qentry" href="#/words">${NL.ic('book')}<span><b>Words</b><span>Word wall, flash cards and a spelling game for every lesson.</span></span>›</a>
     <a class="bt qentry" href="#/quiz">${NL.ic('star')}<span><b>Team quiz battle</b><span>Questions made from the grammar you've taught. Teams, points, a winner.</span></span>›</a>`;
   app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { location.replace('#/tools/' + b.dataset.tool); });
   const sel = $('#tg'); if (sel) sel.onchange = () => { sessionStorage.setItem('nl.toolsG', sel.value); route(); };
@@ -741,6 +743,7 @@ function searchIndex() {
   if (L) act('Back to the live class', 'Class running now', `#/live/${L.c}/${encodeURIComponent(L.g)}`, 'clock', 'live timer');
   act('Pick a name', 'Fair random picker', '#/tools/pick', 'users', 'random student choose');
   act('Make teams', 'Balanced or random', '#/tools/teams', 'layers', 'groups split');
+  act('Words', 'Word wall, flash cards, spelling', '#/words', 'book', 'vocabulary vocab flashcards spelling');
   act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
   act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
   act('Timetable', 'This week, class days', '#/week', 'cal', 'schedule calendar week days');
@@ -1116,6 +1119,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.7', 'book', 'Words', 'A word wall for every lesson (430+ starter words, add your own), flash cards on auto, a spelling game, and a mixed review of everything taught.'],
   ['1.6', 'ruler', 'Tests', 'A gradebook for unit tests: fast mark entry, average, pass rate, histogram, CSV and a share picture. Results show in each student\'s profile.'],
   ['1.5', 'star', 'Team quiz battle', 'Pick units and teams; the app makes the questions from its grammar notes. Reveal, tap the winning team, crown a champion.'],
   ['1.4', 'teach', 'Board mode', 'Every grammar point becomes projector slides: the form, find-the-mistake with a tap to reveal, examples, and rules to copy.'],
@@ -1196,6 +1200,73 @@ function renderGrammar(code) {
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
 }
+/* ---------- WORDS (#/words, #/words/<code>): word wall, flash cards, spelling game ----------
+   Starter lists in words.js; teacher's own words in db.words[code] (added in Live class or here). */
+const wordsFor = code => [...((window.WORDS || {})[code] || []), ...(((db.words || {})[code]) || [])].filter((w, i, a) => a.indexOf(w) === i);
+function renderWords(code) {
+  db.words = db.words || {};
+  if (code) return renderWordWall(code);
+  const gid = toolsGid(); const t = gid ? taught(gid) : {};
+  const units = C.units.map(u => ({ u, ls: u.lessons.filter(l => wordsFor(l.c).length) })).filter(x => x.ls.length);
+  const total = ITEMS.filter(i => t[i.c]).reduce((a, i) => a + wordsFor(i.c).length, 0);
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/tools" aria-label="Back">‹</a><h1>Words<small>${total ? `${total} words met so far` : 'Word wall for every lesson'}</small></h1></div>
+    ${total ? `<button class="btn bigbtn" id="wRev">${NL.ic('repeat')} Mixed review · words already taught</button>` : ''}
+    ${units.map(({ u, ls }) => `<h3 style="--uh:${hue(u.n)}"><span class="ubadge">U${u.n}</span> ${esc(u.t)}</h3><div class="wlist">${ls.map(l => { const n = wordsFor(l.c).length, done = t[l.c];
+      return `<a class="wli ${done ? 'done' : ''}" href="#/words/${l.c}" style="--uh:${hue(u.n)}"><b>${l.c}</b><span>${esc(item(l.c).v || l.t)}</span><em>${n}</em>${done ? NL.ic('check') : ''}</a>`; }).join('')}</div>`).join('')}`;
+  const r = $('#wRev'); if (r) r.onclick = () => { const pool = ITEMS.filter(i => t[i.c]).flatMap(i => wordsFor(i.c)); sessionStorage.setItem('nl.wMix', JSON.stringify(pool)); location.hash = '#/words/mix'; };
+}
+function renderWordWall(code) {
+  const mix = code === 'mix'; const it = mix ? null : item(code); if (!mix && !it) { location.hash = '#/words'; return; }
+  const all = mix ? JSON.parse(sessionStorage.getItem('nl.wMix') || '[]') : wordsFor(code);
+  const uh = it ? hue(it.unit.n) : 12; const own = new Set(((db.words || {})[code]) || []);
+  let mode = sessionStorage.getItem('nl.wMode') || 'wall';
+  const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  document.documentElement.classList.add('board-on');
+  pageCleanup = () => { document.documentElement.classList.remove('board-on'); removeEventListener('keydown', onKey); };
+  let onKey = () => {};
+  const shell = inner => `<div class="board ww" style="--uh:${uh}"><div class="bd-bar"><a href="#/words" class="bd-x" aria-label="Close">${NL.ic('x')}</a>
+      <div class="wtitle"><b>${mix ? 'Mixed review' : `${code} · ${esc(it.v || it.t)}`}</b><span>${all.length} words</span></div>
+      <div class="seg wseg">${[['wall', 'Wall'], ['flash', 'Flash'], ['spell', 'Spell']].map(([k, l]) => `<button data-m="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>${inner}</div>`;
+  const draw = () => { sessionStorage.setItem('nl.wMode', mode); onKey = () => {};
+    if (mode === 'wall') {
+      app.innerHTML = shell(`<div class="wwall">${all.map((w, k) => `<button class="wcard ${own.has(w) ? 'own' : ''}" style="animation-delay:${Math.min(k, 20) * 25}ms" data-w="${esc(w)}">${esc(w)}</button>`).join('')}
+        ${mix ? '' : `<button class="wcard wadd" id="wAdd">${NL.ic('plus')} Add a word</button>`}</div><div class="hint" style="text-align:center;padding:0 0 calc(var(--safe-b,0px) + 14px)">Tap a word to hide it, then ask the class which one is missing.</div>`);
+      app.querySelectorAll('.wcard[data-w]').forEach(b => { b.onclick = () => { b.classList.toggle('hid'); NL.sfx('tap'); };
+        if (own.has(b.dataset.w)) b.oncontextmenu = e => { e.preventDefault(); ask(`Remove “${esc(b.dataset.w)}”?`, 'It was added by you.', 'Remove', () => { db.words[code] = db.words[code].filter(x => x !== b.dataset.w); save(); route(); }, true); }; });
+      const a = $('#wAdd'); if (a) a.onclick = () => sheet(`<h4>Add words · ${code}</h4><label class="f">One per line</label><textarea id="waT" rows="5" placeholder="e.g.\nneighbor\nupstairs"></textarea><button class="btn" id="waOk">${NL.ic('plus')} Add</button>`, (el, close) => {
+        setTimeout(() => $('#waT', el).focus(), 200);
+        $('#waOk', el).onclick = () => { const ws = $('#waT', el).value.split('\n').map(x => x.trim()).filter(Boolean); if (!ws.length) return close();
+          db.words[code] = [...new Set([...(db.words[code] || []), ...ws])]; save(); close(); toast(`${ws.length} added`); route(); }; });
+    } else if (mode === 'flash') {
+      const deck = shuffle(all); let i = 0, auto = null;
+      app.innerHTML = shell(`<div class="bd-s wfl" id="wfS"><div class="wfw" id="wfW"></div><div class="wfn" id="wfN"></div></div>
+        <div class="wctl"><button class="btn ghost" id="wfP">‹</button><button class="btn" id="wfA">${NL.ic('play')} Auto · 4s</button><button class="btn ghost" id="wfX">›</button></div>`);
+      const show = d => { $('#wfW').textContent = deck[i]; $('#wfN').textContent = `${i + 1} / ${deck.length}`;
+        if (d && !still()) $('#wfW').animate([{ opacity: 0, transform: `translateY(${d * 24}px) scale(.96)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
+      const go = d => { i = (i + d + deck.length) % deck.length; show(d); NL.sfx('tap'); };
+      $('#wfS').onclick = () => go(1); $('#wfX').onclick = () => go(1); $('#wfP').onclick = () => go(-1);
+      $('#wfA').onclick = () => { if (auto) { clearInterval(auto); auto = null; $('#wfA').innerHTML = `${NL.ic('play')} Auto · 4s`; } else { auto = setInterval(() => document.body.contains($('#wfW') || document.createElement('i')) ? go(1) : clearInterval(auto), 4000); $('#wfA').innerHTML = `${NL.ic('pause')} Stop`; } };
+      onKey = e => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1); };
+      const prevClean = pageCleanup; pageCleanup = () => { clearInterval(auto); prevClean(); };
+      show(0);
+    } else {
+      const deck = shuffle(all.filter(w => w.replace(/[^a-z]/gi, '').length >= 3 && !w.includes('/'))); let i = 0, lvl = 1;
+      app.innerHTML = shell(`<div class="bd-s wfl" id="wsS"><div class="wsp" id="wsW"></div><div class="wfn" id="wsN"></div></div>
+        <div class="wctl"><button class="btn ghost" id="wsH">Hint</button><button class="btn" id="wsR">Show word</button><button class="btn ghost" id="wsX">Next ›</button></div>`);
+      const mask = (w, l) => { const idx = [...w].map((c, k) => /[a-z]/i.test(c) ? k : -1).filter(k => k >= 0); const keep = new Set([idx[0], ...idx.filter((_, k) => k % Math.max(1, 4 - l) === 0)]);
+        return [...w].map((c, k) => /[a-z]/i.test(c) ? (keep.has(k) || l >= 4 ? `<i>${esc(c)}</i>` : '<i class="gap"></i>') : c === ' ' ? '<b class="sp"></b>' : `<i>${esc(c)}</i>`).join(''); };
+      const show = () => { $('#wsW').innerHTML = mask(deck[i], lvl); $('#wsN').textContent = `${i + 1} / ${deck.length}`; };
+      $('#wsH').onclick = () => { lvl = Math.min(3, lvl + 1); show(); NL.sfx('tap'); };
+      $('#wsR').onclick = () => { lvl = 4; show(); NL.sfx('pop'); $('#wsW').animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], 300); };
+      $('#wsX').onclick = () => { i = (i + 1) % deck.length; lvl = 1; show(); NL.sfx('soft'); };
+      if (!deck.length) { $('#wsW').textContent = 'No words to spell here'; } else show();
+    }
+    app.querySelectorAll('.wseg button').forEach(b => b.onclick = () => { mode = b.dataset.m; NL.sfx('soft'); draw(); });
+  };
+  const keyH = e => onKey(e); addEventListener('keydown', keyH); const pc = pageCleanup; pageCleanup = () => { pc(); removeEventListener('keydown', keyH); };
+  draw();
+}
+
 /* ---------- TESTS GRADEBOOK (#/tests, #/tests/<id>): unit tests and quizzes with marks ----------
    db.tests = [{ id, gid, name, date, max, unit, marks: { sid: number | 'a' } }] */
 const pct = (m, max) => typeof m === 'number' && max ? Math.round(m / max * 100) : null;
@@ -1454,6 +1525,7 @@ function renderLesson(code) {
       <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">Grammar guide ›</a>` : ''}</div></div>
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
+    ${wordsFor(code).length ? `<a class="strip gram" href="#/words/${code}"><span>${NL.ic('book')}</span><div><b>Word wall · ${wordsFor(code).length} words</b><div>Show the vocabulary, flash it, or play the spelling game.</div></div><span class="go">›</span></a>` : ''}
     ${it.review ? `<a class="strip gram" href="#/tests"><span>${NL.ic('ruler')}</span><div><b>Unit ${it.unit.n} test</b><div>Enter the marks in Tests: average, who passed, who needs help.</div></div><span class="go">›</span></a>` : ''}
     ${(() => { const hist = gs.map(g => { const t = taught(g.id)[code]; if (!t) return null; const rf = (db.reflect || {})[`${g.id}|${code}`];
         const sg = (scoreDb().groups || []).find(x => x.id === g.id); const se = sg && sg.sessions.find(x => x.lesson === code || x.date === t.date); const av = se ? sessAvg(se) : null;
