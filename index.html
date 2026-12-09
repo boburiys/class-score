@@ -814,7 +814,7 @@ function renderToday() {
       <div class="wk">${wd.map((d, i) => `<span class="${i === tdi ? 'td' : ''}${I.plan[i] ? ' pl' : ''}"><i style="--n:${Math.min(3, I.days[i])}"></i>${d}</span>`).join('')}</div>${I.plannedWeek ? '' : '<div class="tset">Set class days ›</div>'}</a>
     <a class="bt t-avg" href="scores.html"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(1) : '–'}</span><span class="numl">/ 10 · 7 days</span></div>
       <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
-    <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats"><div class="tk">${NL.ic('warn')} Watch</div>
+    <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats${I.watch[0] ? '&s=' + encodeURIComponent(I.watch[0].sid) : ''}"><div class="tk">${NL.ic('warn')} Watch</div>
       ${I.watch.length ? `<ul>${I.watch.slice(0, 3).map(w => `<li><b>${esc(w.name)}</b><span>${esc(w.why)}</span></li>`).join('')}</ul>${I.watch.length > 3 ? `<div class="more3">+${I.watch.length - 3} more</div>` : ''}` : `<p class="calm">Nobody is slipping. Nice.</p>`}</a>
     <div class="bt t-tools"><div class="tk">${NL.ic('bolt')} Class tools</div><div class="tt3">
       <a href="#/tools/pick">${NL.ic('users')}<span>Pick</span></a><a href="#/tools/teams">${NL.ic('layers')}<span>Teams</span></a><a href="#/tools/timer">${NL.ic('clock')}<span>Timer</span></a></div></div>

@@ -310,7 +310,7 @@ try { Object.assign(ui, JSON.parse(localStorage.getItem('classScore.ui') || '{}'
 // Opened from Next Level: scores.html?g=<groupId>&l=<lesson code>
 (() => { const q = new URLSearchParams(location.search);
   if (q.get('g') && db.groups.some(x => x.id === q.get('g'))) { db.settings.currentGroupId = q.get('g'); save(); }
-  ui.lesson = q.get('l') || null; if (['today', 'history', 'stats', 'settings'].includes(q.get('tab'))) ui.tab = q.get('tab'); })();
+  ui.lesson = q.get('l') || null; if (['today', 'history', 'stats', 'settings'].includes(q.get('tab'))) ui.tab = q.get('tab'); ui.openProf = q.get('s'); })();
 const saveUi = () => { try { localStorage.setItem('classScore.ui', JSON.stringify({ sort: ui.sort, quick: ui.quick, range: ui.range, from: ui.from, to: ui.to })); } catch (e) {} };
 
 function group() {
@@ -572,6 +572,7 @@ function studentSheet(sid) {
     <input type="text" id="note" maxlength="140" value="${esc(rec.note)}" placeholder="One line…" enterkeyhint="done">
     <div class="btns"><button class="btn ghost" id="abs">${rec.absent ? 'Mark present' : 'Mark absent'}</button>
     <button class="btn ghost" id="late">${rec.late && !rec.absent ? 'Remove late' : '⏰ Mark late'}</button></div>
+    <button class="btn ghost" id="prof" style="margin-top:8px">${NL.ic('users')} Progress and notes</button>
     <div style="height:8px"></div><button class="btn" data-close id="ok">Done</button>
     <p class="muted" style="font-size:12px;margin:12px 2px 0">Swipe a row ← for absent, → for late. Tap a green 2 to lower a score.</p>`,
   (el, close) => {
@@ -584,25 +585,90 @@ function studentSheet(sid) {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); close(); } });
     $('#abs', el).onclick = () => { commit(); close(); askAttendance(sid, 'absent'); };
     $('#late', el).onclick = () => { commit(); close(); askAttendance(sid, 'late'); };
+    $('#prof', el).onclick = () => { commit(); close(); setTimeout(() => profileSheet(sid), 240); };
   });
 }
 function summarySheet() {
   const g = group(); const s = sessionStats(findSession(g, ui.date), g.students);
-  const medals = ['1', '2', '3'];
-  const top = s.ranked.slice(0, 3).map((r, i) => `<div><span>${medals[i]}</span><span>${esc(r.name)}</span><span>${r.total}/10 ${badge(r.total)}</span></div>`).join('')
-    || '<div><span>—</span><span>No scores yet</span></div>';
+  const r3 = s.ranked.filter(r => r.total > 0).slice(0, 3), order = [1, 0, 2];
+  const top = r3.length ? `<div class="podium">${order.filter(i => r3[i]).map(i => `<div class="pd p${i + 1}" style="animation-delay:${[.15, 0, .3][i]}s">
+      <span class="pn">${esc(r3[i].name)}</span><span class="ps">${r3[i].total}<small>/10</small></span><span class="pb"><b>${i + 1}</b></span></div>`).join('')}</div>`
+    : '<div class="pod"><div><span>—</span><span>No scores yet</span></div></div>';
   sheet(`<div class="sum">
       <div class="t">Class summary · ${esc(g.name)}</div>
       <div class="h">${prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       <div class="avg">${s.present ? fmt(s.average) : '–'}<small> /10 class average</small></div>
       <p class="coach">${coachLine(s)}</p>
-      <div class="pod">${top}</div>
+      ${top}
       <div class="foot">Present ${s.present} of ${s.rows.length}<br>
       Absent: ${s.absent.length ? s.absent.map(a => esc(a.name)).join(', ') : 'nobody'}<br>
       ${s.late.length ? `⏰ Late: ${s.late.map(a => esc(a.name)).join(', ')}<br>` : ''}
       ${s.perfect.length ? `Perfect 10: ${s.perfect.map(a => esc(a.name)).join(', ')}` : ''}</div>
-    </div><p class="muted" style="text-align:center;font-size:12px;margin:0 0 10px">Screenshot to share</p>
-    <button class="btn ghost" data-close>Close</button>`);
+    </div>
+    <button class="btn" id="shareSum">${NL.ic('up')} Share as a picture</button>
+    <button class="btn ghost" data-close>Close</button>`, (el) => {
+      $('#shareSum', el).onclick = () => shareCard({ title: `${g.name}`, sub: prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+        big: s.present ? fmt(s.average) : '–', bigl: 'class average / 10', lines: [coachLine(s).replace(/<[^>]+>/g, ''), r3.length ? 'Top: ' + r3.map((r, i) => `${i + 1}. ${r.name} ${r.total}`).join('   ') : '', `Present ${s.present} of ${s.rows.length}`].filter(Boolean),
+        file: `class-${ui.date}.png` });
+    });
+}
+/** average per criterion (0..2) over sessions in [from,to], for the class or one student */
+function critAvg(g, from, to, sid) {
+  const acc = Object.fromEntries(CRIT.map(k => [k, [0, 0]]));
+  g.sessions.filter(se => se.date >= from && se.date <= to).forEach(se => Object.entries(se.records).forEach(([id, r]) => {
+    if (r.absent || (sid && id !== sid)) return; CRIT.forEach(k => { acc[k][0] += r[k] || 0; acc[k][1]++; }); }));
+  return Object.fromEntries(CRIT.map(k => [k, acc[k][1] ? acc[k][0] / acc[k][1] : null]));
+}
+function critBars(ca) {
+  return `<div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i></span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>`;
+}
+function lineChart(series, w = 320, h = 120) {   // totals 0..10 over time; absences as red ticks on the floor
+  const n = series.length; if (!n) return '';
+  const x = i => n === 1 ? w / 2 : 10 + i * (w - 20) / (n - 1), y = v => h - 14 - v / 10 * (h - 28);
+  let d = '', area = '', pen = false, first = null, lastx = 0;
+  series.forEach((p, i) => { if (p.total == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.total).toFixed(1)}`; if (first == null) first = x(i); lastx = x(i); pen = true; });
+  const pts = series.map((p, i) => p.total == null ? `<rect x="${x(i) - 1.5}" y="${h - 12}" width="3" height="8" rx="1.5" fill="var(--accent)"/>` : `<circle cx="${x(i)}" cy="${y(p.total)}" r="3" fill="var(--card)" stroke="var(--text)" stroke-width="1.6"/>`).join('');
+  return `<svg class="lchart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${[0, 5, 10].map(v => `<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="${v === 10 ? '0' : '3 4'}"/><text x="${w - 2}" y="${y(v) - 3}" text-anchor="end">${v}</text>`).join('')}
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${pts}</svg>`;
+}
+function profileSheet(sid) {
+  const g = group(); const st = g.students.find(x => x.id === sid); if (!st) return;
+  const all = rangeStats(g, '0000-01-01', '9999-12-31'); const me = all.students.find(x => x.id === sid) || { series: [], days: 0, absences: 0, lates: 0, average: 0 };
+  const rank = all.students.filter(x => x.days).findIndex(x => x.id === sid) + 1;
+  const ca = critAvg(g, '0000-01-01', '9999-12-31', sid), cls = critAvg(g, '0000-01-01', '9999-12-31');
+  const strong = CRIT.filter(k => ca[k] != null).sort((a, b) => ca[b] - ca[a])[0], weak = CRIT.filter(k => ca[k] != null).sort((a, b) => ca[a] - ca[b])[0];
+  const recent = me.series.filter(p => p.total != null).slice(-3), earlier = me.series.filter(p => p.total != null).slice(0, -3);
+  const ra = recent.length ? recent.reduce((a, p) => a + p.total, 0) / recent.length : null, ea = earlier.length ? earlier.reduce((a, p) => a + p.total, 0) / earlier.length : null;
+  const trendTxt = ra == null ? 'No scores yet.' : ea == null ? `${fmt(ra)}/10 so far.` : ra - ea >= 1 ? `Going up: ${fmt(ea)} → ${fmt(ra)} in the last 3 classes.` : ea - ra >= 1 ? `Slipping: ${fmt(ea)} → ${fmt(ra)} in the last 3 classes. Worth a quiet word.` : `Steady around ${fmt(ra)}/10.`;
+  const notes = g.sessions.filter(se => se.records[sid] && (se.records[sid].note || '').trim()).sort((a, b) => b.date.localeCompare(a.date));
+  const att = me.series.length ? Math.round((me.series.length - me.absences) / me.series.length * 100) : null;
+  sheet(`<div class="prof">
+      <div class="ph2"><div class="av" style="--h:${[...st.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">${esc(st.name.slice(0, 1))}</div><div><h4>${esc(st.name)}</h4><div class="sub">${esc(g.name)}${rank ? ` · #${rank} of ${all.students.filter(x => x.days).length}` : ''}</div></div></div>
+      <div class="pst"><div><span class="num">${me.days ? fmt(me.average) : '–'}</span><span class="numl">average</span></div><div><span class="num">${att == null ? '–' : att + '%'}</span><span class="numl">attendance</span></div><div><span class="num">${me.lates}</span><span class="numl">late</span></div></div>
+      <p class="coach">${esc(trendTxt)}${strong && weak && strong !== weak ? ` Best at <b>${CRIT_NAMES[strong].toLowerCase()}</b>; weakest at <b>${CRIT_NAMES[weak].toLowerCase()}</b>.` : ''}</p>
+      ${lineChart(me.series)}
+      <h5>By criterion <span class="muted">(class average in grey)</span></h5>
+      <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / 2 * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>
+      ${notes.length ? `<h5>Notes</h5><div class="pnotes">${notes.slice(0, 8).map(se => `<div><span>${prettyDate(se.date, { day: 'numeric', month: 'short' })}</span>${esc(se.records[sid].note)}</div>`).join('')}</div>` : ''}
+    </div><button class="btn ghost" data-close>Close</button>`);
+}
+/** draw a calm share card to a PNG and open the share sheet (or download) */
+async function shareCard(o) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#f4f2ed'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#d6452b'; [[90, 150, 34, 46], [136, 150, 34, 92 - 46], [182, 150, 34, 92]].forEach(([a, b, w, h], i) => { x.fillStyle = i === 2 ? '#d6452b' : '#1b1a17'; x.beginPath(); x.roundRect(a, 196 - [30, 56, 92][i], w, [30, 56, 92][i], 8); x.fill(); });
+  x.fillStyle = '#1b1a17'; x.font = '800 40px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillText('Next Level', 240, 180);
+  x.font = '600 44px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#6b665c'; x.fillText(o.sub || '', 90, 320);
+  x.font = '800 76px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#1b1a17'; x.fillText(o.title || '', 90, 410);
+  x.font = '800 300px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#d6452b'; x.fillText(o.big || '', 80, 720);
+  x.font = '700 38px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#6b665c'; x.fillText((o.bigl || '').toUpperCase(), 92, 790);
+  x.font = '500 42px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#1b1a17';
+  let yy = 900; (o.lines || []).forEach(t => { const words = t.split(' '); let line = ''; words.forEach(w => { if (x.measureText(line + w).width > W - 180) { x.fillText(line, 90, yy); yy += 58; line = ''; } line += w + ' '; }); x.fillText(line, 90, yy); yy += 78; });
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], o.file || 'next-level.png', { type: 'image/png' });
+  window.__lastShare = { size: blob.size };
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).catch(() => {}); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
 }
 function newGroupSheet() {
   sheet(`<h4>New group</h4><label class="f">Group name</label><input type="text" id="ngName" placeholder="e.g. B1 Evening">
@@ -676,19 +742,25 @@ function renderStats() {
   const rs = rangeStats(g, from, to);
   const seg = [['week', 'Week'], ['month', 'Month'], ['all', 'All'], ['custom', 'Custom']]
     .map(([k, l]) => `<button data-r="${k}" class="${ui.range === k ? 'on' : ''}">${l}</button>`).join('');
-  const rows = rs.students.map((s, i) => `<div class="item">
+  const rows = rs.students.map((s, i) => `<button class="item" data-prof="${s.id}">
       <div class="rank">${s.days ? i + 1 : '–'}</div>
       <div class="sp"><b>${esc(s.name)}</b>${s.active ? '' : ' <span class="muted">(archived)</span>'}
         <div class="sub">${s.total} pts · ${s.days} day${s.days === 1 ? '' : 's'}${s.absences ? ` · ${s.absences} absent` : ''}${s.lates ? ` · ${s.lates} late` : ''}</div></div>
       ${sparkline(s.series)}
-      <div style="width:44px;text-align:right"><div class="big" style="font-size:18px">${s.days ? fmt(s.average) : '–'}</div><div class="sub">avg</div></div></div>`).join('');
+      <div style="width:44px;text-align:right"><div class="big" style="font-size:18px">${s.days ? fmt(s.average) : '–'}</div><div class="sub">avg</div></div></button>`).join('');
+  const ca = critAvg(g, from, to);
+  const pres = rs.students.reduce((a, x) => a + x.days, 0), slots = rs.students.reduce((a, x) => a + x.series.length, 0);
+  const weakK = CRIT.filter(k => ca[k] != null).sort((a, b) => ca[a] - ca[b])[0];
   app.innerHTML = headerHtml(g) + `<h2>Stats</h2>
     <div class="seg" id="rSeg" style="margin-bottom:8px">${seg}</div>
     ${ui.range === 'custom' ? `<div class="card hstack"><input type="date" id="rf" value="${ui.from}"><input type="date" id="rt" value="${ui.to}"></div>` : ''}
-    <div class="card hstack" style="text-align:center">
-      <div><div class="big">${rs.sessions ? fmt(rs.classAverage) : '–'}</div><div class="sub muted">class avg</div></div>
-      <div><div class="big">${rs.sessions}</div><div class="sub muted">lessons</div></div>
-      <div><button class="sbtn" id="csvR">⬇︎ CSV</button></div></div>
+    <div class="sbento">
+      <div class="sb big2"><span class="numl">Class average</span><span class="num">${rs.sessions ? fmt(rs.classAverage) : '–'}</span><span class="sub">over ${rs.sessions} lesson${rs.sessions === 1 ? '' : 's'}</span></div>
+      <div class="sb"><span class="numl">Attendance</span><span class="num">${slots ? Math.round(pres / slots * 100) + '%' : '–'}</span></div>
+      <div class="sb"><span class="numl">Perfect 10s</span><span class="num">${g.sessions.filter(se => se.date >= from && se.date <= to).reduce((a, se) => a + Object.values(se.records).filter(r => !r.absent && dailyTotal(r) === 10).length, 0)}</span></div>
+      <div class="sb wide"><span class="numl">By criterion</span>${critBars(ca)}${weakK && ca[weakK] < 1.4 ? `<p class="coach" style="margin:8px 0 0;font-size:13.5px">Weakest: <b>${CRIT_NAMES[weakK].toLowerCase()}</b>. ${{ H: 'Check homework at the start of class, every time.', HA: 'Go over 2 common homework mistakes together.', P: 'Try more pair work and the name picker.', NT: 'Give one clear board summary to copy.', M: 'Remind them the day before: book, notebook, pen.' }[weakK]}</p>` : ''}</div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin:-2px 0 8px"><button class="sbtn" id="csvR">⬇︎ CSV</button></div>
     <div class="muted" style="font-size:12px;margin:0 4px 8px">${prettyDate(from)} → ${prettyDate(to)} · ranked by average</div>
     ${rs.sessions ? rows : '<div class="empty">No lessons in this range.</div>'}`;
   bindHeader(g);
@@ -698,6 +770,7 @@ function renderStats() {
     $('#rt').onchange = e => { ui.to = e.target.value; saveUi(); render(); };
   }
   $('#csvR').onclick = () => exportCsv(g, from, to);
+  app.querySelectorAll('[data-prof]').forEach(b => b.onclick = () => profileSheet(b.dataset.prof));
 }
 
 /* ---------- EXPORT ---------- */
@@ -829,6 +902,7 @@ document.addEventListener('visibilitychange', () => {
   document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#12110f' : '#f4f2ed');
 })();
 render();
+if (ui.openProf && group() && group().students.some(x => x.id === ui.openProf)) setTimeout(() => profileSheet(ui.openProf), 300);
 app.classList.add('enter'); setTimeout(() => app.classList.remove('enter'), 700);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('service-worker.js').catch(() => {});
