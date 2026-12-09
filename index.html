@@ -1178,6 +1178,16 @@ function renderLive(code, gid) {
   wake(); document.addEventListener('visibilitychange', onVis);
   pageCleanup = () => { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); try { lock && lock.release(); } catch (e) {} app.style.removeProperty('--uh'); };
 }
+/* homework link for students: hw.html#<base64 {c, h, d, g}>; due = the group's next class */
+function hwLink(gid, c, text) { const g = groups().find(x => x.id === gid); const nx = schedOf(gid) ? slots(gid, addDays(new Date(), 1), 1)[0] : null;
+  const d = { c, h: text, g: g ? g.name : '', ...(nx ? { d: nx.ds } : {}) };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return new URL('hw.html#' + b64, location.href).href; }
+function shareHw(gid, c, text) { const url = hwLink(gid, c, text); const it = item(c);
+  const msg = `Homework (${label(it)}): ${text}\nRules, words and a quick check: ${url}`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: msg }).catch(() => {});
+  else { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(() => toast('Link copied. Paste it in the group chat.'), () => sheet(`<h4>Homework link</h4><textarea rows="5">${esc(msg)}</textarea><button class="btn ghost" data-close>Close</button>`)); } }
+
 function finishLive(it, g) {
   const L = liveState(); const mins = L ? Math.round((Date.now() - L.start) / 60000) : 0;
   const steps = liveSteps(it.c); const ticked = L ? Object.keys(L.done).length : 0;
@@ -1202,7 +1212,7 @@ function finishLive(it, g) {
       <div class="wstat"><div><span class="num">${mins}</span><span class="numl">minutes</span></div><div><span class="num">${ticked}/${steps.length}</span><span class="numl">steps ticked</span></div><div><span class="num">${done}</span><span class="numl">of ${ITEMS.length} classes</span></div></div>
       <div class="refl"><b>How did it go?</b><div class="mood">${[['great', 'Great'], ['ok', 'Fine'], ['rough', 'Rough']].map(([k, l]) => `<button data-mood="${k}"><i class="m-${k}"></i>${l}</button>`).join('')}</div>
         <input type="text" id="rfN" placeholder="One thing to change next time (optional)" maxlength="160" enterkeyhint="done"></div>
-      ${hwText ? `<div class="prepbox"><b style="color:var(--accent)">Homework you gave</b>${esc(hwText)}<div class="sub" style="margin-top:4px">It shows at the start of the next class so you remember to check it.</div></div>` : ''}
+      ${hwText ? `<div class="prepbox"><b style="color:var(--accent)">Homework you gave</b>${esc(hwText)}<div class="sub" style="margin-top:4px">It shows at the start of the next class so you remember to check it.</div><button class="btn ghost" id="wHw" style="margin-top:10px">${NL.ic('up')} Send to students · link with rules + words</button></div>` : ''}
       ${nx ? `<div class="prepbox"><b>Get ready for next class</b>${esc(prep)}</div>` : ''}
     </div>
     <a class="btn" href="scores.html?g=${encodeURIComponent(g.id)}&l=${it.c}" id="wScore">${NL.ic('check')} Score this class</a>
@@ -1212,6 +1222,7 @@ function finishLive(it, g) {
         if (n) { const p = db.plans[it.c]; if (p) { const line = `${shortDate(today())} · ${g.name}: ${n}`; if (!(p.after || '').includes(line)) p.after = ((p.after || '').trim() + '\n' + line).trim(); } } save(); };
       el.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => { rf.mood = b.dataset.mood; el.querySelectorAll('[data-mood]').forEach(x => x.classList.toggle('on', x === b)); NL.haptic(); save(); });
       $('#rfN', el).addEventListener('change', keep);
+      if ($('#wHw', el)) $('#wHw', el).onclick = () => shareHw(g.id, it.c, hwText);
       $('#wScore', el).addEventListener('click', keep);
       el.querySelector('[data-close]').addEventListener('click', () => { keep(); location.hash = '#/'; });
       requestAnimationFrame(() => setTimeout(() => { const pr = el.querySelector('.wring .p'); if (pr) pr.style.strokeDashoffset = pr.style.getPropertyValue('--to'); }, 350));
@@ -1252,6 +1263,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.16', 'up', 'Homework link', 'After class, send students one link: the homework with its due date, the grammar rules, the words to learn and a 5-question self-check. Nothing about students goes in it.'],
   ['1.15', 'later', 'Safety net', 'A copy of all your data is kept every day for 14 days (More › Time machine), and deleting a plan or a test can be undone.'],
   ['1.14', 'flag', 'End-of-term pace', 'Set the last day of term and a goal lesson: each group shows spare classes or how many it is short, and Home warns you early.'],
   ['1.13', 'print', 'Worksheets', 'Every grammar point and every Review makes a printable A4 practice sheet: gap-fill with a word box, find the mistake, words and writing, plus an answer key page.'],
