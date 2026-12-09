@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#12110f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,9 +15,9 @@
 <script>try{var t=localStorage.getItem('nl.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
-  --bg:#0f1115;--card:#181b22;--card2:#21252f;--line:#2a2f3a;
+  --bg:#12110f;--card:#181b22;--card2:#21252f;--line:#2a2f3a;
   --text:#eef0f4;--muted:#8b91a1;--g0:#2b303b;--g0t:#7d8496;
-  --amber:#f5a524;--green:#22c55e;--red:#ef4444;--accent:#7c5cff;
+  --amber:#f5a524;--green:#22c55e;--red:#ef4444;--accent:#ff7051;
   --r:14px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,7 +40,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .meta{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:2px 2px 6px}
 .meta b{color:var(--text);font-size:15px}
 .bar{flex:1;height:8px;border-radius:9px;background:var(--g0);overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#b39dff);border-radius:9px;transition:width .3s}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .3s}
 .banner{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px dashed var(--line);border-radius:12px;
   padding:8px 10px;margin-bottom:6px;font-size:13px}
 .banner .sp{flex:1}
@@ -132,7 +132,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
 
 /* summary */
 .sum{background:radial-gradient(120% 80% at 0% 0%,#2a2160 0%,#181b22 55%);border:1px solid #3a3366;border-radius:22px;padding:18px;margin-bottom:12px}
-.sum .t{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b9adff}
+.sum .t{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .sum .h{font-size:22px;font-weight:800;margin:2px 0 12px}
 .sum .avg{font-size:46px;font-weight:900;line-height:1}
 .sum .avg small{font-size:18px;color:var(--muted);font-weight:600}
@@ -153,7 +153,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
   <div class="tools" id="tools">
     <div class="seg" id="sortSeg"><button data-s="name">Name</button><button data-s="total">Total</button></div>
     <span class="sp"></span>
-    <button class="tgl" id="quickBtn">⚡ Quick mode</button>
+    <button class="tgl" id="quickBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5.5 13.5H12l-1 7.5 7.5-10.5H12z"/></svg> Quick mode</button>
   </div>
   <nav class="tabs" id="tabs">
     <button data-t="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13.5 7 3.5 3.5"/></svg>Today</button>
@@ -231,7 +231,7 @@ function load() {
 let db = load();
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
-  catch (e) { toast('⚠️ Could not save — storage full or blocked'); }
+  catch (e) { toast("Couldn't save. Your phone may be out of storage."); }
 }
 save();
 
@@ -247,7 +247,16 @@ function dailyTotal(rec, s = db.settings) {
   const sc = scores(rec, s);
   return CRIT.reduce((a, k) => a + sc[k], 0);
 }
-function badge(total) { return total >= 10 ? '🔥' : total >= 8 ? '⭐' : total >= 5 ? '👍' : '🌱'; }
+function badge(total) {   // the step (DESIGN.md): 1–3 lit steps, a perfect 10 lights them in the accent
+  return total >= 10 ? NL.steps(3).replace('lv3', 'lv3 top') : NL.steps(total >= 8 ? 3 : total >= 5 ? 2 : total > 0 ? 1 : 0); }
+/** One plain-English line that says what today's numbers mean. */
+function coachLine(s) {
+  if (!s.present) return 'No scores yet today. Tap a box to start.';
+  const a = s.average, low = s.ranked.filter(r => r.total < 5).slice(-3).map(r => esc(r.name));
+  const nudge = low.length ? ` Give <b>${low.join('</b>, <b>')}</b> a nudge next time.` : '';
+  const lead = a >= 8.5 ? 'Strong class. Almost everyone hit the goals.' : a >= 7 ? 'Solid class.' : a >= 5 ? 'Mixed day. About half the boxes are filled.' : 'Quiet day so far. Try a livelier hook next class.';
+  return lead + nudge + (s.absent.length >= 3 ? ` ${s.absent.length} were absent, so check homework with them first.` : '');
+}
 
 /** Stats for one session. students: the group roster (active ones count even without a record). */
 function sessionStats(session, students, s = db.settings) {
@@ -350,7 +359,7 @@ function sheet(html, mount) {
 function confetti(fromEl) {
   const r = fromEl.getBoundingClientRect();
   const cx = r.right - 40, cy = r.top + r.height / 2;
-  const colors = ['#7c5cff', '#22c55e', '#f5a524', '#ef4444', '#38bdf8', '#f472b6'];
+  const colors = ['#ff7051', '#22c55e', '#f5a524', '#ef4444', '#38bdf8', '#f472b6'];
   for (let i = 0; i < 36; i++) {
     const p = document.createElement('i'); p.className = 'confetti';
     p.style.left = cx + 'px'; p.style.top = cy + 'px'; p.style.background = colors[i % colors.length];
@@ -390,7 +399,7 @@ function render() {
 
 /* ---------- first launch / no groups ---------- */
 function renderSetup() {
-  app.innerHTML = `<div class="hdr"><a class="ibtn" href="./" aria-label="Next Level home">🏠</a></div><h2>👋 Set up your class</h2>
+  app.innerHTML = `<div class="hdr"><a class="ibtn" href="./" aria-label="Next Level home">${NL.ic('home')}</a></div><h2>Set up your class</h2>
     <div class="card"><label class="f">Group name</label><input type="text" id="sgName" placeholder="e.g. Level B1 · Mon/Wed">
     <label class="f">Paste student names (one per line)</label><textarea id="sgNames" placeholder="Aziz&#10;Malika&#10;…"></textarea>
     <div style="height:10px"></div><button class="btn" id="sgGo">Create group</button></div>`;
@@ -406,9 +415,9 @@ function splitNames(text) { return text.split(/[\n,;\t]+/).map(s => s.trim()).fi
 /* ---------- TODAY ---------- */
 function headerHtml(g) {
   const opts = db.groups.map(x => `<option value="${x.id}" ${x.id === g.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
-  return `<div class="hdr"><a class="ibtn" href="./" aria-label="Next Level home">🏠</a>
-    <select class="gsel" id="gsel">${opts}<option value="__new">➕ New group…</option></select>
-    <button class="ibtn" id="sumBtn" aria-label="Class summary">🏁</button></div>`;
+  return `<div class="hdr"><a class="ibtn" href="./" aria-label="Next Level home">${NL.ic('home')}</a>
+    <select class="gsel" id="gsel">${opts}<option value="__new">＋ New group…</option></select>
+    <button class="ibtn" id="sumBtn" aria-label="Class summary">${NL.ic('flag')}</button></div>`;
 }
 function renderToday() {
   const g = group();
@@ -417,9 +426,9 @@ function renderToday() {
   app.innerHTML = headerHtml(g) + `
     <div class="meta"><span>${prettyDate(ui.date, { weekday: 'short', day: 'numeric', month: 'short', year: isToday ? undefined : 'numeric' })}</span>
       <span>avg <b id="avg">–</b>/10</span><div class="bar"><i id="avgBar"></i></div></div>
-    ${!isToday ? `<div class="banner">📅 Editing a past day<span class="sp"></span>
+    ${!isToday ? `<div class="banner">${NL.ic('cal')} Editing a past day<span class="sp"></span>
        <button class="chip danger" id="delDay">Delete day</button><button class="chip" id="backToday">Today</button></div>` : ''}
-    ${onlyDemo && isToday ? `<div class="banner">🧪 Demo data. Ready for your real class?<span class="sp"></span><button class="chip" id="mkGroup">Create group</button></div>` : ''}
+    ${onlyDemo && isToday ? `<div class="banner">${NL.ic('help')} Demo data. Ready for your real class?<span class="sp"></span><button class="chip" id="mkGroup">Create group</button></div>` : ''}
     <div class="list ${ui.quick ? 'quick' : ''}" id="list"></div>`;
   $('#gsel').onchange = e => {
     if (e.target.value === '__new') { e.target.value = g.id; return newGroupSheet(); }
@@ -452,7 +461,7 @@ function rowHtml(st, rec) {
     const label = k;
     return `<button class="crit s${v}" data-k="${k}" aria-label="${CRIT_NAMES[k]} ${v}"><span class="l">${label}</span><span class="v">${v}</span></button>`;
   }).join('');
-  const sub = [r.late && !r.absent ? '⏰ late' : '', r.note ? `📝 ${esc(r.note)}` : ''].filter(Boolean).join(' · ');
+  const sub = [r.late && !r.absent ? 'late' : '', r.note ? esc(r.note) : ''].filter(Boolean).join(' · ');
   return `<div class="row ${r.absent ? 'absent' : ''} ${r.late && !r.absent ? 'late' : ''}" data-sid="${st.id}">
     <button class="nm"><span>${esc(st.name)}</span>${sub ? `<small>${sub}</small>` : ''}</button>
     ${crits}
@@ -537,8 +546,8 @@ function askAttendance(sid, kind, after) {
   const rec = getRec(g, ui.date, sid) || blankRecord();
   const on = !rec[kind];
   const text = kind === 'absent'
-    ? (on ? ['🚫 Mark absent', `${st.name} will be greyed out and left out of today's average.`]
-          : ['✅ Mark present', `${st.name} will count in today's average again.`])
+    ? (on ? ['Mark absent', `${st.name} will be greyed out and left out of today's average.`]
+          : ['Mark present', `${st.name} will count in today's average again.`])
     : (on ? ['⏰ Mark late', `Recorded only: ${st.name}'s points still count.`]
           : ['Remove late', `${st.name} will no longer be marked late today.`]);
   buzz(15);
@@ -561,7 +570,7 @@ function studentSheet(sid) {
   sheet(`<h4>${esc(st.name)}</h4>
     <label class="f" style="margin-top:0">Note for ${prettyDate(ui.date)}</label>
     <input type="text" id="note" maxlength="140" value="${esc(rec.note)}" placeholder="One line…" enterkeyhint="done">
-    <div class="btns"><button class="btn ghost" id="abs">${rec.absent ? '✅ Mark present' : '🚫 Mark absent'}</button>
+    <div class="btns"><button class="btn ghost" id="abs">${rec.absent ? 'Mark present' : 'Mark absent'}</button>
     <button class="btn ghost" id="late">${rec.late && !rec.absent ? 'Remove late' : '⏰ Mark late'}</button></div>
     <div style="height:8px"></div><button class="btn" data-close id="ok">Done</button>
     <p class="muted" style="font-size:12px;margin:12px 2px 0">Swipe a row ← for absent, → for late. Tap a green 2 to lower a score.</p>`,
@@ -579,19 +588,20 @@ function studentSheet(sid) {
 }
 function summarySheet() {
   const g = group(); const s = sessionStats(findSession(g, ui.date), g.students);
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = ['1', '2', '3'];
   const top = s.ranked.slice(0, 3).map((r, i) => `<div><span>${medals[i]}</span><span>${esc(r.name)}</span><span>${r.total}/10 ${badge(r.total)}</span></div>`).join('')
     || '<div><span>—</span><span>No scores yet</span></div>';
   sheet(`<div class="sum">
       <div class="t">Class summary · ${esc(g.name)}</div>
       <div class="h">${prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       <div class="avg">${s.present ? fmt(s.average) : '–'}<small> /10 class average</small></div>
+      <p class="coach">${coachLine(s)}</p>
       <div class="pod">${top}</div>
-      <div class="foot">👥 Present ${s.present} of ${s.rows.length}<br>
-      🚫 Absent: ${s.absent.length ? s.absent.map(a => esc(a.name)).join(', ') : 'nobody 🎉'}<br>
+      <div class="foot">Present ${s.present} of ${s.rows.length}<br>
+      Absent: ${s.absent.length ? s.absent.map(a => esc(a.name)).join(', ') : 'nobody'}<br>
       ${s.late.length ? `⏰ Late: ${s.late.map(a => esc(a.name)).join(', ')}<br>` : ''}
-      ${s.perfect.length ? `🔥 Perfect 10: ${s.perfect.map(a => esc(a.name)).join(', ')}` : ''}</div>
-    </div><p class="muted" style="text-align:center;font-size:12px;margin:0 0 10px">📸 Screenshot to share</p>
+      ${s.perfect.length ? `Perfect 10: ${s.perfect.map(a => esc(a.name)).join(', ')}` : ''}</div>
+    </div><p class="muted" style="text-align:center;font-size:12px;margin:0 0 10px">Screenshot to share</p>
     <button class="btn ghost" data-close>Close</button>`);
 }
 function newGroupSheet() {
@@ -618,7 +628,7 @@ function renderHistory() {
     const month = parseDate(s.date).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     const head = month !== lastMonth ? `<h3>${month}</h3>` : ''; lastMonth = month;
     return head + `<button class="item" data-d="${s.date}">
-      <div class="sp"><b>${prettyDate(s.date)}</b>${s.lesson ? ` <span class="muted">· ${esc(s.lesson.replace(/R$/, ' Review'))}</span>` : ''}<div class="sub">${st.present} present${st.absent.length ? ` · ${st.absent.length} absent` : ''}${st.late.length ? ` · ${st.late.length} late` : ''}${st.perfect.length ? ` · 🔥${st.perfect.length}` : ''}</div></div>
+      <div class="sp"><b>${prettyDate(s.date)}</b>${s.lesson ? ` <span class="muted">· ${esc(s.lesson.replace(/R$/, ' Review'))}</span>` : ''}<div class="sub">${st.present} present${st.absent.length ? ` · ${st.absent.length} absent` : ''}${st.late.length ? ` · ${st.late.length} late` : ''}${st.perfect.length ? ` · ${st.perfect.length} perfect` : ''}</div></div>
       <div class="mini"><i style="width:${st.average * 10}%"></i></div><b style="width:34px;text-align:right">${st.present ? fmt(st.average) : '–'}</b></button>`;
   }).join('');
   app.innerHTML = headerHtml(g) + `<h2>History</h2>
@@ -656,9 +666,9 @@ function sparkline(series) {
   });
   const last = [...series].reverse().find(p => p.total !== null);
   const li = series.lastIndexOf(last);
-  if (last) dots += `<circle cx="${x(li)}" cy="${y(last.total)}" r="2.5" fill="#7c5cff"/>`;
+  if (last) dots += `<circle cx="${x(li)}" cy="${y(last.total)}" r="2.5" fill="#ff7051"/>`;
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><line x1="0" x2="${w}" y1="${y(10)}" y2="${y(10)}" stroke="#2a2f3a" stroke-dasharray="2 3"/>
-    <path d="${d}" fill="none" stroke="#b39dff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
+    <path d="${d}" fill="none" stroke="#ff9a82" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
 }
 function renderStats() {
   const g = group();
@@ -716,7 +726,7 @@ function importJson(file) {
       const data = migrate(JSON.parse(rd.result));
       if (!confirm(`Replace ALL current data with this backup (${data.groups.length} group(s))?`)) return;
       db = data; if (!group()) db.settings.currentGroupId = db.groups[0] && db.groups[0].id;
-      save(); ui.date = today(); render(); toast('Backup restored ✅');
+      save(); ui.date = today(); render(); toast('Backup restored.');
     } catch (e) { alert('Could not import: ' + e.message); }
   };
   rd.readAsText(file);
@@ -728,13 +738,13 @@ function renderSettings() {
   const groups = db.groups.map(x => `<div class="item"><div class="sp"><b>${esc(x.name)}</b>${x.id === g.id ? ' <span class="muted">· current</span>' : ''}
       <div class="sub">${x.students.filter(s => s.active).length} students · ${x.sessions.length} lessons</div></div>
       ${x.id !== g.id ? `<button class="sbtn" data-gsw="${x.id}">Open</button>` : ''}
-      <button class="sbtn" data-gren="${x.id}">Rename</button><button class="sbtn" data-gdel="${x.id}">🗑</button></div>`).join('');
+      <button class="sbtn" data-gren="${x.id}">Rename</button><button class="sbtn" data-gdel="${x.id}" aria-label="Delete group">${NL.ic('trash')}</button></div>`).join('');
   const studs = g.students.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name)).map(s => `<div class="item" style="${s.active ? '' : 'opacity:.5'}">
       <div class="sp"><b>${esc(s.name)}</b>${s.active ? '' : ' <span class="muted">· archived</span>'}</div>
       <button class="sbtn" data-sren="${s.id}">Rename</button><button class="sbtn" data-sarc="${s.id}">${s.active ? 'Archive' : 'Restore'}</button></div>`).join('');
   const hasDemo = db.groups.some(x => x.id === DEMO_ID);
   app.innerHTML = headerHtml(g) + `<h2>Settings</h2>
-    <h3>Groups</h3>${groups}<button class="btn ghost" id="addG">➕ Add group</button>
+    <h3>Groups</h3>${groups}<button class="btn ghost" id="addG">${NL.ic('plus')} Add group</button>
     <h3>Students · ${esc(g.name)}</h3>${studs || '<div class="muted" style="padding:0 6px 8px">No students yet.</div>'}
     <div class="card"><label class="f" style="margin-top:0">Add students (paste a list, one per line)</label>
       <textarea id="bulk" placeholder="Aziz&#10;Malika&#10;…" style="min-height:80px"></textarea>
@@ -745,7 +755,7 @@ function renderSettings() {
       <label class="f">CSV for a date range</label>
       <div class="hstack"><input type="date" id="ef" value="${rangeDates()[0]}"><input type="date" id="et" value="${today()}"></div>
       <div style="height:8px"></div><button class="btn ghost" id="csvRange">⬇︎ CSV · range</button>
-      <div class="btns"><button class="btn" id="jsonOut">💾 Full backup</button><button class="btn ghost" id="jsonIn">📂 Restore</button></div>
+      <div class="btns"><button class="btn" id="jsonOut">${NL.ic('save')} Full backup</button><button class="btn ghost" id="jsonIn">${NL.ic('folder')} Restore</button></div>
       <input type="file" id="file" accept="application/json,.json" class="hidden">
       <div class="muted" style="font-size:12px;margin-top:8px">Everything is stored on this phone only. Make a full backup now and then.</div></div>
     ${hasDemo ? `<h3>Demo</h3><button class="btn danger" id="delDemo">Delete Demo Group</button>` : ''}
@@ -816,7 +826,7 @@ document.addEventListener('visibilitychange', () => {
 (function syncTheme() {
   const t = (() => { try { return localStorage.getItem('nl.theme') || 'system'; } catch (e) { return 'system'; } })();
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#0f1115' : '#f3f4f8');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#12110f' : '#f4f2ed');
 })();
 render();
 app.classList.add('enter'); setTimeout(() => app.classList.remove('enter'), 700);

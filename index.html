@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#12110f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,9 +15,9 @@
 <script>try{var t=localStorage.getItem('nl.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
-  --bg:#0f1115;--card:#181b22;--card2:#21252f;--line:#2a2f3a;
+  --bg:#12110f;--card:#181b22;--card2:#21252f;--line:#2a2f3a;
   --text:#eef0f4;--muted:#8b91a1;--g0:#2b303b;
-  --amber:#f5a524;--green:#22c55e;--red:#ef4444;--accent:#7c5cff;--sky:#38bdf8;
+  --amber:#f5a524;--green:#22c55e;--red:#ef4444;--accent:#ff7051;--sky:#38bdf8;
   --r:14px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -43,7 +43,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted
 .chip.ghost{background:var(--card2);border:1px solid var(--line);color:var(--text)}
 .chip.ok{background:rgba(34,197,94,.14);color:var(--green);border:1px solid rgba(34,197,94,.35)}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--card2);color:var(--muted);letter-spacing:.2px}
-.tag.plan{background:rgba(124,92,255,.18);color:#b9adff}
+.tag.plan{background:rgba(255,112,81,.16);color:#ff9a82}
 .tag.cafe{background:rgba(245,165,36,.15);color:var(--amber)}
 .tag.rev{background:rgba(56,189,248,.14);color:var(--sky)}
 .btn{min-height:46px;border-radius:12px;padding:10px 14px;background:var(--accent);color:#fff;font-weight:650;width:100%}
@@ -59,7 +59,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted
 .next .k{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
 .next .t{font-size:19px;font-weight:750;margin:2px 0}
 .prog{height:6px;border-radius:6px;background:var(--g0);overflow:hidden;margin-top:10px}
-.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#b39dff)}
+.prog i{display:block;height:100%;background:var(--accent)}
 
 /* course */
 .unit{background:var(--card);border-radius:var(--r);margin-bottom:8px;overflow:hidden}
@@ -99,7 +99,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted
 .steps{list-style:none;margin:0;padding:0}
 .steps li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .steps li:first-child{border-top:0}
-.steps .m{width:34px;flex:none;font-weight:800;color:#b9adff;text-align:right}
+.steps .m{width:34px;flex:none;font-weight:800;color:var(--soft);text-align:right}
 .steps li.brk{color:var(--amber)}
 input[type=text],input[type=date],textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;outline:none}
 input:focus,textarea:focus{border-color:var(--accent)}
@@ -112,7 +112,7 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:'›';margin-left:auto;color:var(--muted);font-size:20px;transition:transform .2s}
 details.more[open]>summary::after{transform:rotate(90deg)}
 .md{padding:0 14px 14px;font-size:14px;overflow-x:auto}
-.md h4{font-size:15px;margin:16px 0 6px;color:#b9adff}
+.md h4{font-size:15px;margin:16px 0 6px;color:var(--soft)}
 .md p{margin:6px 0}
 .md ul,.md ol{margin:6px 0;padding-left:20px}
 .md table{border-collapse:collapse;font-size:13px;margin:8px 0;min-width:100%}
@@ -259,7 +259,7 @@ a.strip{text-decoration:none;color:inherit}
 .page .foot{font:600 11px 'Quicksand',sans-serif;color:#9a9a9a;text-align:right;margin-top:-4px}
 .page .clist{list-style:none;margin:6px 0 0;padding:0}
 .page .clist li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed #c9c9c9;align-items:baseline}
-.page .clist .m{width:42px;text-align:right;font:700 15px 'Quicksand',sans-serif;color:#6a48f5}
+.page .clist .m{width:42px;text-align:right;font:700 15px 'Quicksand',sans-serif;color:#d6452b}
 .page .clist .tick{width:16px;height:16px;border:1.5px solid #888;border-radius:3px;flex:none;align-self:center}
 @media print{
   @page{size:A4;margin:0}
@@ -331,7 +331,7 @@ function migrate(d, S) {
   return d;
 }
 let db = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('⚠️ Could not save'); } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast("Couldn't save. Your phone may be out of storage."); } };
 save();
 
 function scoreDb() { try { return JSON.parse(localStorage.getItem('classScore')) || { groups: [] }; } catch (e) { return { groups: [] }; } }
@@ -364,7 +364,7 @@ function autoPrep(code) {   // when "prep for next class" is empty: next lesson 
   const np = db.plans[nx.c];
   return `${label(nx)} ${nx.review ? '' : nx.t}: ` + (np && (np.materials || '').trim() ? np.materials.trim() : `SB ${pages(nx)} · start the plan`);
 }
-const hue = n => (250 + (n - 1) * 31) % 360;   // one colour per unit
+const hue = n => (200 + (n - 1) * 31) % 360;   // one colour per unit
 const shortDate = s => parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });   // "Nov 29"
 const firstLine = s => (s || '').split('\n').map(x => x.trim()).find(Boolean) || '';
 const hasPlan = c => { const p = db.plans[c]; return !!(p && (FIELDS.some(([k]) => (p[k] || '').trim()) || (p.steps || []).length)); };
@@ -414,10 +414,12 @@ function md(src) {   // tiny markdown: ### headings, tables, lists, **bold**, *i
 const app = $('#app');
 function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
+  document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', live: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
+     live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
      print: () => renderPrint(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
@@ -443,45 +445,137 @@ function rockerToggle(e) {
   const toDark = !isDark();
   NL.rockerToggle(e.currentTarget, toDark, () => { setTheme(toDark ? 'dark' : 'light'); document.documentElement.classList.remove('theming'); });
 }
-function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', isDark() ? '#0f1115' : '#f3f4f8'); }
+function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', isDark() ? '#12110f' : '#f4f2ed'); }
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { syncThemeColor(); });
 syncThemeColor();
 
 /* ---------- TODAY ---------- */
 function renderToday() {
   const gs = groups();
+  const lv = liveState();
+  const lvIt = lv && item(lv.c), lvG = lv && gs.find(g => g.id === lv.g);
+  const liveBar = lvIt && lvG ? (() => { const st = liveNow(lv, liveSteps(lv.c));
+    return `<a class="livebar" href="#/live/${lv.c}/${encodeURIComponent(lv.g)}"><span class="dot"></span>
+      <span class="lt"><b>${label(lvIt)} ${esc(lvIt.review ? '' : lvIt.t)}</b><span>${esc(lvG.name)} · ${st.cur ? esc(st.cur.t) : 'running over'}</span></span>
+      <span><span class="num" data-live-left>${st.left}</span><small>min left</small></span></a>`; })() : '';
   const cards = gs.map(g => {
     const t = taught(g.id); const nx = nextFor(g.id); const last = lastFor(g.id);
     const todayItem = Object.entries(t).find(([, v]) => v.date === today());
     const cur = todayItem ? item(todayItem[0]) : nx;
     const done = Object.keys(t).length;
     const n = g.students.filter(s => s.active).length;
+    const isLive = lv && lv.g === g.id;
     return `<div class="gcard">
       <div class="gh"><b>${esc(g.name)}</b><span class="sub">${n} student${n === 1 ? '' : 's'}</span></div>
       ${cur ? `<a class="next" href="#/lesson/${cur.c}">
-        <div class="k">${todayItem ? '✓ Taught today' : 'Next class'} · Unit ${cur.unit.n} ${esc(cur.unit.t)}</div>
+        <div class="k">${todayItem ? 'Taught today' : 'Next class'} · Unit ${cur.unit.n} ${esc(cur.unit.t)}</div>
         <div class="t">${label(cur)} ${esc(cur.review ? '' : cur.t)}</div>
-        <div class="sub">${pages(cur)} · ${hasPlan(cur.c) ? '📝 plan ready' : 'no plan yet'}</div></a>` : `<div class="next"><div class="t">🎓 Book finished!</div></div>`}
-      ${cur && todayItem ? `<div class="strip prep"><span>🎒</span><div><b>Get ready for next class</b><div>${esc((db.plans[cur.c] && (db.plans[cur.c].nextPrep || '').trim()) || autoPrep(cur.c))}</div></div></div>`
-        : cur && ((db.plans[cur.c] && (db.plans[cur.c].grammar || '').trim()) || G()[cur.c]) ? `<${G()[cur.c] ? `a href="#/grammar/${cur.c}"` : 'div'} class="strip gram"><span>🧩</span><div><b>Today's grammar${G()[cur.c] ? ' · revise ›' : ''}</b><div>${esc(firstLine(db.plans[cur.c] && db.plans[cur.c].grammar) || G()[cur.c].t)}</div></div></${G()[cur.c] ? 'a' : 'div'}>` : ''}
+        <div class="sub">${pages(cur)} · ${hasPlan(cur.c) ? 'plan ready' : 'no plan yet'}</div></a>` : `<div class="next"><div class="t">Book finished.</div><div class="sub">All ${ITEMS.length} classes taught. That's the whole course.</div></div>`}
+      ${cur && todayItem ? `<div class="strip prep"><span>${NL.ic('bag')}</span><div><b>Get ready for next class</b><div>${esc((db.plans[cur.c] && (db.plans[cur.c].nextPrep || '').trim()) || autoPrep(cur.c))}</div></div></div>`
+        : cur && ((db.plans[cur.c] && (db.plans[cur.c].grammar || '').trim()) || G()[cur.c]) ? `<${G()[cur.c] ? `a href="#/grammar/${cur.c}"` : 'div'} class="strip gram"><span>${NL.ic('grammar')}</span><div><b>Today's grammar${G()[cur.c] ? ' · revise ›' : ''}</b><div>${esc(firstLine(db.plans[cur.c] && db.plans[cur.c].grammar) || G()[cur.c].t)}</div></div></${G()[cur.c] ? 'a' : 'div'}>` : ''}
+      ${cur && !todayItem && !isLive ? `<a class="btn" style="margin-bottom:8px" href="#/live/${cur.c}/${encodeURIComponent(g.id)}">${NL.ic('play')} Start class</a>` : ''}
       <div class="row2">
-        <a class="chip" style="justify-content:center" href="scores.html?g=${encodeURIComponent(g.id)}${cur ? '&l=' + cur.c : ''}">✅ Score class</a>
-        ${cur && !todayItem ? `<button class="chip ghost" style="justify-content:center" data-done="${g.id}" data-c="${cur.c}">✓ Taught today</button>`
-                            : `<a class="chip ghost" style="justify-content:center" href="#/lesson/${cur ? cur.c : ''}">📝 Open plan</a>`}
+        <a class="chip ghost" style="justify-content:center" href="scores.html?g=${encodeURIComponent(g.id)}${cur ? '&l=' + cur.c : ''}">${NL.ic('check')} Score class</a>
+        ${cur && !todayItem ? `<button class="chip ghost" style="justify-content:center" data-done="${g.id}" data-c="${cur.c}">Taught today</button>`
+                            : `<a class="chip ghost" style="justify-content:center" href="#/lesson/${cur ? cur.c : ''}">${NL.ic('plan')} Open plan</a>`}
       </div>
-      <div class="prog"><i style="width:${done / ITEMS.length * 100}%"></i></div>
-      <div class="sub" style="margin-top:5px">${done}/${ITEMS.length} classes${last ? ` · last: ${label(item(last.c))} on ${pretty(last.date)}` : ''}</div>
+      <div class="gprog"><div><div class="nb2"><span class="num">${done}</span><span class="numl">of ${ITEMS.length} classes</span></div></div><div class="prog"><i style="width:${done / ITEMS.length * 100}%"></i></div></div>
+      ${last ? `<div class="sub" style="margin-top:6px">Last: ${label(item(last.c))} on ${pretty(last.date)}</div>` : ''}
     </div>`;
   }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       ${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
-    ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Create your groups and students in Scores, then they show up here.</p><a class="chip" href="scores.html">Open Scores</a></div>`}`;
+    ${liveBar}
+    ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Add your first group in Scores and it shows up here, ready for class.</p><a class="chip" href="scores.html">${NL.ic('plus')} Add a group</a></div>`}`;
   $('#themeBtn').onclick = rockerToggle;
+  if (liveBar) { const iv = setInterval(() => { const l = liveState(); const el = $('[data-live-left]'); if (!l || !el) return; el.textContent = liveNow(l, liveSteps(l.c)).left; }, 15000);
+    pageCleanup = () => clearInterval(iv); }
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
-    ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, '✓ Mark taught',
+    ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, 'Mark taught',
       () => { const r = b.getBoundingClientRect(); taught(g.id)[it.c] = { date: today() }; save(); route(); NL.sfx('done'); NL.burst(r.left + r.width / 2, r.top + r.height / 2); });
   });
+}
+
+/* ---------- LIVE CLASS (signature moment, DESIGN.md) ----------
+   #/live/<code>/<groupId>. State in localStorage 'nl.live' = { c, g, start (ms), done:{i:1} }. One class runs at a time. */
+const LIVE_KEY = 'nl.live', CLASS_MIN = 120;
+function liveState() { try { const l = JSON.parse(localStorage.getItem(LIVE_KEY)); if (l && Date.now() - l.start < 4 * 3600e3) return l; } catch (e) {} return null; }
+function setLive(l) { try { l ? localStorage.setItem(LIVE_KEY, JSON.stringify(l)) : localStorage.removeItem(LIVE_KEY); } catch (e) {} }
+function liveSteps(code) {
+  const p = db.plans[code]; const raw = (p && p.steps && p.steps.length ? p.steps : db.routine || []).slice().sort((a, b) => a.m - b.m);
+  return raw.map((s, i) => ({ m: +s.m || 0, t: s.t, end: i < raw.length - 1 ? +raw[i + 1].m : Math.max(CLASS_MIN, (+s.m || 0) + 5), brk: /break/i.test(s.t) }));
+}
+function liveNow(l, steps) {
+  const el = (Date.now() - l.start) / 60000;
+  const i = steps.findIndex(s => el < s.end); const cur = i < 0 ? null : steps[i];
+  return { el, i, cur, next: i < 0 ? null : steps[i + 1], left: cur ? Math.max(0, Math.ceil(cur.end - el)) : 0, total: Math.max(0, Math.ceil(CLASS_MIN - el)) };
+}
+const clockOf = (start, m) => new Date(start + m * 60000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function renderLive(code, gid) {
+  const it = item(code); const g = groups().find(x => x.id === gid);
+  if (!it || !g) { location.hash = '#/'; return; }
+  let l = liveState();
+  if (!l || l.c !== code || l.g !== gid) {
+    if (l && !confirmSwitch(l)) { location.hash = `#/live/${l.c}/${encodeURIComponent(l.g)}`; return; }
+    l = { c: code, g: gid, start: Date.now(), done: {} }; setLive(l);
+  }
+  const steps = liveSteps(code);
+  document.documentElement.classList.add('live-on');
+  app.style.setProperty('--uh', hue(it.unit.n));
+  app.innerHTML = `<div class="live-top"><a href="#/">‹ Today</a><span class="sp"></span><span class="lbl"><span class="dot"></span>LIVE · ${esc(g.name)}</span></div>
+    <div class="live-now" style="--uh:${hue(it.unit.n)}"><div class="k" id="lvK"></div><div class="st" id="lvSt"></div>
+      <div class="row3"><div><div class="big" id="lvLeft"></div><div class="bl">min left in this step</div></div>
+        <div><div class="sm" id="lvTot"></div><div class="bl">min left in class</div></div></div>
+      <div class="nextup" id="lvNx"></div><i class="bar2" id="lvBar"></i></div>
+    <div class="tl" id="tl" style="--uh:${hue(it.unit.n)}">${steps.map((s, i) => `<button class="blk${s.brk ? ' brk' : ''}" data-i="${i}" style="min-height:${Math.max(40, (s.end - s.m) * 3.2)}px">
+      <span class="bm">${s.m}′</span><span class="bt">${esc(s.t)}</span><span class="tk">${NL.ic('check')}</span></button>`).join('')}<div class="nowl" id="nowl"><span></span></div></div>
+    <p class="sub" style="margin:-6px 2px 14px">Started ${clockOf(l.start, 0)} · ends about ${clockOf(l.start, CLASS_MIN)} · tap a step to tick it.</p>
+    <div class="live-act"><a class="btn ghost" href="scores.html?g=${encodeURIComponent(gid)}&l=${code}">${NL.ic('check')} Score</a><button class="btn" id="lvEnd">${NL.ic('flag')} Finish class</button></div>`;
+  const tl = $('#tl'), blks = [...tl.querySelectorAll('.blk')];
+  const tick = () => {
+    const L = liveState(); if (!L) return; const n = liveNow(L, steps);
+    blks.forEach((b, i) => { b.classList.toggle('done', !!L.done[i]); b.classList.toggle('cur', i === n.i); });
+    $('#lvK').textContent = n.cur ? `${label(it)} · step ${n.i + 1} of ${steps.length}` : `${label(it)} · overtime`;
+    $('#lvSt').textContent = n.cur ? n.cur.t : 'Time is up. Wrap up and give the homework.';
+    $('#lvLeft').textContent = n.left; $('#lvTot').textContent = n.total;
+    $('#lvNx').innerHTML = n.next ? `Next: <b>${esc(n.next.t)}</b> at ${clockOf(L.start, n.next.m)}` : n.cur ? 'Last step. Finish when you are ready.' : 'Tap Finish class when you are done.';
+    $('#lvBar').style.width = n.cur ? `${Math.min(100, (n.el - n.cur.m) / (n.cur.end - n.cur.m) * 100)}%` : '100%';
+    // the now-line: interpolate inside the current block
+    const nl = $('#nowl'); const b = n.cur ? blks[n.i] : blks[blks.length - 1];
+    if (b) { const f = n.cur ? (n.el - n.cur.m) / (n.cur.end - n.cur.m) : 1; nl.style.top = `${b.offsetTop + b.offsetHeight * Math.min(1, Math.max(0, f))}px`;
+      nl.querySelector('span').textContent = `${Math.floor(n.el)}′`; }
+  };
+  blks.forEach((b, i) => b.onclick = () => { const L = liveState(); if (!L) return; L.done[i] ? delete L.done[i] : (L.done[i] = 1); setLive(L); NL.sfx(L.done[i] ? 'done' : 'soft'); tick(); });
+  $('#lvEnd').onclick = () => finishLive(it, g);
+  tick(); const iv = setInterval(tick, 1000);
+  // keep the phone awake during class
+  let lock = null; const wake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch (e) {} };
+  const onVis = () => { if (document.visibilityState === 'visible') { wake(); tick(); } };
+  wake(); document.addEventListener('visibilitychange', onVis);
+  pageCleanup = () => { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); try { lock && lock.release(); } catch (e) {} app.style.removeProperty('--uh'); };
+}
+function confirmSwitch(l) { const o = item(l.c); return confirm(`${o ? label(o) : 'Another class'} is still running. End it and start this one?`); }
+function finishLive(it, g) {
+  const L = liveState(); const mins = L ? Math.round((Date.now() - L.start) / 60000) : 0;
+  const steps = liveSteps(it.c); const ticked = L ? Object.keys(L.done).length : 0;
+  const nx = ITEMS[ITEMS.indexOf(it) + 1];
+  const prep = (db.plans[it.c] && (db.plans[it.c].nextPrep || '').trim()) || autoPrep(it.c);
+  const already = !!taught(g.id)[it.c];
+  taught(g.id)[it.c] = taught(g.id)[it.c] || { date: today() }; save(); setLive(null);
+  const done = Object.keys(taught(g.id)).length;
+  NL.sfx('done'); NL.burst(innerWidth / 2, innerHeight * .55, 26);
+  sheet(`<div class="win">${NL.steps(3).replace('lv3', 'lv3 top')}
+      <h4>Class done.</h4>
+      <p class="wl">That's ${label(it)} ${esc(it.review ? '' : it.t)} ${already ? 'finished' : 'marked taught'} for ${esc(g.name)}.${nx ? ` Here's what to get ready for ${label(nx)}.` : ' That was the last class of the book.'}</p>
+      <div class="wstat"><div><span class="num">${mins}</span><span class="numl">minutes</span></div><div><span class="num">${ticked}/${steps.length}</span><span class="numl">steps ticked</span></div><div><span class="num">${done}</span><span class="numl">of ${ITEMS.length} classes</span></div></div>
+      ${nx ? `<div class="prepbox"><b>Get ready for next class</b>${esc(prep)}</div>` : ''}
+    </div>
+    <a class="btn" href="scores.html?g=${encodeURIComponent(g.id)}&l=${it.c}">${NL.ic('check')} Score this class</a>
+    <button class="btn ghost" data-close>Back to Today</button>`, (el, close) => {
+      el.querySelector('[data-close]').addEventListener('click', () => { location.hash = '#/'; });
+    });
+  location.hash = '#/';
 }
 
 /* ---------- GRAMMAR GUIDE (teacher reference, grammar.js) ---------- */
@@ -506,7 +600,7 @@ function renderGrammar(code) {
   }).join('');
   app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1></div>
     ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
-      return `<a class="strip gram" href="#/grammar/${c}"><span>🧩</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
+      return `<a class="strip gram" href="#/grammar/${c}"><span>${NL.ic('grammar')}</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
     <div class="gsearch"><input type="text" id="gq" placeholder="Search: past, questions, a/an…" value="${esc(q)}" autocomplete="off"></div>
     <div id="glist">${units || '<p class="muted" style="margin:16px 4px">Nothing found.</p>'}</div>
     <p class="sub" style="margin:14px 4px">${esc(window.GRAMMAR_NOTE || '')}</p>`;
@@ -526,23 +620,23 @@ function renderGrammarTopic(code) {
   const traps = e.traps && e.traps.length ? `<div class="traps">${e.traps.map(([w, r, why]) => `<div class="trap">
       <div class="w">✗ ${gfmt(w)}</div><div class="r">✓ ${gfmt(r)}</div>${why ? `<div class="why">${gfmt(why)}</div>` : ''}</div>`).join('')}</div>` : '';
   const scope = e.scope ? `<div class="scope">${e.scope.map(s => { const [h, ...rest] = s.split(': ');
-      return `<div class="${/^do/i.test(h) ? 'do' : 'later'}"><b>${/^do/i.test(h) ? '✓ Teach now' : '⏳ Leave for later'}</b>${gfmt(rest.join(': '))}</div>`; }).join('')}</div>` : '';
+      return `<div class="${/^do/i.test(h) ? 'do' : 'later'}"><b>${/^do/i.test(h) ? 'Teach now' : 'Leave for later'}</b>${gfmt(rest.join(': '))}</div>`; }).join('')}</div>` : '';
   app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/grammar">‹ Grammar · Unit ${it.unit.n} ${esc(it.unit.t)}</a>
       <div class="lh">${esc(e.t)}</div>
       <div class="chips" style="margin-top:8px"><span class="ubadge">${code}</span>${e.cafe ? '<span class="tag cafe">Café Hub · functional language</span>' : ''}
-        <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">📝 Lesson plan ›</a></div></div>
+        <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">Lesson plan ›</a></div></div>
     <div class="gist">${gfmt(e.gist)}</div>
-    ${rules.length ? `<section class="nb"><div class="nbh"><span>📓</span><b>Rules for students</b><button class="chip ghost" id="nbCopy">Copy</button></div>
+    ${rules.length ? `<section class="nb"><div class="nbh"><span>${NL.ic('plan')}</span><b>Rules for students</b><button class="chip ghost" id="nbCopy">Copy</button></div>
       <ol>${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol></section>` : ''}
     <div class="gbody">
-    ${sec('🧱', 'Form', form)}
-    ${sec('💬', e.cafe ? 'Key phrases' : 'Examples', list(e.cafe ? e.phrases : e.ex), 'ex')}
-    ${sec('🎯', 'When & why we use it', list(e.use))}
-    ${sec('⚠️', 'Watch out: typical mistakes', traps)}
-    ${sec('👩‍🏫', 'How to teach it', e.teach && e.teach.length ? `<ol class="flow">${e.teach.map(x => `<li>${gfmt(x)}</li>`).join('')}</ol>` : '')}
-    ${sec('❓', 'Check they understood', list(e.ccq))}
-    ${sec('📏', 'How deep to go (F1)', scope)}
-    ${e.tip ? `<div class="strip prep gtip"><span>💡</span><div><b>Tip</b><div>${gfmt(e.tip)}</div></div></div>` : ''}
+    ${sec(NL.ic('layers'), 'Form', form)}
+    ${sec(NL.ic('chat'), e.cafe ? 'Key phrases' : 'Examples', list(e.cafe ? e.phrases : e.ex), 'ex')}
+    ${sec(NL.ic('target'), 'When & why we use it', list(e.use))}
+    ${sec(NL.ic('warn'), 'Watch out: typical mistakes', traps)}
+    ${sec(NL.ic('teach'), 'How to teach it', e.teach && e.teach.length ? `<ol class="flow">${e.teach.map(x => `<li>${gfmt(x)}</li>`).join('')}</ol>` : '')}
+    ${sec(NL.ic('help'), 'Check they understood', list(e.ccq))}
+    ${sec(NL.ic('ruler'), 'How deep to go (F1)', scope)}
+    ${e.tip ? `<div class="strip prep gtip"><span>${NL.ic('bulb')}</span><div><b>Tip</b><div>${gfmt(e.tip)}</div></div></div>` : ''}
     </div>
     <div class="anav2 gnav">${prev ? `<a class="chip ghost" href="#/grammar/${prev}"><b>‹ ${prev}</b><span>${esc(G()[prev].t)}</span></a>` : '<span></span>'}
       ${next ? `<a class="chip ghost nx" href="#/grammar/${next}"><span>${esc(G()[next].t)}</span><b>${next} ›</b></a>` : ''}</div>`;
@@ -597,25 +691,25 @@ function renderLesson(code) {
   app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/course">‹ Unit ${it.unit.n} · ${esc(it.unit.t)}</a>
     <div class="lh">${label(it)} ${esc(it.review ? '' : it.t)}</div>
     <div class="chips" style="margin-top:8px"><span class="ubadge">U${it.unit.n}</span>${it.cafe ? '<span class="tag cafe">Café Hub · video</span>' : ''}${it.review ? '<span class="tag rev">Review</span>' : ''}
-      <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">📘 Grammar guide ›</a>` : ''}</div></div>
+      <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">Grammar guide ›</a>` : ''}</div></div>
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>
-      ${p ? `<a class="chip ghost" href="#/print/${code}" style="text-transform:none;letter-spacing:0;margin-right:6px">🖨️ Print / PDF</a>` : ''}
-      <a class="chip ${p ? 'ghost' : ''}" href="#/edit/${code}" style="text-transform:none;letter-spacing:0">${p ? '✏️ Edit' : '＋ Start plan'}</a></h3>
+      ${p ? `<a class="chip ghost" href="#/print/${code}" style="text-transform:none;letter-spacing:0;margin-right:6px">${NL.ic('print')} Print</a>` : ''}
+      <a class="chip ${p ? 'ghost' : ''}" href="#/edit/${code}" style="text-transform:none;letter-spacing:0">${p ? NL.ic('edit') + ' Edit' : NL.ic('plus') + ' Start plan'}</a></h3>
     ${p ? `<div class="paper">${fld('topic', 'Lesson topic')}${fld('objectives', 'Learning objectives')}
         <div class="two">${fld('materials', 'Materials needed')}${fld('sm', "Students' materials (S.M.)")}</div>
         <div class="two">${fld('hook', 'Hook / intro')}${fld('mid', 'Mid-lesson')}</div>
         ${structure}${fld('hw', 'Homework')}${fld('closure', 'Closure')}
         ${val('after') ? fld('after', 'After class: notes') : ''}</div>
       <div class="wrapup">
-        <div class="wbox gram"><div class="wh">🧩 Grammar wrap-up</div><div class="vv ${val('grammar') ? '' : 'empty'}">${val('grammar') || 'Add the rule + 2–3 examples to finish the class with.'}</div></div>
-        <div class="wbox prep"><div class="wh">🎒 Prep for next class</div><div class="vv">${val('nextPrep') || `<span class="muted">Auto:</span> ${esc(autoPrep(code))}`}</div></div>
+        <div class="wbox gram"><div class="wh">${NL.ic('grammar')} Grammar wrap-up</div><div class="vv ${val('grammar') ? '' : 'empty'}">${val('grammar') || 'Add the rule + 2–3 examples to finish the class with.'}</div></div>
+        <div class="wbox prep"><div class="wh">${NL.ic('bag')} Prep for next class</div><div class="vv">${val('nextPrep') || `<span class="muted">Auto:</span> ${esc(autoPrep(code))}`}</div></div>
       </div>
-      ${steps.length ? `<details class="more" open><summary>⏱️ Cheat card · 120 min</summary><ul class="steps" style="padding:0 14px 10px">
+      ${steps.length ? `<details class="more" open><summary>${NL.ic('clock')} Cheat card · 120 min${gs.length ? `<a class="chip" style="margin-left:auto;min-height:32px" href="#/live/${code}/${encodeURIComponent(gs[0].id)}" onclick="event.stopPropagation()">${NL.ic('play')} Start class</a>` : ''}</summary><ul class="steps" style="padding:0 14px 10px">
         ${steps.map(s => `<li class="${/break/i.test(s.t) ? 'brk' : ''}"><span class="m">${s.m}</span><span>${esc(s.t)}</span></li>`).join('')}</ul></details>` : ''}
-      ${(p.guide || '').trim() ? `<details class="more"><summary>📖 Full plan: timeline, key moments, homework</summary><div class="md">${md(p.guide)}</div></details>` : ''}
-      ${(p.keys || '').trim() ? `<details class="more"><summary>🔑 Answer keys</summary><div class="md">${md(p.keys)}</div></details>` : ''}`
+      ${(p.guide || '').trim() ? `<details class="more"><summary>${NL.ic('book')} Full plan: timeline, key moments, homework</summary><div class="md">${md(p.guide)}</div></details>` : ''}
+      ${(p.keys || '').trim() ? `<details class="more"><summary>${NL.ic('key')} Answer keys</summary><div class="md">${md(p.keys)}</div></details>` : ''}`
     : `<div class="card muted">No plan yet for this class. Tap <b>Start plan</b>: the book goals and your usual class routine are filled in for you.</div>`}
     <div class="row2" style="margin-top:14px">
       ${prev ? `<a class="chip ghost" style="justify-content:center" href="#/lesson/${prev.c}">‹ ${label(prev)}</a>` : '<span></span>'}
@@ -623,7 +717,7 @@ function renderLesson(code) {
   app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => {
     const g = gs.find(x => x.id === b.dataset.mk);
     sheet(`<h4>Mark ${label(it)} as taught</h4><p class="muted">${esc(g.name)}</p><label class="f">Date</label><input type="date" id="td" value="${today()}" max="${today()}">
-      <button class="btn" id="tdOk">✓ Mark taught</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
+      <button class="btn" id="tdOk">${NL.ic('check')} Mark taught</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
       $('#tdOk', el).onclick = () => { const d = $('#td', el).value || today(); taught(g.id)[code] = { date: d }; save(); close(); route(); };
     });
   });
@@ -661,17 +755,17 @@ function renderEdit(code) {
       ${ta('hw', 'Homework', 3)}${ta('closure', 'Closure', 3)}
     </div>
     <div class="card wrapedit">
-      ${ta('grammar', '🧩 Grammar wrap-up (end of class)', 4, 'The rule + 2–3 examples. It shows on Today before class and on the printed sheet.')}
-      ${ta('nextPrep', '🎒 Prep for next class', 3, 'Leave empty to use the next lesson’s materials automatically.')}
+      ${ta('grammar', 'Grammar wrap-up (end of class)', 4, 'The rule + 2–3 examples. It shows on Today before class and on the printed sheet.')}
+      ${ta('nextPrep', 'Prep for next class', 3, 'Leave empty to use the next lesson’s materials automatically.')}
     </div>
     <div class="card">
-      <label class="f" for="f_steps">⏱️ Cheat card (minute + step)</label><textarea id="f_steps" rows="9">${esc(stepsText)}</textarea>
+      <label class="f" for="f_steps">Cheat card (minute + step)</label><textarea id="f_steps" rows="9">${esc(stepsText)}</textarea>
       <div class="hint">One per line, starting with the minute: <b>65 Simon says</b></div>
       ${ta('after', 'After class: what worked, what to change', 3)}
-      ${ta('keys', '🔑 Answer keys (only on this phone)', 4)}
-      ${ta('guide', '📖 Full plan notes (timeline, key moments…)', 6, 'Simple formatting works: ### heading, - list, **bold**, | tables |')}
+      ${ta('keys', 'Answer keys (only on this phone)', 4)}
+      ${ta('guide', 'Full plan notes (timeline, key moments…)', 6, 'Simple formatting works: ### heading, - list, **bold**, | tables |')}
     </div>
-    <button class="btn" id="saveP">💾 Save plan</button>
+    <button class="btn" id="saveP">${NL.ic('save')} Save plan</button>
     <div style="height:8px"></div><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;padding-top:13px" href="#/lesson/${code}">Cancel</a>
     ${!isNew ? `<div style="height:20px"></div><button class="btn danger" id="delP">Delete this plan</button>` : ''}`;
   $('#saveP').onclick = () => {
@@ -752,7 +846,7 @@ function renderPrint(code) {
       <div class="lh" style="font-size:20px">Print / PDF</div>
       <div class="row2" style="margin-top:8px"><div><label class="f" style="margin-top:4px">Date on the sheet</label><input type="date" id="pDate" value="${printOpts.date}"></div>
         <div><label class="f" style="margin-top:4px">Extra page</label><button class="chip ${printOpts.cheat ? '' : 'ghost'}" id="pCheat" style="width:100%;justify-content:center;min-height:44px">${printOpts.cheat ? '✓ ' : '＋ '}Cheat card</button></div></div>
-      <div class="row2" style="margin-top:10px"><button class="btn" id="pPdf">⬇︎ Download PDF</button><button class="btn ghost" id="pPrint">🖨️ Print</button></div></div>
+      <div class="row2" style="margin-top:10px"><button class="btn" id="pPdf">${NL.ic('down')} Download PDF</button><button class="btn ghost" id="pPrint">${NL.ic('print')} Print</button></div></div>
     <div class="pv" id="pv"></div>`;
   const draw = () => {
     const pv = $('#pv'); if (!pv) return;
@@ -800,21 +894,21 @@ function renderMore() {
   const au = NL.cfg();
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
-    <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>💡 Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
-    <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>✅ Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
     <h3>Appearance</h3>
-    <div class="card"><div class="seg" id="themeSeg">${[['system', '⚙️ Auto'], ['light', '☀️ Day'], ['dark', '🌙 Night']].map(([k, l]) =>
+    <div class="card"><div class="seg" id="themeSeg">${[['system', 'Auto'], ['light', 'Day'], ['dark', 'Night']].map(([k, l]) =>
       `<button data-th="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="hint">Auto follows your phone's light/dark setting.</div></div>
     <h3>Sound & music</h3>
     <div class="card">
-      <div class="srow"><b>🎵 Background music</b><div class="seg sm" id="musSeg"><button data-v="1" class="${au.music ? 'on' : ''}">On</button><button data-v="0" class="${au.music ? '' : 'on'}">Off</button></div></div>
+      <div class="srow"><b>Background music</b><div class="seg sm" id="musSeg"><button data-v="1" class="${au.music ? 'on' : ''}">On</button><button data-v="0" class="${au.music ? '' : 'on'}">Off</button></div></div>
       <input class="range" type="range" id="mvol" min="0" max="1" step="0.05" value="${au.mvol}" aria-label="Music volume">
-      <div class="srow" style="margin-top:12px"><b>🔊 Tap sounds</b><div class="seg sm" id="sfxSeg"><button data-v="1" class="${au.sfx ? 'on' : ''}">On</button><button data-v="0" class="${au.sfx ? '' : 'on'}">Off</button></div></div>
+      <div class="srow" style="margin-top:12px"><b>Tap sounds</b><div class="seg sm" id="sfxSeg"><button data-v="1" class="${au.sfx ? 'on' : ''}">On</button><button data-v="0" class="${au.sfx ? '' : 'on'}">Off</button></div></div>
       <input class="range" type="range" id="svol" min="0" max="1" step="0.05" value="${au.svol}" aria-label="Tap sound volume">
       <div class="hint">Calm lo-fi made live by the app, so it works offline. Its mood follows the season. The ♪ button on Today turns it on or off quickly.</div></div>
     <h3>Season effects</h3>
-    <div class="card"><div class="seg" id="seaSeg">${[['auto', 'Auto'], ['winter', '❄️'], ['autumn', '🍂'], ['spring', '🌸'], ['summer', '✨'], ['off', 'Off']].map(([k, l]) =>
+    <div class="card"><div class="seg" id="seaSeg">${[['auto', 'Auto'], ['winter', 'Winter'], ['autumn', 'Autumn'], ['spring', 'Spring'], ['summer', 'Summer'], ['off', 'Off']].map(([k, l]) =>
       `<button data-v="${k}" class="${au.season === k ? 'on' : ''}" aria-label="${k}">${l}</button>`).join('')}</div>
       <div class="hint">Snow, falling leaves, petals or fireflies behind your cards. Auto picks by date (now: ${NL.season.current()}). Tap anywhere to blow them around.</div></div>
     <h3>Defaults for new plans</h3>
@@ -822,12 +916,12 @@ function renderMore() {
       <div><label class="f">Subject</label><input type="text" id="ss" value="${esc(db.settings.subject)}"></div></div></div>
     <h3>Book covers</h3>
     <div class="card"><p class="sub" style="margin-top:0" id="covInfo">Your own pictures on the Bank books. They stay on this device only, never uploaded.</p>
-      <button class="btn" id="covPick">🖼️ Choose pictures</button><input type="file" id="covF" accept="image/*" multiple class="hidden">
+      <button class="btn" id="covPick">${NL.ic('image')} Choose pictures</button><input type="file" id="covF" accept="image/*" multiple class="hidden">
       <div style="height:8px"></div><button class="btn ghost" id="covClear">Remove covers</button></div>
     <h3>Backup</h3>
     <div class="card"><p class="sub" style="margin-top:0">Everything is saved on this phone only (${planned} plans). Back up now and then, especially before clearing Safari data.</p>
       <button class="btn" id="exp">⬇︎ Download backup (plans + scores)</button><div style="height:8px"></div>
-      <button class="btn ghost" id="imp">⬆︎ Restore from backup</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
+      <button class="btn ghost" id="imp">${NL.ic('up')} Restore from backup</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
     <p class="sub" style="text-align:center;margin-top:20px">Next Level · ${esc(C.book)}</p>`;
   app.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
     setTheme(b.dataset.th); app.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -846,7 +940,7 @@ function renderMore() {
     const btn = $('#covPick'); btn.disabled = true;
     try { const n = await Covers.save(files, (i, t) => { btn.textContent = `Saving ${i}/${t}…`; }); NL.sfx('done'); toast(`${n} covers saved`); location.hash = '#/bank'; }
     catch (err) { toast('Could not save the pictures'); }
-    btn.disabled = false; btn.textContent = '🖼️ Choose pictures';
+    btn.disabled = false; btn.textContent = 'Choose pictures';
   };
   $('#covClear').onclick = () => ask('Remove all covers?', 'The books go back to colours. Your pictures in Photos are not touched.', 'Remove', async () => { await Covers.clear(); toast('Covers removed'); renderMore(); }, true);
   $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || 'F1'; save(); };
@@ -987,12 +1081,12 @@ function renderActivity(id) {
   app.innerHTML = `<a class="crumb" href="#/bank">‹ Back to the stack</a>
     <div class="act-hero" style="--h:${k.hue}"><span class="sl-band"><b>${esc(a.t)}</b><i>${k.one}</i></span>
       <div class="ah-art${Covers.forIndex(ALL.indexOf(a)) ? ' pic' : ''}" ${Covers.forIndex(ALL.indexOf(a)) ? `style="background-image:url(${Covers.forIndex(ALL.indexOf(a))})"` : ''}><span class="ah-e">${a.e}</span>
-        <div class="ah-meta"><span>⏱ ${a.m} min</span><span>${'⚡'.repeat(a.n)} ${['', 'calm', 'lively', 'high energy'][a.n]}</span><span>👥 ${esc(a.w)}</span><span>📦 ${esc(a.p)}</span></div></div>
+        <div class="ah-meta"><span>${a.m} min</span><span>${['', 'calm', 'lively', 'high energy'][a.n]}</span><span>${esc(a.w)}</span><span>${esc(a.p)}</span></div></div>
       <button class="star ${db.bankFav[a.id] ? 'on' : ''}" id="star" aria-label="Save">★</button></div>
     <div class="act" style="--h:${k.hue}">
       <h5>How to play</h5><ol class="asteps">${a.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <h5>Language</h5><div class="alang">${a.l.map(x => `<span>${esc(x)}</span>`).join('')}</div>
-      <div class="anote"><b>💡 Tip</b>${esc(a.tip)}</div><div class="anote"><b>🔁 Variation</b>${esc(a.v)}</div>
+      <div class="anote"><b>Tip</b>${esc(a.tip)}</div><div class="anote"><b>Variation</b>${esc(a.v)}</div>
       <button class="btn" id="used" style="margin-top:14px">${db.bankUsed[a.id] ? '✓ ' + bankAgo(db.bankUsed[a.id]) + ' · mark again' : '✓ Used today'}</button>
       <div class="anav2"><a class="chip ghost" href="#/bank/${prev.id}">‹ ${esc(prev.t)}</a><a class="chip ghost" href="#/bank/${next.id}">${esc(next.t)} ›</a></div>
     </div>`;
