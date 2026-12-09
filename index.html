@@ -442,11 +442,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -455,7 +455,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, month: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, month: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -566,6 +566,27 @@ function slotSheet(gid, s, it) {
 /* ---------- MONTH (#/month/<offset>): calendar with every group's classes, holidays, and where the book ends ---------- */
 const HOLIDAYS = { '01-01': 'New Year', '03-08': "Women's Day", '03-21': 'Navruz', '05-09': 'Remembrance Day', '09-01': 'Independence Day', '10-01': "Teachers' Day", '12-08': 'Constitution Day' };
 const holidayOf = ds => { const h = db.holidays || {}; return ds in h ? (h[ds] || null) : HOLIDAYS[ds.slice(5)] || null; };
+/* term pace: db.term = { end: 'YYYY-MM-DD', goal: 'end of book' | lesson code } — are we on track to finish by the end of term? */
+function pace(gid) {
+  const T = db.term || {}; if (!T.end || !schedOf(gid)) return null;
+  const t = taught(gid); const goalIdx = T.goal && item(T.goal) ? ITEMS.indexOf(item(T.goal)) : ITEMS.length - 1;
+  const left = ITEMS.slice(0, goalIdx + 1).filter(i => !t[i.c]).length;
+  const end = new Date(T.end + 'T23:59'); const cls = slots(gid, new Date(), 400).filter(s => s.at <= end && !(s.ds === today() && Object.values(t).some(v => v.date === today()))).length;
+  return { left, cls, spare: cls - left, goal: goalIdx === ITEMS.length - 1 ? 'the end of the book' : label(ITEMS[goalIdx]) };
+}
+function paceLine(gid) { const P = pace(gid); if (!P) return '';
+  return P.spare >= 0 ? `<span class="pace ok">${P.spare === 0 ? 'Exactly on time' : `${P.spare} spare class${P.spare === 1 ? '' : 'es'}`}</span> ${P.left} lessons, ${P.cls} classes to ${esc(P.goal)}`
+    : `<span class="pace bad">${-P.spare} class${P.spare === -1 ? '' : 'es'} short</span> ${P.left} lessons but ${P.cls} classes left`; }
+function termSheet() {
+  const T = db.term || {};
+  sheet(`<h4>End of term</h4><p class="muted">Next Level counts the classes left on each timetable and tells you if you will reach your goal in time.</p>
+    <label class="f">Term ends on</label><input type="date" id="trE" value="${esc(T.end || '')}">
+    <label class="f">Goal by then</label><select id="trG"><option value="">The end of the book</option>${ITEMS.map(i => `<option value="${i.c}" ${T.goal === i.c ? 'selected' : ''}>${label(i)} ${esc(i.review ? '' : i.t)}</option>`).join('')}</select>
+    <button class="btn" id="trOk">${NL.ic('save')} Save</button>${T.end ? '<button class="btn ghost" id="trX">Clear</button>' : ''}`, (el, close) => {
+    $('#trOk', el).onclick = () => { db.term = { end: $('#trE', el).value, goal: $('#trG', el).value }; if (!db.term.end) delete db.term; save(); close(); route(); };
+    const x = $('#trX', el); if (x) x.onclick = () => { delete db.term; save(); close(); route(); }; });
+}
+
 function renderMonth(arg) {
   const gs = groups(); const off = +(arg || 0) || 0; const now = new Date();
   const m0 = new Date(now.getFullYear(), now.getMonth() + off, 1), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
@@ -595,7 +616,9 @@ function renderMonth(arg) {
         <span class="mdots">${x.cls.map(c => `<i class="${c.kind}" style="--pc:${PAWN(c.g.id)};--uh:${c.it ? hue(c.it.unit.n) : 30}">${c.it && c.kind !== 'off' ? (c.it.review ? 'R' : c.it.c.split('.')[1]) : ''}</i>`).join('')}</span>
         ${x.hol ? `<span class="mhol">${esc(x.hol)}</span>` : ''}</button>`).join('')}</div></div>
     <div class="mleg"><span><i class="done"></i>taught</span><span><i class="plan"></i>planned</span><span><i class="off"></i>cancelled</span><span><i class="missed"></i>not marked</span><span>${NL.ic('flag')} book ends</span></div>
-    <h3>Groups</h3><div class="card glist">${gs.map(g => `<div class="grw2"><span class="gd" style="background:${PAWN(g.id)}"></span><span class="gi"><b>${esc(g.name)}</b><span>${schedOf(g.id) ? (fin[g.id] ? `Finishes the book about ${fin[g.id].toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Book finished') : 'No class days yet'}</span></span></div>`).join('')}</div>`;
+    <h3 style="display:flex;align-items:center">Groups<button class="lnk" id="mTerm" style="margin-left:auto;text-transform:none;letter-spacing:0;font-size:13px">${db.term && db.term.end ? `Term ends ${pretty(db.term.end)}` : 'Set end of term'}</button></h3>
+    <div class="card glist">${gs.map(g => `<div class="grw2"><span class="gd" style="background:${PAWN(g.id)}"></span><span class="gi"><b>${esc(g.name)}</b><span>${schedOf(g.id) ? (fin[g.id] ? `Finishes the book about ${fin[g.id].toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Book finished') : 'No class days yet'}</span>${paceLine(g.id) ? `<span class="pl">${paceLine(g.id)}</span>` : ''}</span></div>`).join('')}</div>`;
+  $('#mTerm').onclick = termSheet;
   app.querySelectorAll('.mday').forEach(b => b.onclick = () => { const x = days.find(y => y.ds === b.dataset.ds);
     const can = gs.filter(g => { const sc = schedOf(g.id); return sc && sc.days.includes(x.d.getDay()) && !Object.values(taught(g.id)).some(v => v.date === x.ds); });
     const allOff = can.length && can.every(g => isOff(g.id, x.ds));
@@ -1058,6 +1081,7 @@ function renderToday() {
       ${(() => { const tl = new Date().getHours() >= 15 ? tomorrowList() : []; if (!tl.length) return tiles;
         return `<section class="bt t-tmr"><div class="tk">${NL.ic('bag')} Tomorrow · get ready</div>${tl.map(x => { const pl = db.plans[x.it.c], hw = lastHw(x.g.id), mat = pl && firstLine(pl.materials);
           return `<a class="tm" href="#/lesson/${x.it.c}"><span class="tt2">${hm(x.at)}</span><span class="tb"><b>${label(x.it)} ${esc(x.it.review ? '' : x.it.t)}</b><span>${esc(x.g.name)} · ${hasPlan(x.it.c) ? 'plan ready' : '<em>no plan yet</em>'}${mat ? ' · ' + esc(mat) : ''}</span>${hw ? `<span>Check HW: ${esc(hw.text)}</span>` : ''}</span><span class="tok ${hasPlan(x.it.c) ? 'ok' : ''}">${NL.ic(hasPlan(x.it.c) ? 'check' : 'plus')}</span></a>`; }).join('')}</section>` + tiles; })()}</div>
+    ${(() => { const bad = gs.filter(g => { const P = pace(g.id); return P && P.spare < 0; }); return bad.length ? `<a class="strip prep" href="#/month" style="text-decoration:none;color:inherit"><span>${NL.ic('warn')}</span><div><b>Behind for the end of term</b><div>${bad.map(g => `${esc(g.name)}: ${-pace(g.id).spare} class${pace(g.id).spare === -1 ? '' : 'es'} short`).join(' · ')}. Plan a double lesson or merge a Café Hub.</div></div></a>` : ''; })()}
     ${backupDue() ? `<button class="strip prep bkp" id="bkp"><span>${NL.ic('down')}</span><div><b>Back up your work</b><div>Last backup: ${backupDue()}. Everything lives only on this phone. One tap saves a file.</div></div></button>` : ''}
     ${others ? `<h3>Other groups</h3><div class="card glist">${others}</div>` : ''}
     <a class="linkbtn" href="#/report">${NL.ic('up')} This week's report</a>
@@ -1223,6 +1247,8 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.14', 'flag', 'End-of-term pace', 'Set the last day of term and a goal lesson: each group shows spare classes or how many it is short, and Home warns you early.'],
+  ['1.13', 'print', 'Worksheets', 'Every grammar point and every Review makes a printable A4 practice sheet: gap-fill with a word box, find the mistake, words and writing, plus an answer key page.'],
   ['1.12', 'key', 'Laptop ready', 'Keyboard shortcuts (press ? to see them), a wider Home on big screens, and fixes so every tile and the Live class bar look right.'],
   ['1.11', 'home', 'Seating plan', 'Class tools now has Seats: set the desks, shuffle or mix levels so strong and weaker students sit together, swap with two taps, and show the plan on the board.'],
   ['1.10', 'bolt', 'Draft it for me', 'A new plan fills itself from the lesson goal, the grammar notes and the word list: hook, timeline, grammar wrap-up, homework and exit ticket. It never overwrites what you wrote.'],
@@ -1434,6 +1460,9 @@ function renderTest(id) {
   paint();
 }
 
+/* the gap for a sentence with **marked** text: the whole word around the mark, so I'**m** becomes a gap for "I'm" */
+function gapOf(x) { const m = String(x).match(/([A-Za-z]*'?)\*\*(.+?)\*\*('?[A-Za-z]*)/); if (!m) return null;
+  const a = (m[1] + m[2] + m[3]).trim(); if (a.length > 18 || a.length < 2) return null; return { q: String(x).replace(m[0], '_____').replace(/\*\*/g, '').replace(/\*/g, ''), a }; }
 /* ---------- TEAM QUIZ BATTLE (#/quiz): questions made from the grammar already taught ---------- */
 const strip2 = t => (t || '').replace(/\*\*?/g, '');
 function quizQuestions(codes, n) {
@@ -1441,9 +1470,10 @@ function quizQuestions(codes, n) {
   codes.forEach(c => { const e = G()[c]; if (!e || e.cafe) return;
     (e.traps || []).forEach(([w, r]) => { const W = strip2(w), R = strip2(r); if (W && R && W !== R && W.length < 70 && !/[\/…]/.test(W + R)) qs.push({ c, kind: 'pick', q: 'Which one is correct?', opts: [R, W], ans: R }); });
     const marks = [...new Set([...(e.ex || []), ...((e.form && e.form.rows.flat()) || [])].flatMap(x => [...String(x).matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1].trim())).filter(m => m.length <= 14))];
-    (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (!m) return; const ans = m[1].trim(); const others = marks.filter(o => o.toLowerCase() !== ans.toLowerCase());
+    const golds = (e.ex || []).map(gapOf).filter(Boolean); const pool = [...new Set([...golds.map(g => g.a), ...marks.filter(m => m.length >= 2)])];
+    golds.forEach(G2 => { const ans = G2.a; const others = pool.filter(o => o.toLowerCase() !== ans.toLowerCase());
       if (others.length < 2) return; const d = others.sort(() => Math.random() - .5).slice(0, 2);
-      const q = strip2(String(x).replace(m[0], '_____')); const start = /^_____/.test(q);
+      const q = G2.q; const start = /^_____/.test(q);
       const fix = o => /^I\b/.test(o) ? o : start ? o[0].toUpperCase() + o.slice(1) : o[0].toLowerCase() + o.slice(1);
       const opts = [...new Set([ans, ...d].map(fix))]; if (opts.length < 3) return;
       qs.push({ c, kind: 'gap', q, opts, ans: fix(ans) }); });
@@ -1556,7 +1586,7 @@ function renderGrammarTopic(code) {
       <div class="lh">${esc(e.t)}</div>
       <div class="chips" style="margin-top:8px"><span class="ubadge">${code}</span>${e.cafe ? '<span class="tag cafe">Café Hub · functional language</span>' : ''}
         <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">Lesson plan ›</a></div>
-      <a class="btn boardbtn" href="#/board/${code}">${NL.ic('teach')} Board mode · show it to the class</a></div>
+      <div class="row2" style="grid-template-columns:1.4fr 1fr"><a class="btn boardbtn" href="#/board/${code}">${NL.ic('teach')} Board mode</a><a class="btn ghost boardbtn2" href="#/sheet/${code}">${NL.ic('print')} Worksheet</a></div></div>
     <div class="gist">${gfmt(e.gist)}</div>
     ${rules.length ? `<section class="nb"><div class="nbh"><span>${NL.ic('plan')}</span><b>Rules for students</b><button class="chip ghost" id="nbCopy">Copy</button></div>
       <ol>${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol></section>` : ''}
@@ -1635,6 +1665,7 @@ function renderLesson(code) {
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
     ${wordsFor(code).length ? `<a class="strip gram" href="#/words/${code}"><span>${NL.ic('book')}</span><div><b>Word wall · ${wordsFor(code).length} words</b><div>Show the vocabulary, flash it, or play the spelling game.</div></div><span class="go">›</span></a>` : ''}
+    ${(G()[code] && !G()[code].cafe) || it.review ? `<a class="strip gram" href="#/sheet/${code}"><span>${NL.ic('print')}</span><div><b>Worksheet + answer key</b><div>A printable practice page made from ${it.review ? 'the whole unit' : 'this grammar point'}.</div></div><span class="go">›</span></a>` : ''}
     ${it.review ? `<a class="strip gram" href="#/tests"><span>${NL.ic('ruler')}</span><div><b>Unit ${it.unit.n} test</b><div>Enter the marks in Tests: average, who passed, who needs help.</div></div><span class="go">›</span></a>` : ''}
     ${(() => { const hist = gs.map(g => { const t = taught(g.id)[code]; if (!t) return null; const rf = (db.reflect || {})[`${g.id}|${code}`];
         const sg = (scoreDb().groups || []).find(x => x.id === g.id); const se = sg && sg.sessions.find(x => x.lesson === code || x.date === t.date); const av = se ? sessAvg(se) : null;
@@ -1866,6 +1897,66 @@ function loadScript(src) {
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
 }
 const printOpts = { date: '', cheat: false };
+/* ---------- WORKSHEET (#/sheet/<code>): a printable A4 practice sheet + answer key, made from the grammar notes and words ---------- */
+async function makePdf(btn, name) {
+  const t0 = btn.innerHTML; btn.disabled = true; btn.textContent = 'Making PDF…';
+  try {
+    await Promise.all([loadScript('vendor/html2canvas.min.js'), loadScript('vendor/jspdf.umd.min.js')]);
+    if (document.fonts) await document.fonts.ready;
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const pagesEl = [...document.querySelectorAll('#pv .page')];
+    for (let i = 0; i < pagesEl.length; i++) {
+      const canvas = await html2canvas(pagesEl[i], { scale: 2, backgroundColor: '#ffffff', logging: false, width: 794, height: 1123, windowWidth: 794, scrollX: 0, scrollY: 0,
+        onclone: doc => doc.querySelectorAll('.page').forEach(pg => { pg.style.transform = 'none'; pg.parentElement.style.width = '794px'; pg.parentElement.style.height = '1123px'; }) });
+      if (i) pdf.addPage(); pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    }
+    pdf.save(name);
+  } catch (e) { toast('Could not make the PDF. Use Print instead.'); }
+  btn.disabled = false; btn.innerHTML = t0;
+}
+function sheetItems(code) {
+  const it = item(code); const st = t => (t || '').replace(/\*\*/g, '').replace(/\*/g, '');
+  const codes = it.review ? it.unit.lessons.map(l => l.c).filter(c => G()[c] && !G()[c].cafe) : [code];
+  const gaps = [], fixes = [];
+  codes.forEach(c => { const e = G()[c]; if (!e) return;
+    (e.ex || []).forEach(x => { const g2 = gapOf(x); if (g2) gaps.push({ q: g2.q.replace('_____', '__________'), a: g2.a }); });
+    (e.traps || []).forEach(([w, r]) => { const W = st(w), R = st(r); if (W !== R && W.length < 70 && !/[\/…]/.test(W + R)) fixes.push({ q: W, a: R }); });
+    if (e.cafe) (e.phrases || []).forEach(x => { const g2 = gapOf(x); if (g2) gaps.push({ q: g2.q.replace('_____', '__________'), a: g2.a }); });
+  });
+  const lim = it.review ? 8 : 6;
+  return { gaps: gaps.slice(0, lim + 2), fixes: fixes.slice(0, lim), words: (it.review ? it.unit.lessons.flatMap(l => wordsFor(l.c)).filter((_, k) => k % 3 === 0) : wordsFor(code)).slice(0, 12) };
+}
+function renderSheet(code) {
+  const it = item(code); if (!it) { location.hash = '#/course'; return; }
+  const e = G()[code] || (it.review ? { t: `Unit ${it.unit.n} review` } : null); if (!e) { location.hash = '#/lesson/' + code; return; }
+  const S = sheetItems(code); const box = [...new Set(S.gaps.map(g => g.a))].sort(() => Math.random() - .5);
+  const head = key => `<div class="wsh"><div><div class="wsk">${key ? 'Answer key · ' : ''}English · ${esc(it.unit.t)} · ${it.review ? 'Review' : code}</div><h1>${esc(e.t)}</h1></div>${key ? '' : '<div class="wsn"><span>Name</span><i></i><span>Date</span><i class="d"></i></div>'}</div>`;
+  const form = e.form ? `<table class="wsf">${e.form.head.some(Boolean) ? `<tr>${e.form.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}${e.form.rows.slice(0, 4).map(r => `<tr>${r.map(c => `<td>${gfmt(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+  let n = 0; const sec = t => `<h2><b>${String.fromCharCode(65 + n++)}</b>${t}</h2>`;
+  const p1 = `<div class="page ws">${head(false)}
+    ${form ? sec('Remember') + form : ''}
+    ${S.gaps.length ? sec('Fill in the gaps. Use the words in the box.') + `<div class="wsbox">${box.map(w => `<span>${esc(w)}</span>`).join('')}</div><ol class="wsl">${S.gaps.map(g => `<li>${esc(g.q)}</li>`).join('')}</ol>` : ''}
+    ${S.fixes.length ? sec('Find the mistake. Write the sentence correctly.') + `<ol class="wsl fix">${S.fixes.map(f => `<li><span>${esc(f.q)}</span><i></i></li>`).join('')}</ol>` : ''}
+    ${S.words.length ? sec('Choose three words and write a sentence with each one.') + `<div class="wsbox soft">${S.words.map(w => `<span>${esc(w)}</span>`).join('')}</div><div class="wslines">${'<i></i>'.repeat(3)}</div>` : ''}
+    ${sec('About you. Write two sentences.')}<div class="wslines">${'<i></i>'.repeat(2)}</div>
+    <div class="wsfoot">Next Level · ${code}</div></div>`;
+  n = 0;
+  const p2 = `<div class="page ws key">${head(true)}
+    ${(form ? (n++, '') : '')}${S.gaps.length ? sec('Gaps') + `<ol class="wsl">${S.gaps.map(g => `<li>${esc(g.q).replace('__________', `<u>${esc(g.a)}</u>`)}</li>`).join('')}</ol>` : ''}
+    ${S.fixes.length ? sec('Mistakes') + `<ol class="wsl">${S.fixes.map(f => `<li><s>${esc(f.q)}</s> → <b>${esc(f.a)}</b></li>`).join('')}</ol>` : ''}
+    ${e.gist ? `<h2><b>i</b>Teacher note</h2><p class="wsg">${gfmt(e.gist)}</p>` : ''}<div class="wsfoot">Answer key · ${code}</div></div>`;
+  app.innerHTML = `<div class="ptools"><a class="crumb" href="${G()[code] ? '#/grammar/' + code : '#/lesson/' + code}">‹ ${esc(e.t)}</a><div class="lh" style="font-size:20px">Worksheet</div>
+      <p class="sub" style="margin:2px 0 10px">${S.gaps.length} gap-fills · ${S.fixes.length} find-the-mistake · words · writing. Page 2 is the answer key. “New mix” reshuffles the word box.</p>
+      <div class="row2"><button class="btn" id="wsPdf">${NL.ic('down')} PDF</button><button class="btn ghost" id="wsPr">${NL.ic('print')} Print</button></div><button class="btn ghost" id="wsMix" style="margin-top:8px">${NL.ic('repeat')} New mix</button></div>
+    <div class="pv" id="pv"><div class="pwrap">${p1}</div><div class="pwrap">${p2}</div></div>`;
+  const scale = () => { const pv = $('#pv'); if (!pv) return; const sc = Math.min(1, (pv.clientWidth || app.clientWidth - 24) / 794);
+    pv.querySelectorAll('.pwrap').forEach(w => { w.style.width = 794 * sc + 'px'; w.style.height = 1123 * sc + 'px'; w.firstElementChild.style.transform = `scale(${sc})`; }); };
+  scale(); window.onresize = scale;
+  $('#wsPr').onclick = () => { document.title = `Worksheet ${code} – ${e.t}`; window.print(); setTimeout(() => { document.title = 'Next Level'; }, 1000); };
+  $('#wsPdf').onclick = () => makePdf($('#wsPdf'), `Worksheet-${code}-${e.t.replace(/[^\w]+/g, '-').replace(/-+$/, '')}.pdf`);
+  $('#wsMix').onclick = () => { renderSheet(code); NL.sfx('tap'); };
+}
+
 function renderPrint(code) {
   const it = item(code); if (!it || !db.plans[code]) { location.hash = '#/course'; return; }
   app.innerHTML = `<div class="ptools"><a class="crumb" href="#/lesson/${code}">‹ ${label(it)} ${esc(it.review ? '' : it.t)}</a>

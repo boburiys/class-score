@@ -1080,3 +1080,35 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:3px 6px;border
   .tlist,.wlist{grid-template-columns:repeat(3,1fr)}
   .wlist{display:grid}
 }
+.bt.qentry{display:flex}
+
+/* ================= v1.13 WORKSHEETS ================= */
+.boardbtn,.boardbtn2{margin-top:12px!important}
+.page.ws{display:block;background:#fff;color:#1c1b18;padding:44px 52px;box-sizing:border-box;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.45}
+.ws .wsh{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;border-bottom:3px solid #d6452b;padding-bottom:10px;margin-bottom:6px}
+.ws .wsk{font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#d6452b}
+.ws h1{margin:4px 0 0;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.ws .wsn{display:grid;grid-template-columns:auto 170px;gap:8px 8px;align-items:end;font-size:12px;color:#666}
+.ws .wsn i{border-bottom:1.5px solid #999;height:18px}.ws .wsn i.d{width:110px}
+.ws h2{display:flex;align-items:center;gap:10px;font-size:15px;margin:20px 0 8px;font-weight:750}
+.ws h2 b{width:24px;height:24px;border-radius:7px;background:#1c1b18;color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.ws .wsf{border-collapse:collapse;width:100%;font-size:13.5px}.ws .wsf th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#777;padding:3px 6px}
+.ws .wsf td{border:1px solid #ddd;padding:5px 8px;vertical-align:top}
+.ws mark{background:#fde3dc;color:inherit;padding:0 2px;border-radius:2px;font-weight:700}
+.ws .wsbox{display:flex;flex-wrap:wrap;gap:6px;border:1.5px solid #1c1b18;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.ws .wsbox.soft{border-style:dashed;border-color:#aaa}
+.ws .wsbox span{font-weight:700;font-size:13.5px;padding:1px 8px;border-radius:6px;background:#f3efe8}
+.ws .wsl{margin:0;padding-left:24px}.ws .wsl li{padding:4px 0}
+.ws .wsl.fix li span{display:block}.ws .wsl.fix li i{display:block;border-bottom:1.5px solid #bbb;height:22px;margin-bottom:2px}
+.ws .wslines i{display:block;border-bottom:1.5px solid #bbb;height:30px}
+.ws .wsfoot{position:absolute;bottom:26px;left:52px;right:52px;font-size:10px;color:#999;text-align:right}
+.ws.key u{text-decoration:none;font-weight:800;color:#1f8a4c;border-bottom:2px solid #1f8a4c}
+.ws.key s{color:#999}.ws.key .wsl li b{color:#1f8a4c}
+.ws .wsg{font-size:13.5px;color:#444}
+
+/* ================= v1.14 PACE ================= */
+.gi .pl{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.pace{display:inline-block;font-weight:800;font-size:11.5px;padding:2px 8px;border-radius:999px;margin-right:4px}
+.pace.ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.pace.bad{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.gi .pl .pace{display:inline-block;width:auto}

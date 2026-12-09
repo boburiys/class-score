@@ -680,7 +680,7 @@ function parentReports(sids, period = 'month') {
   const rs = rangeStats(g, from, to); const cls = critAvg(g, from, to);
   const nl = (() => { try { return JSON.parse(localStorage.getItem('nextLevel')) || {}; } catch (e) { return {}; } })();
   const lessons = Object.entries((nl.progress || {})[g.id] || {}).filter(([, v]) => v.date >= from && v.date <= to).sort((a, b) => a[1].date.localeCompare(b[1].date)).map(([c]) => c);
-  const ttl = c => { for (const u of (window.CURRICULUM || { units: [] }).units) { const l = u.lessons.find(x => x.c === c); if (l) return l.t; if (c === `${u.n}.R`) return `Unit ${u.n} review`; } return ''; };
+  const ttl = c => { for (const u of (window.CURRICULUM || { units: [] }).units) { const l = u.lessons.find(x => x.c === c); if (l) return l.t; if (c === `${u.n}R`) return `Unit ${u.n} review`; } return ''; };
   const tests = (nl.tests || []).filter(t => t.gid === g.id && t.date >= from && t.date <= to);
   const cm = JSON.parse(localStorage.getItem('nl.comments') || '{}'); const ck = sid => `${g.id}|${sid}|${period === 'all' ? 'all' : from.slice(0, 7)}`;
   const label = period === 'all' ? 'All lessons so far' : parseDate(from).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -698,7 +698,7 @@ function parentReports(sids, period = 'month') {
       <h5>Skills and habits <span>class average shown as a line</span></h5>
       <div class="rbars">${CRIT.map(k => `<div><span>${CRIT_NAMES[k]}</span><i><em style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%"></em>${cls[k] != null ? `<u style="left:${cls[k] / 2 * 100}%"></u>` : ''}</i><b>${ca[k] == null ? '–' : fmt(ca[k])}/2</b></div>`).join('')}</div>
       ${tl.length ? `<h5>Tests</h5><table class="rtab">${tl.map(t => `<tr><td>${esc(t.name)}</td><td>${prettyDate(t.date, { day: 'numeric', month: 'short' })}</td><td><b>${t.marks[sid] === 'a' ? 'absent' : `${t.marks[sid]}/${t.max} (${Math.round(t.marks[sid] / t.max * 100)}%)`}</b></td></tr>`).join('')}</table>` : ''}
-      ${lessons.length ? `<h5>What we studied</h5><p class="rles">${lessons.map(c => `<span><b>${c.replace('.R', ' Review')}</b> ${esc(ttl(c))}</span>`).join('')}</p>` : ''}
+      ${lessons.length ? `<h5>What we studied</h5><p class="rles">${lessons.map(c => `<span><b>${c.replace(/^(\d+)R$/, 'U$1 Review')}</b> ${esc(ttl(c))}</span>`).join('')}</p>` : ''}
       <h5>Teacher's comment</h5><textarea class="rcom" data-sid="${sid}" rows="3">${esc(cm[ck(sid)] ?? autoC(st, me, ca))}</textarea>
       <footer><span>Scores: homework, homework accuracy, participation, note taking and materials, 0–2 each, 10 in total.</span><span>Signature ____________</span></footer></section>`; };
   const ov = document.createElement('div'); ov.className = 'preport';
