@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '0.9';
+  NL.version = '1.0';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -465,6 +465,25 @@
     });
   }
   NL.liquidTabs = liquidTabs;
+  /** draw a calm share card to a PNG and open the share sheet (or download) */
+  NL.shareCard = async function (o) {
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#f4f2ed'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#d6452b'; [[90, 150, 34, 46], [136, 150, 34, 92 - 46], [182, 150, 34, 92]].forEach(([a, b, w, h], i) => { x.fillStyle = i === 2 ? '#d6452b' : '#1b1a17'; x.beginPath(); x.roundRect(a, 196 - [30, 56, 92][i], w, [30, 56, 92][i], 8); x.fill(); });
+    x.fillStyle = '#1b1a17'; x.font = '800 40px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillText('Next Level', 240, 180);
+    x.font = '600 44px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#6b665c'; x.fillText(o.sub || '', 90, 320);
+    x.font = '800 76px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#1b1a17'; x.fillText(o.title || '', 90, 410);
+    x.font = '800 300px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#d6452b'; x.fillText(o.big || '', 80, 720);
+    x.font = '700 38px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#6b665c'; x.fillText((o.bigl || '').toUpperCase(), 92, 790);
+    x.font = '500 42px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#1b1a17';
+    let yy = 900; (o.lines || []).forEach(t => { const words = t.split(' '); let line = ''; words.forEach(w => { if (x.measureText(line + w).width > W - 180) { x.fillText(line, 90, yy); yy += 58; line = ''; } line += w + ' '; }); x.fillText(line, 90, yy); yy += 78; });
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], o.file || 'next-level.png', { type: 'image/png' });
+    window.__lastShare = { size: blob.size };
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  };
+  
 
   /* ================= HAPTICS =================
      Android: vibrate(). iPhone (iOS 18+): tapping a hidden <input switch> gives a real Taptic tick. Off in More. */

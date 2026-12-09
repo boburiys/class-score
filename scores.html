@@ -607,7 +607,7 @@ function summarySheet() {
     </div>
     <button class="btn" id="shareSum">${NL.ic('up')} Share as a picture</button>
     <button class="btn ghost" data-close>Close</button>`, (el) => {
-      $('#shareSum', el).onclick = () => shareCard({ title: `${g.name}`, sub: prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+      $('#shareSum', el).onclick = () => NL.shareCard({ title: `${g.name}`, sub: prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' }),
         big: s.present ? fmt(s.average) : '–', bigl: 'class average / 10', lines: [coachLine(s).replace(/<[^>]+>/g, ''), r3.length ? 'Top: ' + r3.map((r, i) => `${i + 1}. ${r.name} ${r.total}`).join('   ') : '', `Present ${s.present} of ${s.rows.length}`].filter(Boolean),
         file: `class-${ui.date}.png` });
     });
@@ -651,24 +651,6 @@ function profileSheet(sid) {
       <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / 2 * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>
       ${notes.length ? `<h5>Notes</h5><div class="pnotes">${notes.slice(0, 8).map(se => `<div><span>${prettyDate(se.date, { day: 'numeric', month: 'short' })}</span>${esc(se.records[sid].note)}</div>`).join('')}</div>` : ''}
     </div><button class="btn ghost" data-close>Close</button>`);
-}
-/** draw a calm share card to a PNG and open the share sheet (or download) */
-async function shareCard(o) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.fillStyle = '#f4f2ed'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#d6452b'; [[90, 150, 34, 46], [136, 150, 34, 92 - 46], [182, 150, 34, 92]].forEach(([a, b, w, h], i) => { x.fillStyle = i === 2 ? '#d6452b' : '#1b1a17'; x.beginPath(); x.roundRect(a, 196 - [30, 56, 92][i], w, [30, 56, 92][i], 8); x.fill(); });
-  x.fillStyle = '#1b1a17'; x.font = '800 40px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillText('Next Level', 240, 180);
-  x.font = '600 44px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#6b665c'; x.fillText(o.sub || '', 90, 320);
-  x.font = '800 76px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#1b1a17'; x.fillText(o.title || '', 90, 410);
-  x.font = '800 300px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#d6452b'; x.fillText(o.big || '', 80, 720);
-  x.font = '700 38px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#6b665c'; x.fillText((o.bigl || '').toUpperCase(), 92, 790);
-  x.font = '500 42px -apple-system,Segoe UI,Roboto,sans-serif'; x.fillStyle = '#1b1a17';
-  let yy = 900; (o.lines || []).forEach(t => { const words = t.split(' '); let line = ''; words.forEach(w => { if (x.measureText(line + w).width > W - 180) { x.fillText(line, 90, yy); yy += 58; line = ''; } line += w + ' '; }); x.fillText(line, 90, yy); yy += 78; });
-  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-  const file = new File([blob], o.file || 'next-level.png', { type: 'image/png' });
-  window.__lastShare = { size: blob.size };
-  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).catch(() => {}); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
 }
 function newGroupSheet() {
   sheet(`<h4>New group</h4><label class="f">Group name</label><input type="text" id="ngName" placeholder="e.g. B1 Evening">

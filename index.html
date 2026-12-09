@@ -441,11 +441,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', live: 'today', week: 'today', tools: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +454,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -892,6 +892,7 @@ function renderToday() {
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div></div>
       ${tiles}</div>
     ${others ? `<h3>Other groups</h3><div class="card glist">${others}</div>` : ''}
+    <a class="linkbtn" href="#/report">${NL.ic('up')} This week's report</a>
     ${focus.nx && !focus.todayItem && !focus.live ? `<button class="linkbtn" data-done="${focus.g.id}" data-c="${focus.nx.c}">${NL.ic('flag')} Taught ${label(focus.nx)} without the timer? Mark it taught</button>` : ''}`;
   $('#themeBtn').onclick = rockerToggle;
   const offs = [];
@@ -976,21 +977,113 @@ function finishLive(it, g) {
   const nx = ITEMS[ITEMS.indexOf(it) + 1];
   const prep = (db.plans[it.c] && (db.plans[it.c].nextPrep || '').trim()) || autoPrep(it.c);
   const already = !!taught(g.id)[it.c];
+  const before = Object.keys(taught(g.id)).length;
   taught(g.id)[it.c] = taught(g.id)[it.c] || { date: today() }; save(); setLive(null);
   const done = Object.keys(taught(g.id)).length;
-  NL.sfx('done'); NL.burst(innerWidth / 2, innerHeight * .55, 26);
-  sheet(`<div class="win">${NL.steps(3).replace('lv3', 'lv3 top')}
+  const unitDone = ITEMS.filter(i => i.unit === it.unit).every(i => taught(g.id)[i.c]);
+  NL.sfx('done'); NL.haptic('strong'); NL.burst(innerWidth / 2, innerHeight * .55, unitDone ? 44 : 26);
+  const R = 34, CIRC = 2 * Math.PI * R;
+  sheet(`<div class="win">
+      <div class="whead">${NL.steps(3).replace('lv3', 'lv3 top')}
+        <svg class="wring" viewBox="0 0 80 80" style="--uh:${hue(it.unit.n)}"><circle cx="40" cy="40" r="${R}"/><circle class="p" cx="40" cy="40" r="${R}" style="stroke-dasharray:${CIRC};stroke-dashoffset:${CIRC * (1 - before / ITEMS.length)};--to:${CIRC * (1 - done / ITEMS.length)}"/><text x="40" y="45" text-anchor="middle">${done}</text></svg></div>
+      ${unitDone ? `<div class="unitwin" style="--uh:${hue(it.unit.n)}">${NL.ic('flag')} Unit ${it.unit.n} complete · ${esc(it.unit.t)}</div>` : ''}
       <h4>Class done.</h4>
       <p class="wl">That's ${label(it)} ${esc(it.review ? '' : it.t)} ${already ? 'finished' : 'marked taught'} for ${esc(g.name)}.${nx ? ` Here's what to get ready for ${label(nx)}.` : ' That was the last class of the book.'}</p>
       <div class="wstat"><div><span class="num">${mins}</span><span class="numl">minutes</span></div><div><span class="num">${ticked}/${steps.length}</span><span class="numl">steps ticked</span></div><div><span class="num">${done}</span><span class="numl">of ${ITEMS.length} classes</span></div></div>
+      <div class="refl"><b>How did it go?</b><div class="mood">${[['great', 'Great'], ['ok', 'Fine'], ['rough', 'Rough']].map(([k, l]) => `<button data-mood="${k}"><i class="m-${k}"></i>${l}</button>`).join('')}</div>
+        <input type="text" id="rfN" placeholder="One thing to change next time (optional)" maxlength="160" enterkeyhint="done"></div>
       ${nx ? `<div class="prepbox"><b>Get ready for next class</b>${esc(prep)}</div>` : ''}
     </div>
-    <a class="btn" href="scores.html?g=${encodeURIComponent(g.id)}&l=${it.c}">${NL.ic('check')} Score this class</a>
-    <button class="btn ghost" data-close>Back to Today</button>`, (el, close) => {
-      el.querySelector('[data-close]').addEventListener('click', () => { location.hash = '#/'; });
+    <a class="btn" href="scores.html?g=${encodeURIComponent(g.id)}&l=${it.c}" id="wScore">${NL.ic('check')} Score this class</a>
+    <button class="btn ghost" data-close>Back to Home</button>`, (el, close) => {
+      db.reflect = db.reflect || {}; const key = `${g.id}|${it.c}`; const rf = db.reflect[key] = db.reflect[key] || { date: today() };
+      const keep = () => { const n = $('#rfN', el).value.trim(); rf.note = n;
+        if (n) { const p = db.plans[it.c]; if (p) { const line = `${shortDate(today())} · ${g.name}: ${n}`; if (!(p.after || '').includes(line)) p.after = ((p.after || '').trim() + '\n' + line).trim(); } } save(); };
+      el.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => { rf.mood = b.dataset.mood; el.querySelectorAll('[data-mood]').forEach(x => x.classList.toggle('on', x === b)); NL.haptic(); save(); });
+      $('#rfN', el).addEventListener('change', keep);
+      $('#wScore', el).addEventListener('click', keep);
+      el.querySelector('[data-close]').addEventListener('click', () => { keep(); location.hash = '#/'; });
+      requestAnimationFrame(() => setTimeout(() => { const pr = el.querySelector('.wring .p'); if (pr) pr.style.strokeDashoffset = pr.style.getPropertyValue('--to'); }, 350));
     });
   location.hash = '#/';
 }
+
+/* ---------- WEEKLY REPORT (#/report): one page per group, shareable as a picture ---------- */
+function weekData(g, ws) {
+  const we = addDays(ws, 7), inR = d => { const x = parseDate(d); return x >= ws && x < we; };
+  const lessons = Object.entries(taught(g.id)).filter(([, v]) => inR(v.date)).sort((a, b) => a[1].date.localeCompare(b[1].date)).map(([c, v]) => ({ it: item(c), date: v.date, rf: (db.reflect || {})[`${g.id}|${c}`] }));
+  const sg = (scoreDb().groups || []).find(x => x.id === g.id) || { sessions: [], students: [] };
+  const ses = sg.sessions.filter(se => inR(se.date));
+  const per = sg.students.filter(st => st.active).map(st => { const v = ses.map(se => se.records[st.id]).filter(Boolean); const pres = v.filter(r => !r.absent);
+    return { name: st.name, sid: st.id, avg: pres.length ? pres.reduce((a, r) => a + recTotal(r), 0) / pres.length : null, abs: v.length - pres.length }; });
+  const scored = per.filter(x => x.avg != null).sort((a, b) => b.avg - a.avg);
+  const avg = scored.length ? scored.reduce((a, x) => a + x.avg, 0) / scored.length : null;
+  const slotsN = ses.length * sg.students.filter(st => st.active).length, absN = per.reduce((a, x) => a + x.abs, 0);
+  return { lessons, sessions: ses.length, avg, top: scored.slice(0, 3), low: scored.filter(x => x.avg < 5).slice(-3).reverse(), att: slotsN ? Math.round((slotsN - absN) / slotsN * 100) : null, absent: per.filter(x => x.abs).sort((a, b) => b.abs - a.abs) };
+}
+function renderReport(arg) {
+  const gs = groups(); const off = +(arg || 0) || 0; const ws = addDays(weekStart(), off * 7);
+  const range = `${ws.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  const cards = gs.map(g => { const w = weekData(g, ws);
+    return `<section class="rep" style="--pc:${PAWN(g.id)}"><div class="rh"><span class="gd" style="background:${PAWN(g.id)}"></span><b>${esc(g.name)}</b><button class="chip ghost" data-share="${g.id}">${NL.ic('up')} Share</button></div>
+      <div class="rstat"><div><span class="num">${Math.max(w.lessons.length, w.sessions)}</span><span class="numl">classes</span></div><div><span class="num">${w.avg != null ? w.avg.toFixed(1) : '–'}</span><span class="numl">avg / 10</span></div><div><span class="num">${w.att != null ? w.att + '%' : '–'}</span><span class="numl">present</span></div></div>
+      ${w.lessons.length ? `<div class="rl">${w.lessons.map(l => `<div><span>${pretty(l.date, { weekday: 'short' })}</span><b>${label(l.it)} ${esc(l.it.review ? '' : l.it.t)}</b>${l.rf && l.rf.mood ? `<i class="m-${l.rf.mood}"></i>` : ''}</div>`).join('')}</div>` : '<p class="sub">No classes marked taught this week.</p>'}
+      ${w.top.length ? `<p class="rline"><b>Stars:</b> ${w.top.map(x => `${esc(x.name)} (${x.avg.toFixed(1)})`).join(', ')}</p>` : ''}
+      ${w.low.length ? `<p class="rline warn"><b>Needs a nudge:</b> ${w.low.map(x => esc(x.name)).join(', ')}</p>` : ''}
+      ${w.absent.length ? `<p class="rline"><b>Missed classes:</b> ${w.absent.slice(0, 5).map(x => `${esc(x.name)} ×${x.abs}`).join(', ')}</p>` : ''}</section>`; }).join('');
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Weekly report<small>${range}</small></h1>
+      <a class="ibtn" href="#/report/${off - 1}" aria-label="Previous week">‹</a><a class="ibtn" href="#/report/${off + 1}" aria-label="Next week">›</a></div>
+    ${cards || '<div class="card muted">Add a group first.</div>'}`;
+  app.querySelectorAll('[data-share]').forEach(b => b.onclick = () => { const g = gs.find(x => x.id === b.dataset.share), w = weekData(g, ws);
+    NL.shareCard({ title: g.name, sub: `Week of ${range}`, big: w.avg != null ? w.avg.toFixed(1) : '–', bigl: 'class average / 10',
+      lines: [`${w.lessons.length} classes: ${w.lessons.map(l => label(l.it)).join(', ') || '–'}`, w.att != null ? `Attendance ${w.att}%` : '', w.top.length ? `Stars: ${w.top.map(x => x.name).join(', ')}` : ''].filter(Boolean), file: `week-${dateStr(ws)}.png` }); });
+}
+
+/* ---------- FIRST RUN + WHAT'S NEW ---------- */
+const CHANGES = [
+  ['1.0', 'flag', 'Class done, properly', 'A progress ring, a unit-complete moment, and a quick "How did it go?" that saves your note into the plan.'],
+  ['1.0', 'up', 'Weekly report', 'Classes, average, attendance and stars per group. Share it as a picture.'],
+  ['0.9', 'search', 'Search everything', 'Lessons, plan text, grammar, games, students and actions in one box.'],
+  ['0.9', 'edit', 'Plan editor 2.0', 'A visual 120-minute timeline, drafts that never get lost, copy from another plan.'],
+  ['0.8', 'users', 'Student profiles', 'Trend chart, attendance, strongest and weakest criterion, notes. Podium summary.'],
+  ['0.7', 'bolt', 'Class tools', 'Fair name picker, balanced teams, a big classroom timer.'],
+  ['0.6', 'cal', 'Timetable', 'Class days and times, cancelled days, a countdown, and when you finish the book.'],
+  ['0.5', 'home', 'Bento Home', 'Your next class, this week, class average, students to watch, a hook idea.'],
+  ['0.4', 'clock', 'Live pill', 'While a class runs, a small island shows the step and minutes left on every screen.'],
+];
+function whatsNew(force) {
+  let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
+  const v = parseFloat(NL.version); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
+  const list = CHANGES.filter(c => force || parseFloat(c[0]) > seen);
+  sheet(`<div class="wn"><div class="wnh">${NL.steps(3).replace('lv3', 'lv3 top')}<div><span class="numl">Next Level ${NL.version}</span><h4>What's new</h4></div></div>
+    ${list.map(([ver, ic, t, d]) => `<div class="wni"><span class="si">${NL.ic(ic)}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>
+    <button class="btn" data-close>Got it</button>`);
+  try { localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
+  return true;
+}
+function tour() {
+  if (localStorage.getItem('nl.seenTour')) return false;
+  if (Object.values(db.progress || {}).some(t => Object.keys(t).length)) { try { localStorage.setItem('nl.seenTour', '1'); } catch (e) {} return false; }   // existing teacher: What's new instead
+  const slides = [
+    ['steps', 'Welcome to Next Level', 'Your planner, timer, scores and level map for every class. Everything stays on this phone.'],
+    ['play', 'Start class', 'Tap Start class on Home. The plan becomes a timeline with a moving now-line, and the screen stays awake.'],
+    ['clock', 'The live pill', 'Leave the class screen and a small black pill follows you everywhere with the step and minutes left. Tap it.'],
+    ['bolt', 'Tools when you need them', 'Pick a name fairly, make balanced teams, or put a big timer on the board.'],
+    ['search', 'Find anything', 'Search lessons, grammar, games and students from the box on Home. Swipe from the left edge to go back.'],
+  ];
+  let i = 0;
+  sheet(`<div class="tour"><div class="tv" id="tv"></div><div class="tdots">${slides.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
+    <button class="btn" id="tNext">Next</button><button class="btn ghost" id="tSkip">Skip</button>`, (el, close) => {
+    const draw = () => { const [ic, t, d] = slides[i]; $('#tv', el).innerHTML = `<div class="tic">${ic === 'steps' ? NL.steps(3).replace('lv3', 'lv3 top') : NL.ic(ic)}</div><h4>${t}</h4><p>${d}</p>`;
+      el.querySelectorAll('.tdots i').forEach((d2, k) => d2.classList.toggle('on', k === i)); $('#tNext', el).textContent = i === slides.length - 1 ? "Let's go" : 'Next'; };
+    const end = () => { try { localStorage.setItem('nl.seenTour', '1'); localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {} close(); };
+    $('#tNext', el).onclick = () => { if (i < slides.length - 1) { i++; draw(); NL.sfx('tap'); } else end(); };
+    $('#tSkip', el).onclick = end; draw();
+  });
+  return true;
+}
+addEventListener('offline', () => toast('Offline. Everything still works; it is all on this phone.'));
+addEventListener('online', () => toast('Back online'));
 
 /* ---------- GRAMMAR GUIDE (teacher reference, grammar.js) ---------- */
 const G = () => window.GRAMMAR || {};
@@ -1358,6 +1451,7 @@ function renderMore() {
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
     <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/report"><b>Weekly report</b><div class="sub">Classes, average, attendance and stars per group, as a picture to share</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
     <h3>Appearance</h3>
@@ -1387,7 +1481,9 @@ function renderMore() {
     <div class="card"><p class="sub" style="margin-top:0">Everything is saved on this phone only (${planned} plans). Back up now and then, especially before clearing Safari data.</p>
       <button class="btn" id="exp">⬇︎ Download backup (plans + scores)</button><div style="height:8px"></div>
       <button class="btn ghost" id="imp">${NL.ic('up')} Restore from backup</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
-    <p class="sub" style="text-align:center;margin-top:20px">Next Level · ${esc(C.book)}</p>`;
+    <button class="linkbtn" id="wnB">${NL.ic('star')} What's new in ${NL.version}</button>
+    <p class="sub" style="text-align:center;margin-top:8px">Next Level ${NL.version} · ${esc(C.book)}</p>`;
+  $('#wnB').onclick = () => whatsNew(true);
   app.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
     setTheme(b.dataset.th); app.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); });
   const seg = (id, fn) => app.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
@@ -1540,7 +1636,7 @@ function renderBank(id) {
   spines.forEach((sp, i) => sp.onclick = () => open(i));
 }
 function renderActivity(id) {
-  const K = window.BANK_KINDS, list = window.BANK, ALL = window.BANK;
+  const K = window.BANK_KINDS, list = window.BANK, ALL = window.BANK; db.bankFav = db.bankFav || {}; db.bankUsed = db.bankUsed || {};
   const pool = list.some(a => a.id === id) ? list : ALL;
   const i = pool.findIndex(a => a.id === id), a = pool[i]; if (!a) { location.hash = '#/bank'; return; }
   const k = K[a.k], prev = pool[(i - 1 + pool.length) % pool.length], next = pool[(i + 1) % pool.length];
@@ -1570,6 +1666,7 @@ function renderActivity(id) {
 (() => { const l = liveState(), it = l && item(l.c), g = l && groups().find(x => x.id === l.g);   // classes started before v0.4 get what the pill needs
   if (l && it && g && !l.steps) { Object.assign(l, { steps: liveSteps(l.c).map(({ m, t, end }) => ({ m, t, end })), title: `${label(it)} ${it.review ? '' : it.t}`.trim(), gname: g.name, uh: hue(it.unit.n) }); setLive(l); NL.island.paint(); } })();
 route(); animateIn();
+setTimeout(() => { if (!/#\/(live|edit|print)/.test(location.hash)) tour() || whatsNew(); }, 700);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 </script>
 </body>
