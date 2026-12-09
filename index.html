@@ -442,11 +442,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -455,7 +455,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, month: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -563,6 +563,54 @@ function slotSheet(gid, s, it) {
 }
 
 /* ---------- WEEK: the timetable ---------- */
+/* ---------- MONTH (#/month/<offset>): calendar with every group's classes, holidays, and where the book ends ---------- */
+const HOLIDAYS = { '01-01': 'New Year', '03-08': "Women's Day", '03-21': 'Navruz', '05-09': 'Remembrance Day', '09-01': 'Independence Day', '10-01': "Teachers' Day", '12-08': 'Constitution Day' };
+const holidayOf = ds => { const h = db.holidays || {}; return ds in h ? (h[ds] || null) : HOLIDAYS[ds.slice(5)] || null; };
+function renderMonth(arg) {
+  const gs = groups(); const off = +(arg || 0) || 0; const now = new Date();
+  const m0 = new Date(now.getFullYear(), now.getMonth() + off, 1), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
+  const lead = (m0.getDay() + 6) % 7; const start = addDays(m0, -lead); const cells = Math.ceil((lead + m1.getDate()) / 7) * 7;
+  const proj = Object.fromEntries(gs.map(g => [g.id, projection(g.id, 200)]));
+  const fin = Object.fromEntries(gs.map(g => [g.id, forecast(g.id)]));
+  const tdS = today();
+  const dayInfo = d => { const ds = dateStr(d);
+    const cls = gs.flatMap(g => { const sc = schedOf(g.id);
+      const done = Object.entries(taught(g.id)).filter(([, v]) => v.date === ds).map(([c]) => ({ g, it: item(c), kind: 'done' }));
+      if (done.length) return done;
+      if (!sc || !sc.days.includes(d.getDay())) return [];
+      if (isOff(g.id, ds)) return [{ g, kind: 'off' }];
+      if (ds < tdS) return ds >= dateStr(addDays(new Date(), -14)) ? [{ g, kind: 'missed' }] : [];
+      const p = proj[g.id].find(x => x.ds === ds); return [{ g, it: p && p.it, kind: 'plan' }]; });
+    return { ds, d, cls, hol: holidayOf(ds), fin: gs.filter(g => fin[g.id] && dateStr(fin[g.id]) === ds) }; };
+  const days = [...Array(cells)].map((_, i) => dayInfo(addDays(start, i)));
+  const inM = x => x.d.getMonth() === m0.getMonth();
+  const mDays = days.filter(inM); const nCls = mDays.reduce((a, x) => a + x.cls.filter(c => c.kind === 'plan' || c.kind === 'done').length, 0);
+  const nOff = mDays.reduce((a, x) => a + x.cls.filter(c => c.kind === 'off').length, 0);
+  const units = [...new Set(mDays.flatMap(x => x.cls.filter(c => c.it).map(c => c.it.unit.n)))];
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/week" aria-label="Back">‹</a><h1>${m0.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}<small>${nCls} classes${nOff ? ` · ${nOff} off` : ''}${units.length ? ` · U${Math.min(...units)}${units.length > 1 ? '–' + Math.max(...units) : ''}` : ''}</small></h1>
+      <a class="ibtn" href="#/month/${off - 1}" aria-label="Previous month">‹</a><a class="ibtn" href="#/month/${off + 1}" aria-label="Next month">›</a></div>
+    <div class="card mcal"><div class="mhd">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="mgrid">${days.map(x => `<button class="mday ${inM(x) ? '' : 'out'} ${x.ds === tdS ? 'td' : ''} ${x.hol ? 'hol' : ''}" data-ds="${x.ds}">
+        <b>${x.d.getDate()}</b>${x.fin.length ? `<span class="mfin">${NL.ic('flag')}</span>` : ''}
+        <span class="mdots">${x.cls.map(c => `<i class="${c.kind}" style="--pc:${PAWN(c.g.id)};--uh:${c.it ? hue(c.it.unit.n) : 30}">${c.it && c.kind !== 'off' ? (c.it.review ? 'R' : c.it.c.split('.')[1]) : ''}</i>`).join('')}</span>
+        ${x.hol ? `<span class="mhol">${esc(x.hol)}</span>` : ''}</button>`).join('')}</div></div>
+    <div class="mleg"><span><i class="done"></i>taught</span><span><i class="plan"></i>planned</span><span><i class="off"></i>cancelled</span><span><i class="missed"></i>not marked</span><span>${NL.ic('flag')} book ends</span></div>
+    <h3>Groups</h3><div class="card glist">${gs.map(g => `<div class="grw2"><span class="gd" style="background:${PAWN(g.id)}"></span><span class="gi"><b>${esc(g.name)}</b><span>${schedOf(g.id) ? (fin[g.id] ? `Finishes the book about ${fin[g.id].toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Book finished') : 'No class days yet'}</span></span></div>`).join('')}</div>`;
+  app.querySelectorAll('.mday').forEach(b => b.onclick = () => { const x = days.find(y => y.ds === b.dataset.ds);
+    const can = gs.filter(g => { const sc = schedOf(g.id); return sc && sc.days.includes(x.d.getDay()) && !Object.values(taught(g.id)).some(v => v.date === x.ds); });
+    const allOff = can.length && can.every(g => isOff(g.id, x.ds));
+    sheet(`<h4>${x.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</h4>${x.hol ? `<p class="muted" style="margin-top:-4px">${NL.ic('star')} ${esc(x.hol)}</p>` : ''}
+      ${x.cls.length ? `<div class="card" style="padding:4px 12px">${x.cls.map(c => `<div class="grw2"><span class="gd" style="background:${PAWN(c.g.id)}"></span><span class="gi"><b>${esc(c.g.name)}</b><span>${c.kind === 'off' ? 'Cancelled' : c.kind === 'missed' ? 'Not marked taught' : c.it ? `${c.kind === 'done' ? 'Taught' : 'Planned'}: ${label(c.it)} ${esc(c.it.review ? '' : c.it.t)}` : 'Book finished'}</span></span></div>`).join('')}</div>` : '<p class="muted">No classes this day.</p>'}
+      ${can.length && x.ds >= tdS ? `<button class="btn ${allOff ? '' : 'danger'}" id="mOff">${allOff ? 'Classes are back on' : `Day off: cancel ${can.length > 1 ? 'all ' + can.length + ' classes' : 'the class'}`}</button><p class="hint">Lessons after it move one class later.</p>` : ''}
+      <button class="btn ghost" id="mHol">${x.hol ? 'Rename or clear the holiday' : 'Mark as a holiday'}</button><button class="btn ghost" data-close>Close</button>`, (el, close) => {
+      const o = $('#mOff', el); if (o) o.onclick = () => { db.off = db.off || {}; can.forEach(g => { db.off[g.id] = db.off[g.id] || {}; if (allOff) delete db.off[g.id][x.ds]; else db.off[g.id][x.ds] = 1; }); save(); close(); NL.haptic(); toast(allOff ? 'Classes are back on' : 'Day off saved'); route(); };
+      $('#mHol', el).onclick = () => { close(); setTimeout(() => sheet(`<h4>Holiday name</h4><input type="text" id="hN" value="${esc(x.hol || '')}" placeholder="e.g. Eid al-Fitr"><button class="btn" id="hOk">${NL.ic('save')} Save</button><p class="hint">Leave empty to clear it.</p>`, (el2, close2) => {
+        $('#hOk', el2).onclick = () => { db.holidays = db.holidays || {}; const v = $('#hN', el2).value.trim(); if (v) db.holidays[x.ds] = v; else if (HOLIDAYS[x.ds.slice(5)]) db.holidays[x.ds] = ''; else delete db.holidays[x.ds]; save(); close2(); route(); }; }), 280); };
+    }); });
+  let sx = null; const cal = $('.mcal'); cal.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  cal.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) location.hash = `#/month/${off + (dx < 0 ? 1 : -1)}`; });
+}
+
 function renderWeek(arg) {
   const gs = groups(); const off = +(arg || 0) || 0;
   const ws = addDays(weekStart(), off * 7);
@@ -586,7 +634,7 @@ function renderWeek(arg) {
   });
   const tdS = today();
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">${NL.ic('home')}</a><h1>Timetable<small>${ws.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></h1>
-      <a class="ibtn" href="#/week/${off - 1}" aria-label="Previous week">‹</a><a class="ibtn" href="#/week/${off + 1}" aria-label="Next week">›</a></div>
+      <a class="ibtn" href="#/month" aria-label="Month">${NL.ic('cal')}</a><a class="ibtn" href="#/week/${off - 1}" aria-label="Previous week">‹</a><a class="ibtn" href="#/week/${off + 1}" aria-label="Next week">›</a></div>
     <div class="wstrip">${items.map(x => `<a href="#d${x.ds}" class="${x.ds === tdS ? 'td' : ''}"><span>${DOW[x.d.getDay()].slice(0, 1)}</span><b>${x.d.getDate()}</b><i>${x.list.filter(c => c.kind !== 'off').map(c => `<em style="background:${PAWN(c.g.id)}"></em>`).join('')}</i></a>`).join('')}</div>
     ${!any ? `<div class="card"><b>Add your class days</b><p class="muted" style="margin:4px 0 10px">Tell Next Level when each group meets. Then you get a week view, a countdown on Home and the date you'll finish the book.</p>
       ${gs.map(g => `<button class="chip ghost" data-sch="${g.id}" style="margin:0 6px 6px 0"><span class="gd" style="background:${PAWN(g.id)}"></span>${esc(g.name)}</button>`).join('')}</div>` : ''}
@@ -743,6 +791,7 @@ function searchIndex() {
   if (L) act('Back to the live class', 'Class running now', `#/live/${L.c}/${encodeURIComponent(L.g)}`, 'clock', 'live timer');
   act('Pick a name', 'Fair random picker', '#/tools/pick', 'users', 'random student choose');
   act('Make teams', 'Balanced or random', '#/tools/teams', 'layers', 'groups split');
+  act('Month calendar', 'Classes, holidays, finish date', '#/month', 'cal', 'calendar month holidays term');
   act('Words', 'Word wall, flash cards, spelling', '#/words', 'book', 'vocabulary vocab flashcards spelling');
   act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
   act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
@@ -1119,6 +1168,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.8', 'cal', 'Month calendar', 'Every group\'s classes for the month with the lesson number in each dot, holidays, one-tap day off for all groups, and the day each group finishes the book.'],
   ['1.7', 'book', 'Words', 'A word wall for every lesson (430+ starter words, add your own), flash cards on auto, a spelling game, and a mixed review of everything taught.'],
   ['1.6', 'ruler', 'Tests', 'A gradebook for unit tests: fast mark entry, average, pass rate, histogram, CSV and a share picture. Results show in each student\'s profile.'],
   ['1.5', 'star', 'Team quiz battle', 'Pick units and teams; the app makes the questions from its grammar notes. Reveal, tap the winning team, crown a champion.'],
