@@ -909,3 +909,29 @@ html.board-on #app{max-width:none;padding:0!important}
 .bd-rules li::marker{color:hsl(var(--uh) 55% 50%);font-weight:900}
 .bd-nav{position:fixed;right:14px;bottom:calc(var(--safe-b,0px) + 14px);display:flex;gap:8px}
 .bd-nav button{width:52px;height:52px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-size:26px;font-weight:700}
+
+/* ================= v1.5 TEAM QUIZ ================= */
+.qentry{display:flex;align-items:center;gap:12px;margin-top:16px;text-decoration:none}
+.qentry>.ic{width:26px;height:26px;color:var(--accent);flex:none}
+.qentry>span{flex:1}.qentry b{display:block;font-size:15.5px}.qentry span span{display:block;font-size:12.5px;color:var(--muted)}
+.upick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.upick button{height:44px;border-radius:12px;background:var(--card2);font-weight:800;box-shadow:inset 0 0 0 1px var(--line)}
+.upick button.on{background:hsl(var(--uh) 55% 48%);color:#fff;box-shadow:none}
+.qz .bd-s{cursor:default;justify-content:flex-start;padding-top:3vh}
+.qq{font-size:clamp(26px,5.4vw,72px);letter-spacing:-.02em;line-height:1.15;margin:0 0 4vh;font-weight:800}
+.qo{display:grid;gap:1.6vh}
+.qopt{display:flex;align-items:center;gap:16px;padding:1.6vh 2vw;border-radius:18px;background:var(--card);box-shadow:var(--shadow);font-size:clamp(20px,4vw,52px);font-weight:700;transition:opacity .3s,background .3s,transform .3s}
+.qopt span{width:1.5em;height:1.5em;border-radius:.4em;display:grid;place-items:center;background:var(--card2);font-size:.65em;font-weight:900;flex:none}
+.qopt.ok{background:var(--green);color:#fff;transform:scale(1.02)}.qopt.ok span{background:rgba(255,255,255,.25)}
+.qopt.no{opacity:.35}
+.qact{margin-top:3vh;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qact .btn{width:auto;padding:0 22px}
+.qsb{display:flex;gap:8px;padding:10px 14px calc(var(--safe-b,0px) + 12px);overflow-x:auto}
+.qt{flex:1;min-width:84px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:18px;background:var(--card);border-top:5px solid var(--tc);box-shadow:var(--shadow)}
+.qt b{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--tc)}
+.qt .num{font-size:30px}
+.qt.bump{animation:nl-pop .4s ease}
+.qpod{display:flex;align-items:flex-end;gap:12px;height:36vh;max-width:640px}
+.qpod>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;animation:nlPd .6s cubic-bezier(.2,1.3,.4,1) both}
+.qpod i{display:block;width:100%;height:var(--h);border-radius:16px 16px 6px 6px;background:var(--tc)}
+.qpod b{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--tc)}

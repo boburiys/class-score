@@ -441,11 +441,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', board: 'grammar', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', board: 'grammar', quiz: 'today', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +454,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -640,7 +640,8 @@ function renderTools(tool) {
   app.innerHTML = `<div class="top"><a class="ibtn" href="${liveState() ? `#/live/${liveState().c}/${encodeURIComponent(liveState().g)}` : '#/'}" aria-label="Back">‹</a><h1>Class tools<small>${g ? esc(g.name) : 'No group yet'}</small></h1>
       ${gs.length > 1 && tool !== 'timer' ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="seg ttabs">${tabs.map(([k, ic, l]) => `<button data-tool="${k}" class="${k === tool ? 'on' : ''}">${NL.ic(ic)} ${l}</button>`).join('')}</div>
-    <div id="tbody"></div>`;
+    <div id="tbody"></div>
+    <a class="bt qentry" href="#/quiz">${NL.ic('star')}<span><b>Team quiz battle</b><span>Questions made from the grammar you've taught. Teams, points, a winner.</span></span>›</a>`;
   app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { location.replace('#/tools/' + b.dataset.tool); });
   const sel = $('#tg'); if (sel) sel.onchange = () => { sessionStorage.setItem('nl.toolsG', sel.value); route(); };
   const body = $('#tbody');
@@ -740,6 +741,7 @@ function searchIndex() {
   if (L) act('Back to the live class', 'Class running now', `#/live/${L.c}/${encodeURIComponent(L.g)}`, 'clock', 'live timer');
   act('Pick a name', 'Fair random picker', '#/tools/pick', 'users', 'random student choose');
   act('Make teams', 'Balanced or random', '#/tools/teams', 'layers', 'groups split');
+  act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
   act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
   act('Timetable', 'This week, class days', '#/week', 'cal', 'schedule calendar week days');
   act('Weekly report', 'A picture to share', '#/report', 'up', 'parents admin share summary');
@@ -1113,6 +1115,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.5', 'star', 'Team quiz battle', 'Pick units and teams; the app makes the questions from its grammar notes. Reveal, tap the winning team, crown a champion.'],
   ['1.4', 'teach', 'Board mode', 'Every grammar point becomes projector slides: the form, find-the-mistake with a tap to reveal, examples, and rules to copy.'],
   ['1.3', 'bag', 'Tomorrow, ready', 'From 3 pm Home shows tomorrow\'s classes: time, plan ready or not, materials, homework to check. Plus a backup reminder every two weeks.'],
   ['1.2', 'chat', 'Notes and feedback', 'A Note button in Live class, "How it went" on every lesson, and a feedback message you can write for any student in Scores.'],
@@ -1191,6 +1194,80 @@ function renderGrammar(code) {
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
 }
+/* ---------- TEAM QUIZ BATTLE (#/quiz): questions made from the grammar already taught ---------- */
+const strip2 = t => (t || '').replace(/\*\*?/g, '');
+function quizQuestions(codes, n) {
+  const qs = [];
+  codes.forEach(c => { const e = G()[c]; if (!e || e.cafe) return;
+    (e.traps || []).forEach(([w, r]) => { const W = strip2(w), R = strip2(r); if (W && R && W !== R && W.length < 70 && !/[\/…]/.test(W + R)) qs.push({ c, kind: 'pick', q: 'Which one is correct?', opts: [R, W], ans: R }); });
+    const marks = [...new Set([...(e.ex || []), ...((e.form && e.form.rows.flat()) || [])].flatMap(x => [...String(x).matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1].trim())).filter(m => m.length <= 14))];
+    (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (!m) return; const ans = m[1].trim(); const others = marks.filter(o => o.toLowerCase() !== ans.toLowerCase());
+      if (others.length < 2) return; const d = others.sort(() => Math.random() - .5).slice(0, 2);
+      const q = strip2(String(x).replace(m[0], '_____')); const start = /^_____/.test(q);
+      const fix = o => /^I\b/.test(o) ? o : start ? o[0].toUpperCase() + o.slice(1) : o[0].toLowerCase() + o.slice(1);
+      const opts = [...new Set([ans, ...d].map(fix))]; if (opts.length < 3) return;
+      qs.push({ c, kind: 'gap', q, opts, ans: fix(ans) }); });
+  });
+  const pick = qs.sort(() => Math.random() - .5).slice(0, n);
+  pick.forEach(q => { q.opts = q.opts.sort(() => Math.random() - .5); });
+  return pick;
+}
+let quizSt = null;
+function renderQuiz() {
+  const gs = groups(); const gid = toolsGid(); const t = gid ? taught(gid) : {};
+  const taughtCodes = ITEMS.filter(i => t[i.c] && G()[i.c] && !G()[i.c].cafe).map(i => i.c);
+  const nx = gid && nextFor(gid); const upto = nx ? nx.unit.n : 1;
+  if (!quizSt || quizSt.done === undefined) {
+    let units = new Set(JSON.parse(sessionStorage.getItem('nl.qU') || 'null') || [...new Set(taughtCodes.map(c => item(c).unit.n))].slice(-2));
+    if (!units.size) units.add(upto);
+    let n = +(sessionStorage.getItem('nl.qN') || 10), teams = +(sessionStorage.getItem('nl.teamN') || 2);
+    const avail = () => ITEMS.filter(i => units.has(i.unit.n) && G()[i.c] && !G()[i.c].cafe).map(i => i.c);
+    const draw = () => {
+      const count = quizQuestions(avail(), 999).length;
+      app.innerHTML = `<div class="top"><a class="ibtn" href="#/tools" aria-label="Back">‹</a><h1>Team quiz<small>Questions from the grammar you choose</small></h1></div>
+        <div class="card"><label class="f" style="margin-top:0">Units</label><div class="upick">${C.units.map(u => `<button data-u="${u.n}" class="${units.has(u.n) ? 'on' : ''}" style="--uh:${hue(u.n)}">${u.n}</button>`).join('')}</div>
+          <div class="hint">${count} questions available${taughtCodes.length ? ' · preselected: what this group has done lately' : ''}.</div>
+          <div class="row2" style="margin-top:12px"><div><label class="f">Questions</label><div class="stp"><button data-n="-">−</button><span><b class="num">${n}</b></span><button data-n="+">+</button></div></div>
+            <div><label class="f">Teams</label><div class="stp"><button data-t="-">−</button><span><b class="num">${teams}</b></span><button data-t="+">+</button></div></div></div></div>
+        <button class="btn bigbtn" id="qGo" ${count ? '' : 'disabled'}>${NL.ic('play')} Start the quiz</button>
+        <p class="hint" style="text-align:center">Show it on the projector. Reveal the answer, then tap the team that got it.</p>`;
+      app.querySelectorAll('.upick button').forEach(b => b.onclick = () => { const u = +b.dataset.u; units.has(u) ? units.delete(u) : units.add(u); sessionStorage.setItem('nl.qU', JSON.stringify([...units])); draw(); });
+      app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { n = Math.max(4, Math.min(30, n + (b.dataset.n === '+' ? 2 : -2))); sessionStorage.setItem('nl.qN', n); draw(); });
+      app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { teams = Math.max(2, Math.min(6, teams + (b.dataset.t === '+' ? 1 : -1))); sessionStorage.setItem('nl.teamN', teams); draw(); });
+      $('#qGo').onclick = () => { quizSt = { qs: quizQuestions(avail(), n), i: 0, shown: false, pts: Array(teams).fill(0), done: false }; NL.sfx('open'); playQuiz(); };
+    };
+    draw(); return;
+  }
+  playQuiz();
+}
+function playQuiz() {
+  const Q = quizSt; if (!Q) return renderQuiz();
+  document.documentElement.classList.add('board-on');
+  pageCleanup = () => document.documentElement.classList.remove('board-on');
+  const sb = () => `<div class="qsb">${Q.pts.map((p, k) => `<button class="qt" data-team="${k}" style="--tc:${TEAM_COLORS[k % 6]}"><b>${TEAM_NAMES[k % 6]}</b><span class="num">${p}</span></button>`).join('')}</div>`;
+  if (Q.done || Q.i >= Q.qs.length) {
+    Q.done = true; const order = Q.pts.map((p, k) => ({ p, k })).sort((a, b) => b.p - a.p); const win = order[0]; const tie = order[1] && order[1].p === win.p;
+    app.innerHTML = `<div class="board qz"><div class="bd-bar"><a href="#/tools" class="bd-x" id="qX">${NL.ic('x')}</a><span style="flex:1"></span></div>
+      <div class="bd-s"><div class="bd-k">Final score</div><h1 class="bd-t" style="color:${tie ? 'var(--text)' : TEAM_COLORS[win.k % 6]}">${tie ? "It's a tie!" : `${TEAM_NAMES[win.k % 6]} team wins!`}</h1>
+        <div class="qpod">${order.map((o, r) => `<div style="--tc:${TEAM_COLORS[o.k % 6]};--h:${Math.max(12, o.p / Math.max(1, win.p) * 100)}%;animation-delay:${r * .12}s"><span class="num">${o.p}</span><i></i><b>${TEAM_NAMES[o.k % 6]}</b></div>`).join('')}</div>
+        <div class="row2" style="margin-top:4vh;max-width:520px"><button class="btn" id="qAgain">${NL.ic('repeat')} New quiz</button><a class="btn ghost" href="#/tools">Done</a></div></div></div>`;
+    NL.sfx('done'); NL.burst(innerWidth / 2, innerHeight * .35, 40);
+    $('#qAgain').onclick = () => { quizSt = null; route(); }; $('#qX').onclick = () => { quizSt = null; };
+    return;
+  }
+  const q = Q.qs[Q.i]; const it = item(q.c);
+  app.innerHTML = `<div class="board qz" style="--uh:${hue(it.unit.n)}"><div class="bd-bar"><a href="#/tools" class="bd-x" id="qX" aria-label="Stop">${NL.ic('x')}</a><div class="bd-dots">${Q.qs.map((_, k) => `<i class="${k <= Q.i ? 'on' : ''}"></i>`).join('')}</div><span class="bd-n">${Q.i + 1} / ${Q.qs.length}</span></div>
+    <div class="bd-s ${Q.shown ? 'shown' : ''}" id="qS"><div class="bd-k">${q.c} · ${esc(G()[q.c].t)}</div><h2 class="qq">${esc(q.q)}</h2>
+      <div class="qo">${q.opts.map((o, k) => `<div class="qopt ${Q.shown ? (o === q.ans ? 'ok' : 'no') : ''}"><span>${'ABC'[k]}</span>${esc(o)}</div>`).join('')}</div>
+      <div class="qact">${Q.shown ? `<span class="hint">Tap the team that got it, or</span><button class="btn ghost" id="qNext">Nobody · next ›</button>` : `<button class="btn" id="qRev">Show the answer</button>`}</div></div>
+    ${sb()}</div>`;
+  $('#qX').onclick = () => { quizSt = null; };
+  if ($('#qRev')) $('#qRev').onclick = () => { Q.shown = true; NL.sfx('pop'); playQuiz(); };
+  if ($('#qNext')) $('#qNext').onclick = () => { Q.i++; Q.shown = false; playQuiz(); };
+  app.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { const k = +b.dataset.team; Q.pts[k]++; NL.sfx('done'); NL.haptic('strong');
+    const r = b.getBoundingClientRect(); NL.burst(r.left + r.width / 2, r.top, 14); if (!Q.shown) Q.shown = true; Q.i++; Q.shown = false; setTimeout(playQuiz, 380); b.classList.add('bump'); });
+}
+
 /* ---------- BOARD MODE (#/board/<code>): projector slides for a grammar point ---------- */
 function renderBoard(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/grammar'; return; }
