@@ -483,3 +483,21 @@ html.live-on #app{padding-bottom:calc(var(--safe-b) + 24px)}
 a.btn{text-decoration:none}
 :root[data-theme=light] .sum,:root[data-theme=dark] .sum{background:var(--card2)!important;border-color:var(--line)!important}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .sum{background:var(--card2)!important;border-color:var(--line)!important}}
+
+/* ---------- 3D Level Map (world.js) ---------- */
+.w3d{position:relative;border-radius:22px;overflow:hidden;margin:0 0 12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);isolation:isolate}
+.w3d.island{height:250px}
+.w3d.map{height:min(64vh,560px)}
+.w3d::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 40%,color-mix(in srgb,var(--card) 70%,transparent),transparent);opacity:1;transition:opacity .6s;pointer-events:none;z-index:2}
+.w3d.ready::before{opacity:0}
+.w3d-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;opacity:0;transition:opacity .6s ease}
+.w3d.ready .w3d-canvas{opacity:1}
+.w3d-labels{position:absolute;inset:0;pointer-events:none;z-index:3}
+.w3d-l{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;font:inherit;font-size:12px;font-weight:650;white-space:nowrap;
+  color:var(--text);background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px -6px rgba(0,0,0,.3),inset 0 0 0 1px var(--line);transition:opacity .3s}
+.w3d-l b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;color:#fff;background:hsl(var(--uh) 60% 50%)}
+.w3d-cap{position:absolute;left:14px;top:12px;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:1px}
+.w3d-cap b{font-size:15px;letter-spacing:-.2px}
+.w3d-cap span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:650}
+.w3d::after{content:"";position:absolute;left:0;right:0;top:0;height:74px;z-index:2;pointer-events:none;background:linear-gradient(var(--bg) 20%,transparent)}
+.w3d,.w3d *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

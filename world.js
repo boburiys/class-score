@@ -1,0 +1,273 @@
+// Next Level · the Level Map: the course as 12 floating isometric islands rising like a staircase.
+// One island per unit, five steps per island (x.1 x.2 x.3 x.4 Review). Taught steps are raised and lit in the
+// unit's colour; each group has a game pawn standing on its next class.
+// Look rules (DESIGN.md): soft clay materials, bevelled shapes, warm key light + studio reflections, fog in the
+// page colour for depth, motion that settles. Renders only while visible; slow idle at 30 fps.
+import * as THREE from './vendor/three/three.module.min.js';
+import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
+import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
+
+const U = new THREE.Vector3(-1, 0, -1).normalize();   // "up the screen": the way the path climbs
+const V = new THREE.Vector3(1, 0, -1).normalize();    // sideways on screen
+const STEP_ALONG = 2.95, ZIG = 1.25, RISE = 0.42;
+const CAM_DIR = new THREE.Vector3(1, 0.92, 1).normalize();
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const easeOutBack = t => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const hsl = (h, s, l) => new THREE.Color().setHSL(((h % 360) + 360) % 360 / 360, s, l, THREE.SRGBColorSpace);
+
+export function islandPos(i) {
+  return new THREE.Vector3().addScaledVector(U, i * STEP_ALONG).addScaledVector(V, (i % 2 ? 1 : -1) * ZIG * (i === 0 ? 0 : 1)).setY(i * RISE);
+}
+
+const GEO = {};
+function geos() {
+  if (GEO.top) return GEO;
+  GEO.top = new RoundedBoxGeometry(2.2, 0.34, 2.2, 4, 0.13);
+  GEO.soil = new RoundedBoxGeometry(2.08, 0.22, 2.08, 3, 0.09);
+  const rock = new THREE.CylinderGeometry(1.2, 0.28, 1.35, 7, 2); rock.translate(0, -0.78, 0);
+  const p = rock.attributes.position;   // knock the rock about a bit so it reads as stone, not a cone
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -0.2 && y > -1.4) { p.setX(i, p.getX(i) * (0.86 + 0.26 * hash(i))); p.setZ(i, p.getZ(i) * (0.86 + 0.26 * hash(i + 9))); } }
+  rock.computeVertexNormals(); GEO.rock = rock.toNonIndexed(); GEO.rock.computeVertexNormals();
+  GEO.step = new RoundedBoxGeometry(0.46, 1, 0.46, 3, 0.08);
+  GEO.trunk = new THREE.CylinderGeometry(0.035, 0.05, 0.22, 6); GEO.trunk.translate(0, 0.11, 0);
+  GEO.crown = new THREE.IcosahedronGeometry(0.2, 0); GEO.crown.translate(0, 0.36, 0);
+  GEO.crown2 = new THREE.IcosahedronGeometry(0.14, 0); GEO.crown2.translate(0.02, 0.54, 0.01);
+  GEO.stone = new RoundedBoxGeometry(0.42, 0.14, 0.42, 2, 0.06);
+  GEO.cloud = new THREE.SphereGeometry(0.3, 18, 12);
+  const prof = [[0, 0], [0.2, 0], [0.22, 0.03], [0.2, 0.06], [0.12, 0.1], [0.09, 0.2], [0.075, 0.3], [0.11, 0.33], [0, 0.36]].map(([x, y]) => new THREE.Vector2(x, y));
+  GEO.pawn = new THREE.LatheGeometry(prof, 28);
+  GEO.head = new THREE.SphereGeometry(0.11, 24, 16); GEO.head.translate(0, 0.45, 0);
+  GEO.flagPole = new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6); GEO.flagPole.translate(0, 0.21, 0);
+  const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0.2, -0.06); fl.lineTo(0, -0.12);
+  GEO.flag = new THREE.ShapeGeometry(fl); GEO.flag.translate(0.012, 0.42, 0);
+  GEO.ring = new THREE.TorusGeometry(0.3, 0.025, 8, 40); GEO.ring.rotateX(Math.PI / 2);
+  return GEO;
+}
+
+/**
+ * mount(el, { units, pawns, mode:'map'|'island', focus, dark, bg, onPick })
+ * units: [{ n, t, hue, steps:[{ c, done }] }]   pawns: [{ unit, step, color, name }]
+ * Returns { destroy(), update(opts) }.
+ */
+export function mount(el, opts) {
+  const G = geos();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;   // keeps the pastels clean (ACES greyed them)
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  el.appendChild(renderer.domElement);
+  renderer.domElement.className = 'w3d-canvas';
+  const labels = document.createElement('div'); labels.className = 'w3d-labels'; el.appendChild(labels);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+
+  const hemi = new THREE.HemisphereLight(0xfff4e8, 0xb8a58c, 1.1); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffe2c2, 2.4);
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
+  const sc = key.shadow.camera; sc.left = -9; sc.right = 9; sc.top = 9; sc.bottom = -9; sc.near = 1; sc.far = 60;
+  scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xbfd4ff, 0.0); scene.add(rim, rim.target);
+
+  const world = new THREE.Group(); scene.add(world);
+  const islands = [], clouds = [], pawnObjs = [], glows = [];
+  let theme = {};
+
+  function mat(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, ...o }); }
+
+  function build() {
+    world.clear(); islands.length = 0; clouds.length = 0; pawnObjs.length = 0; glows.length = 0;
+    const dark = opts.dark;
+    opts.units.forEach((u, i) => {
+      const g = new THREE.Group(); g.position.copy(islandPos(i)); g.userData = { unit: u.n, i, base: g.position.y, phase: hash(i) * 6.28 };
+      g.rotation.y = 0;
+      const top = new THREE.Mesh(G.top, mat(hsl(u.hue, dark ? 0.14 : 0.5, dark ? 0.34 : 0.7).lerp(new THREE.Color(dark ? 0x3a3630 : 0xf3ead8), dark ? 0.55 : 0.38), { roughness: 0.78 }));
+      top.castShadow = top.receiveShadow = true; g.add(top);
+      const soil = new THREE.Mesh(G.soil, mat(hsl(u.hue + 15, 0.3, dark ? 0.22 : 0.45))); soil.position.y = -0.2; soil.castShadow = true; g.add(soil);
+      const rock = new THREE.Mesh(G.rock, mat(hsl(26, dark ? 0.16 : 0.24, dark ? 0.2 : 0.42), { flatShading: true, roughness: 0.92 }));
+      rock.rotation.y = hash(i + 3) * 6.28; rock.castShadow = true; g.add(rock);
+      // five steps climbing corner to corner: the class staircase
+      u.steps.forEach((s, k) => {
+        const h = 0.16 + k * 0.11 + (s.done ? 0.07 : 0);
+        const m = s.done
+          ? mat(hsl(u.hue, 0.7, dark ? 0.55 : 0.56), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.55 : 0.12, roughness: 0.45 })
+          : mat(dark ? 0x57524a : 0xfaf6ee, { roughness: 0.55 });
+        const st = new THREE.Mesh(G.step, m); st.scale.y = h; st.position.set(-0.62 + k * 0.31, 0.17 + h / 2, 0.62 - k * 0.31);
+        st.castShadow = st.receiveShadow = true; st.userData = { c: s.c, k, top: 0.17 + h }; g.add(st);
+        if (s.done && dark) glows.push(st);
+        if (k === 4) {   // the review step carries a little flag
+          const pole = new THREE.Mesh(G.flagPole, mat(0xe9e2d4)); pole.position.set(st.position.x + 0.14, st.userData.top, st.position.z - 0.14); g.add(pole);
+          const flag = new THREE.Mesh(G.flag, mat(s.done ? hsl(u.hue, 0.75, 0.55) : (dark ? 0x6b655c : 0xd6cfc2), { side: THREE.DoubleSide, roughness: 0.6 }));
+          flag.position.copy(pole.position); flag.castShadow = true; g.add(flag); g.userData.flag = flag;
+        }
+      });
+      g.userData.steps = g.children.filter(c => c.userData && c.userData.c);
+      // trees on the free corners
+      const spots = [[0.62, 0.55], [0.72, -0.2], [-0.15, -0.72], [0.2, 0.78]];
+      spots.slice(0, 2 + Math.floor(hash(i + 7) * 2.5)).forEach(([x, z], k) => {
+        const t = new THREE.Group(); t.position.set(x + (hash(i * 9 + k) - 0.5) * 0.15, 0.17, z + (hash(i * 5 + k) - 0.5) * 0.15);
+        const s = 0.75 + hash(i * 3 + k) * 0.5; t.scale.setScalar(s);
+        const trunk = new THREE.Mesh(G.trunk, mat(dark ? 0x4a3a2c : 0x9a7a5c)); trunk.castShadow = true;
+        const green = hsl(105 + hash(i + k) * 40, dark ? 0.24 : 0.34, dark ? 0.32 : 0.42 + hash(k + i) * 0.08);
+        const c1 = new THREE.Mesh(G.crown, mat(green, { flatShading: true })); c1.castShadow = true;
+        const c2 = new THREE.Mesh(G.crown2, mat(green.clone().offsetHSL(0, 0, 0.06), { flatShading: true })); c2.castShadow = true;
+        t.add(trunk, c1, c2); t.rotation.y = hash(k + i * 2) * 6; g.add(t);
+      });
+      world.add(g); islands.push(g);
+      // stepping stones to the next island
+      if (i < opts.units.length - 1) {
+        const a = islandPos(i), b = islandPos(i + 1); const lit = u.steps.every(s => s.done);
+        for (let k = 1; k <= 3; k++) {
+          const f = k / 4, p = a.clone().lerp(b, f); p.y = a.y + (b.y - a.y) * f + 0.05 + Math.sin(f * Math.PI) * 0.2;
+          const sMesh = new THREE.Mesh(G.stone, lit ? mat(hsl(u.hue, 0.6, dark ? 0.5 : 0.62), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.4 : 0.05 }) : mat(dark ? 0x34312c : 0xe6dfd2));
+          sMesh.position.copy(p); sMesh.rotation.y = hash(i * 4 + k) * 1.2; sMesh.castShadow = sMesh.receiveShadow = true;
+          sMesh.userData = { base: p.y, phase: hash(i * 7 + k) * 6.28 }; world.add(sMesh); clouds.push(sMesh);
+        }
+      }
+      // a soft cloud now and then, below the path
+      if (i % 2 === 0) {
+        const cl = new THREE.Group(); const cm = mat(dark ? 0x5a5c66 : 0xffffff, { roughness: 1, transparent: true, opacity: dark ? 0.35 : 0.92, envMapIntensity: 0.2 });
+        [[0, 0, 0, 1], [0.32, -0.04, 0.05, 0.8], [-0.3, -0.06, -0.02, 0.75], [0.1, 0.12, -0.1, 0.7]].forEach(([x, y, z, s]) => { const m = new THREE.Mesh(G.cloud, cm); m.position.set(x, y, z); m.scale.set(s * 1.3, s * 0.75, s); cl.add(m); });
+        cl.position.copy(islandPos(i)).addScaledVector(V, (i % 4 ? -1 : 1) * 2.4).add(new THREE.Vector3(0, -1.1, 0));
+        cl.userData = { drift: true, base: cl.position.clone(), phase: hash(i + 11) * 6.28 }; world.add(cl); clouds.push(cl);
+      }
+      // labels
+    });
+    // pawns: one per group, on its next step
+    (opts.pawns || []).forEach((p, k) => {
+      const isl = islands.find(g => g.userData.unit === p.unit); if (!isl) return;
+      const st = isl.userData.steps[p.step] || isl.userData.steps[0];
+      const pg = new THREE.Group();
+      const m = mat(p.color, { roughness: 0.32, metalness: 0.05, envMapIntensity: 0.9 });
+      const body = new THREE.Mesh(G.pawn, m); body.castShadow = true;
+      const head = new THREE.Mesh(G.head, m); head.castShadow = true;
+      const ring = new THREE.Mesh(G.ring, new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.55 }));
+      ring.position.y = 0.01; pg.add(body, head, ring);
+      pg.scale.setScalar(0.9);
+      const off = (opts.pawns.filter(q => q.unit === p.unit && q.step === p.step).indexOf(p)) * 0.16;
+      pg.position.set(st.position.x + off, st.userData.top, st.position.z + off);
+      pg.userData = { phase: k * 1.7, ring, base: st.userData.top };
+      isl.add(pg); pawnObjs.push(pg);
+    });
+    labels.innerHTML = opts.units.map(u => `<button class="w3d-l" data-u="${u.n}" style="--uh:${u.hue}"><b>${u.n}</b><span>${u.t}</span></button>`).join('');
+    labels.querySelectorAll('.w3d-l').forEach(b => b.onclick = () => opts.onPick && opts.onPick(+b.dataset.u));
+  }
+
+  function applyTheme() {
+    const dark = opts.dark;
+    const bg = new THREE.Color(opts.bg || (dark ? '#12110f' : '#f4f2ed'));
+    scene.background = bg; scene.fog = new THREE.Fog(bg, 40, 72);   // only the far islands melt into the page
+    hemi.color.set(dark ? 0x9aa6c8 : 0xfff4e8); hemi.groundColor.set(dark ? 0x2a2620 : 0xc4b096); hemi.intensity = dark ? 0.7 : 0.55;
+    key.color.set(dark ? 0xb8c6ff : 0xffe2c2); key.intensity = dark ? 1.7 : 2.9;
+    rim.intensity = dark ? 1.1 : 0.35; rim.color.set(dark ? 0xff9a7c : 0xbfd4ff);
+    renderer.toneMappingExposure = dark ? 1.0 : 0.95;
+    scene.environmentIntensity = dark ? 0.25 : 0.42;
+    theme = { dark };
+  }
+
+  // ---------- camera: follows a point along the path; drag to climb ----------
+  const target = new THREE.Vector3(); let pathT = 0, pathV = 0, aim = 0;
+  const focusIdx = () => Math.max(0, opts.units.findIndex(u => u.n === opts.focus));
+  function pointOnPath(t) { const i = Math.floor(t), f = t - i; const a = islandPos(Math.max(0, Math.min(11, i))), b = islandPos(Math.max(0, Math.min(11, i + 1))); return a.lerp(b, f); }
+  function resize() {
+    const w = el.clientWidth || 300, h = el.clientHeight || 300; renderer.setSize(w, h, false);
+    const half = opts.mode === 'island' ? 2.05 : 4.3; const asp = w / h;
+    const hw = Math.max(half * asp, opts.mode === 'island' ? 2.6 : 3.2); const hh = hw / asp;
+    cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix(); dirty = true;
+  }
+  function placeCamera() {
+    target.copy(pointOnPath(pathT)); target.y += opts.mode === 'island' ? 0.15 : 0.6;
+    cam.position.copy(target).addScaledVector(CAM_DIR, 30); cam.lookAt(target);
+    key.position.copy(target).add(new THREE.Vector3(-6, 12, 4)); key.target.position.copy(target);
+    rim.position.copy(target).add(new THREE.Vector3(-4, 3, -10)); rim.target.position.copy(target);
+  }
+
+  // ---------- input ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null, moved = 0;
+  const cv = renderer.domElement;
+  cv.style.touchAction = opts.mode === 'map' ? 'none' : 'pan-y';
+  cv.addEventListener('pointerdown', e => { down = { y: e.clientY, x: e.clientX, t: performance.now(), pt: pathT }; moved = 0; pathV = 0; cv.setPointerCapture(e.pointerId); wake(); });
+  cv.addEventListener('pointermove', e => {
+    if (!down) return; const dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dy), Math.abs(e.clientX - down.x));
+    if (opts.mode === 'map') { const per = el.clientHeight / 4.6; const nt = down.pt + dy / per; pathV = (nt - pathT); pathT = aim = Math.max(-0.3, Math.min(11.3, nt)); dirty = true; wake(); }
+  });
+  cv.addEventListener('pointerup', e => {
+    if (!down) return; const tap = moved < 8; down = null;
+    if (tap) {
+      const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(islands, true)[0];
+      if (hit) { let o = hit.object; while (o && !o.userData.unit) o = o.parent; if (o) { bounce(o); opts.onPick && opts.onPick(o.userData.unit, hit.object.userData.c); } }
+    } else if (opts.mode === 'map') { aim = Math.max(0, Math.min(11, Math.round(pathT + pathV * 6))); }
+  });
+  function bounce(o) { o.userData.bounce = performance.now(); wake(); }
+
+  // ---------- loop ----------
+  let raf = 0, dirty = true, visible = true, t0 = performance.now(), lastFrame = 0, wakeUntil = 0;
+  function wake() { wakeUntil = performance.now() + 1500; if (!raf && visible) raf = requestAnimationFrame(frame); }
+  function frame(now) {
+    raf = 0; if (!visible) return;
+    const idle = now > wakeUntil;
+    if (idle && now - lastFrame < 33 && !dirty) { raf = requestAnimationFrame(frame); return; }   // 30 fps when calm
+    lastFrame = now; dirty = false;
+    const t = (now - t0) / 1000;
+    if (!down) { pathT += (aim - pathT) * 0.12; }
+    placeCamera();
+    islands.forEach((g, i) => {
+      const enter = Math.min(1, Math.max(0, (t - 0.05 - Math.abs(i - focusIdx()) * 0.06) / 0.7));
+      const e = still ? 1 : easeOutBack(enter);
+      let y = g.userData.base + (still ? 0 : Math.sin(t * 0.6 + g.userData.phase) * 0.05) - (1 - e) * 1.6;
+      if (g.userData.bounce) { const k = (now - g.userData.bounce) / 450; if (k < 1) y += Math.sin(k * Math.PI) * 0.18 * (1 - k); else g.userData.bounce = 0; }
+      g.position.y = y; g.scale.setScalar(0.6 + 0.4 * Math.min(1, e));
+      if (g.userData.flag && !still) g.userData.flag.rotation.y = Math.sin(t * 2.2 + i) * 0.25;
+    });
+    clouds.forEach(c => {
+      if (still) return;
+      if (c.userData.drift) { c.position.copy(c.userData.base).addScaledVector(V, Math.sin(t * 0.12 + c.userData.phase) * 0.6); }
+      else c.position.y = c.userData.base + Math.sin(t * 0.8 + c.userData.phase) * 0.05;
+    });
+    pawnObjs.forEach(p => {
+      if (still) return;
+      const hop = Math.max(0, Math.sin(t * 2.4 + p.userData.phase));
+      p.position.y = p.userData.base + Math.pow(hop, 3) * 0.12;
+      p.rotation.y = t * 0.6 + p.userData.phase;
+      const s = 0.9 + (1 - Math.pow(hop, 3)) * 0.03; p.scale.set(0.9 + (hop < 0.05 ? 0.03 : 0), s, 0.9 + (hop < 0.05 ? 0.03 : 0));
+      p.userData.ring.scale.setScalar(1 + ((t * 0.7 + p.userData.phase) % 1) * 0.8);
+      p.userData.ring.material.opacity = 0.55 * (1 - ((t * 0.7 + p.userData.phase) % 1));
+    });
+    if (theme.dark) glows.forEach((s, k) => { s.material.emissiveIntensity = 0.45 + Math.sin(t * 1.3 + k) * 0.12; });
+    renderer.render(scene, cam);
+    // labels follow their islands
+    const w = el.clientWidth, h = el.clientHeight, v = new THREE.Vector3();
+    labels.querySelectorAll('.w3d-l').forEach((b, i) => {
+      const g = islands[i]; if (!g) return;
+      v.copy(g.position).add(new THREE.Vector3(0, -1.55, 0)).project(cam);
+      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+      const on = y > 78 && y < h - 10 && (opts.mode === 'map' || g.userData.unit === opts.focus);
+      b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; b.style.opacity = on ? 1 : 0; b.style.pointerEvents = on ? 'auto' : 'none';
+    });
+    raf = requestAnimationFrame(frame);
+  }
+
+  const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) wake(); });
+  io.observe(el);
+  const ro = new ResizeObserver(resize); ro.observe(el);
+  const onVis = () => { visible = document.visibilityState === 'visible'; if (visible) wake(); };
+  document.addEventListener('visibilitychange', onVis);
+
+  applyTheme(); build();
+  pathT = aim = focusIdx() + (opts.mode === 'map' ? 0.9 : 0);
+  if (opts.mode === 'map') pathT = aim = Math.min(11, Math.max(0, focusIdx() + 0.9));
+  resize(); placeCamera(); wake();
+
+  return {
+    update(o) { Object.assign(opts, o); applyTheme(); build(); dirty = true; wake(); },
+    destroy() { cancelAnimationFrame(raf); raf = 0; visible = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
+      renderer.dispose(); pmrem.dispose(); scene.traverse(o => { if (o.material) o.material.dispose(); }); el.innerHTML = ''; },
+    renderer,
+  };
+}

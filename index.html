@@ -369,6 +369,31 @@ const shortDate = s => parseDate(s).toLocaleDateString('en-US', { month: 'short'
 const firstLine = s => (s || '').split('\n').map(x => x.trim()).find(Boolean) || '';
 const hasPlan = c => { const p = db.plans[c]; return !!(p && (FIELDS.some(([k]) => (p[k] || '').trim()) || (p.steps || []).length)); };
 
+/* ---------- 3D Level Map (world.js, loaded only when a 3D view is on screen) ---------- */
+const PAWN_COLORS = ['#ff7051', '#3d8fd1', '#2fa866', '#e3a21a'];
+function worldOpts() {
+  const gs = groups();
+  const units = C.units.map(u => ({ n: u.n, t: esc(u.t), hue: hue(u.n),
+    steps: ITEMS.filter(i => i.unit === u).map(i => ({ c: i.c, done: gs.some(g => taught(g.id)[i.c]) })) }));
+  const pawns = gs.map((g, k) => { const nx = nextFor(g.id) || ITEMS[ITEMS.length - 1];
+    return { unit: nx.unit.n, step: ITEMS.filter(i => i.unit === nx.unit).indexOf(nx), color: PAWN_COLORS[k % 4], name: g.name }; });
+  const focus = pawns.length ? pawns[0].unit : 1;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  return { units, pawns, focus, dark: isDark(), bg };
+}
+let worldInst = null;
+function mountWorld(el, mode, onPick) {
+  let dead = false;
+  if (!window.WebGLRenderingContext) { el.remove(); return () => {}; }
+  import('./world.js').then(m => {
+    if (dead || !el.isConnected) return;
+    try { worldInst = m.mount(el, { ...worldOpts(), mode, onPick }); el.classList.add('ready'); }
+    catch (e) { console.warn('3D off:', e); el.remove(); }
+  }).catch(e => { console.warn('3D off:', e); el.remove(); });
+  return () => { dead = true; if (worldInst) { worldInst.destroy(); worldInst = null; } };
+}
+function refreshWorldTheme() { if (worldInst) setTimeout(() => worldInst && worldInst.update({ dark: isDark(), bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }), 30); }
+
 /* =========================================================
    UI helpers
    ========================================================= */
@@ -438,7 +463,7 @@ function setTheme(t) {
   const root = document.documentElement; root.classList.add('theming');
   try { localStorage.setItem('nl.theme', t); } catch (e) {}
   if (t === 'system') delete root.dataset.theme; else root.dataset.theme = t;
-  syncThemeColor(); setTimeout(() => root.classList.remove('theming'), 400);
+  syncThemeColor(); setTimeout(() => root.classList.remove('theming'), 400); refreshWorldTheme();
 }
 // day/night rocker (common.js): charge/drain the dots, lean, snap, then reveal the new theme from the switch
 function rockerToggle(e) {
@@ -486,10 +511,14 @@ function renderToday() {
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>Next Level<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       ${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
     ${liveBar}
+    ${gs.length ? `<div class="w3d island" id="w3d"><div class="w3d-cap"><b>Level map</b><span>Tap an island</span></div></div>` : ''}
     ${cards ? `<div class="ggrid">${cards}</div>` : `<div class="card"><b>No groups yet.</b><p class="muted">Add your first group in Scores and it shows up here, ready for class.</p><a class="chip" href="scores.html">${NL.ic('plus')} Add a group</a></div>`}`;
   $('#themeBtn').onclick = rockerToggle;
+  const offs = [];
   if (liveBar) { const iv = setInterval(() => { const l = liveState(); const el = $('[data-live-left]'); if (!l || !el) return; el.textContent = liveNow(l, liveSteps(l.c)).left; }, 15000);
-    pageCleanup = () => clearInterval(iv); }
+    offs.push(() => clearInterval(iv)); }
+  if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => { sessionStorage.setItem('nl.open', String(n)); location.hash = '#/course'; }));
+  pageCleanup = () => offs.forEach(f => f());
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, 'Mark taught',
@@ -665,9 +694,16 @@ function renderCourse() {
       <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">5 classes · ${planned} planned · p.${u.lessons[0].p}–${u.review}</span></span></summary>${rows}</details>`;
   }).join('');
   app.innerHTML = `<div class="top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1></div>
+    <div class="w3d map" id="w3d"><div class="w3d-cap"><b>${ITEMS.filter(i => gs.some(g => taught(g.id)[i.c])).length} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island</span></div></div>
     ${gs.length > 1 ? `<p class="sub" style="margin:-4px 4px 10px">Dots = groups (${gs.map(g => esc(g.name)).join(', ')}). Green = taught.</p>` : ''}
     ${units}<p class="sub" style="margin:12px 4px">${esc(C.hubs)}</p>`;
   app.querySelectorAll('details.unit').forEach(d => d.addEventListener('toggle', () => { if (d.open) sessionStorage.setItem('nl.open', d.dataset.u); }));
+  pageCleanup = mountWorld($('#w3d'), 'map', n => {
+    const d = app.querySelector(`details.unit[data-u="${n}"]`); if (!d) return;
+    app.querySelectorAll('details.unit[open]').forEach(x => { if (x !== d) x.open = false; });
+    d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  });
+  const op = app.querySelector('details.unit[open]'); if (op && sessionStorage.getItem('nl.scrollUnit')) { sessionStorage.removeItem('nl.scrollUnit'); op.scrollIntoView({ block: 'start' }); }
 }
 
 /* ---------- LESSON ---------- */
