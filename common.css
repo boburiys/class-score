@@ -864,3 +864,16 @@ a.linkbtn{text-decoration:none}
 .hist:first-child{border-top:0}
 .hist>div{flex:1;min-width:0}.hist b{display:block;font-size:14.5px}.hist span{display:block;font-size:12.5px;color:var(--muted)}
 .hist .gd{box-shadow:none}
+
+/* ================= v1.3 TOMORROW + BACKUP ================= */
+.bento .t-tmr{grid-column:1/-1}
+.t-tmr .tm{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.t-tmr .tk+.tm{border-top:0;margin-top:4px}
+.t-tmr .tt2{width:46px;font-weight:800;font-variant-numeric:tabular-nums;flex:none}
+.t-tmr .tb{flex:1;min-width:0}.t-tmr .tb b{display:block;font-size:15px}
+.t-tmr .tb span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-tmr .tb em{color:var(--amber);font-style:normal;font-weight:650}
+.t-tmr .tok{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--amber);flex:none}
+.t-tmr .tok.ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.t-tmr .tok .ic{width:16px;height:16px}
+.bkp{width:100%;text-align:left;margin:10px 0 0}

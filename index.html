@@ -827,6 +827,25 @@ function rollInfo(gid) { const sg = (scoreDb().groups || []).find(x => x.id === 
   const se = sg.sessions.find(x => x.date === today()), n = sg.students.filter(st => st.active).length, ab = se ? Object.values(se.records).filter(r => r.absent).length : 0;
   return { n, here: n - ab, taken: !!se }; }
 
+/* ---------- BACKUP reminder + TOMORROW prep ---------- */
+function doBackup() {
+  const text = JSON.stringify({ app: 'next-level', saved: new Date().toISOString(), nextLevel: db, classScore: scoreDb() }, null, 1);
+  const blob = new Blob([text], { type: 'application/json' }); const name = `next-level-backup-${today()}.json`;
+  const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+  try { localStorage.setItem('nl.lastBackup', today()); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).catch(() => {}); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+}
+function backupDue() {
+  const used = Object.values(db.progress || {}).some(t => Object.keys(t).length) || Object.values(db.plans || {}).some(p => p.updated);
+  if (!used) return null; const lb = localStorage.getItem('nl.lastBackup'); if (!lb) return 'never';
+  const days = Math.round((parseDate(today()) - parseDate(lb)) / 864e5); return days >= 14 ? `${days} days ago` : null;
+}
+function tomorrowList() {
+  const t = addDays(new Date(), 1), ds = dateStr(t);
+  return groups().map(g => { const p = projection(g.id, 6).find(x => x.ds === ds); return p ? { g, at: p.at, it: p.it } : null; }).filter(Boolean).sort((a, b) => a.at - b.at);
+}
+
 /* ---------- INSIGHTS: what the numbers mean (shared by Home, Scores, reports) ---------- */
 const PAWN = gid => PAWN_COLORS[Math.max(0, groups().findIndex(g => g.id === gid)) % 4];
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -911,9 +930,9 @@ function renderToday() {
       <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
     <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats${I.watch[0] ? '&s=' + encodeURIComponent(I.watch[0].sid) : ''}"><div class="tk">${NL.ic('warn')} Watch</div>
       ${I.watch.length ? `<ul>${I.watch.slice(0, 3).map(w => `<li><b>${esc(w.name)}</b><span>${esc(w.why)}</span></li>`).join('')}</ul>${I.watch.length > 3 ? `<div class="more3">+${I.watch.length - 3} more</div>` : ''}` : `<p class="calm">Nobody is slipping. Nice.</p>`}</a>
+    ${hook ? `<a class="bt t-hook" href="#/bank/${hook.id}" style="--h:${(window.BANK_KINDS[hook.k] || {}).hue || 20}"><div class="tk">${NL.ic('bulb')} Hook idea</div><div class="he">${hook.e}</div><b>${esc(hook.t)}</b><span class="sub">${hook.m} min · ${esc(hook.w)}</span></a>` : ''}
     <div class="bt t-tools"><div class="tk">${NL.ic('bolt')} Class tools</div><div class="tt3">
-      <a href="#/tools/pick">${NL.ic('users')}<span>Pick</span></a><a href="#/tools/teams">${NL.ic('layers')}<span>Teams</span></a><a href="#/tools/timer">${NL.ic('clock')}<span>Timer</span></a></div></div>
-    ${hook ? `<a class="bt t-hook" href="#/bank/${hook.id}" style="--h:${(window.BANK_KINDS[hook.k] || {}).hue || 20}"><div class="tk">${NL.ic('bulb')} Hook idea</div><div class="he">${hook.e}</div><b>${esc(hook.t)}</b><span class="sub">${hook.m} min · ${esc(hook.w)}</span></a>` : ''}`;
+      <a href="#/tools/pick">${NL.ic('users')}<span>Pick</span></a><a href="#/tools/teams">${NL.ic('layers')}<span>Teams</span></a><a href="#/tools/timer">${NL.ic('clock')}<span>Timer</span></a></div></div>`;
   const others = rows.filter(r => r !== focus).map(r => { const c = r.todayItem || r.nx;
     return `<div class="grw"><span class="gd" style="background:${PAWN(r.g.id)}"></span>
       <a class="gi" href="${c ? '#/lesson/' + c.c : '#/course'}"><b>${esc(r.g.name)}</b><span>${r.live ? 'Live now · ' : r.todayItem ? 'Taught today · ' : r.slot ? whenLabel(r.slot.at) + ' · ' : 'Next · '}${c ? `${label(c)} ${esc(c.review ? '' : c.t)}` : 'book finished'}</span></a>
@@ -926,11 +945,15 @@ function renderToday() {
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div></div>
-      ${tiles}</div>
+      ${(() => { const tl = new Date().getHours() >= 15 ? tomorrowList() : []; if (!tl.length) return tiles;
+        return `<section class="bt t-tmr"><div class="tk">${NL.ic('bag')} Tomorrow · get ready</div>${tl.map(x => { const pl = db.plans[x.it.c], hw = lastHw(x.g.id), mat = pl && firstLine(pl.materials);
+          return `<a class="tm" href="#/lesson/${x.it.c}"><span class="tt2">${hm(x.at)}</span><span class="tb"><b>${label(x.it)} ${esc(x.it.review ? '' : x.it.t)}</b><span>${esc(x.g.name)} · ${hasPlan(x.it.c) ? 'plan ready' : '<em>no plan yet</em>'}${mat ? ' · ' + esc(mat) : ''}</span>${hw ? `<span>Check HW: ${esc(hw.text)}</span>` : ''}</span><span class="tok ${hasPlan(x.it.c) ? 'ok' : ''}">${NL.ic(hasPlan(x.it.c) ? 'check' : 'plus')}</span></a>`; }).join('')}</section>` + tiles; })()}</div>
+    ${backupDue() ? `<button class="strip prep bkp" id="bkp"><span>${NL.ic('down')}</span><div><b>Back up your work</b><div>Last backup: ${backupDue()}. Everything lives only on this phone. One tap saves a file.</div></div></button>` : ''}
     ${others ? `<h3>Other groups</h3><div class="card glist">${others}</div>` : ''}
     <a class="linkbtn" href="#/report">${NL.ic('up')} This week's report</a>
     ${focus.nx && !focus.todayItem && !focus.live ? `<button class="linkbtn" data-done="${focus.g.id}" data-c="${focus.nx.c}">${NL.ic('flag')} Taught ${label(focus.nx)} without the timer? Mark it taught</button>` : ''}`;
   $('#themeBtn').onclick = rockerToggle;
+  if ($('#bkp')) $('#bkp').onclick = () => { doBackup(); setTimeout(route, 400); };
   const offs = [];
   if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => { sessionStorage.setItem('nl.open', String(n)); location.hash = '#/course'; }));
   pageCleanup = () => offs.forEach(f => f());
@@ -1090,6 +1113,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.3', 'bag', 'Tomorrow, ready', 'From 3 pm Home shows tomorrow\'s classes: time, plan ready or not, materials, homework to check. Plus a backup reminder every two weeks.'],
   ['1.2', 'chat', 'Notes and feedback', 'A Note button in Live class, "How it went" on every lesson, and a feedback message you can write for any student in Scores.'],
   ['1.1', 'users', 'Roll call + homework', 'Live class starts with "Who\'s here?". Absences and homework go straight into Scores, and the homework you set shows at the start of the next class.'],
   ['1.0', 'flag', 'Class done, properly', 'A progress ring, a unit-complete moment, and a quick "How did it go?" that saves your note into the plan.'],
@@ -1562,13 +1586,7 @@ function renderMore() {
   $('#covClear').onclick = () => ask('Remove all covers?', 'The books go back to colours. Your pictures in Photos are not touched.', 'Remove', async () => { await Covers.clear(); toast('Covers removed'); renderMore(); }, true);
   $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || 'F1'; save(); };
   $('#ss').onchange = e => { db.settings.subject = e.target.value.trim() || 'English'; save(); };
-  $('#exp').onclick = () => {
-    const text = JSON.stringify({ app: 'next-level', saved: new Date().toISOString(), nextLevel: db, classScore: scoreDb() }, null, 1);
-    const blob = new Blob([text], { type: 'application/json' }); const name = `next-level-backup-${today()}.json`;
-    const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  };
+  $('#exp').onclick = doBackup;
   $('#imp').onclick = () => $('#impF').click();
   $('#impF').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
