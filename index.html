@@ -441,11 +441,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', live: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', live: 'today', week: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +454,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -501,6 +501,121 @@ function syncThemeColor() { $('meta[name=theme-color]').setAttribute('content', 
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { syncThemeColor(); });
 syncThemeColor();
 
+/* ---------- TIMETABLE: class days + time per group, cancelled days, forecast ----------
+   db.schedule = { gid: { days:[1,3,5] (0 = Sunday), time:'14:00' } }, db.off = { gid: { 'YYYY-MM-DD': 1 } } */
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const schedOf = gid => (db.schedule || {})[gid] || null;
+const isOff = (gid, ds) => !!((db.off || {})[gid] || {})[ds];
+const atTime = (d, hm) => { const [h, m] = (hm || '09:00').split(':').map(Number); const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || 0, m || 0); return x; };
+/** upcoming class starts for a group, from the start of `from`'s day; skips cancelled days. */
+function slots(gid, from = new Date(), n = 60, includeOff = false) {
+  const sc = schedOf(gid); if (!sc || !sc.days || !sc.days.length) return [];
+  const out = []; let d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  for (let i = 0; i < 800 && out.length < n; i++, d = addDays(d, 1)) {
+    if (!sc.days.includes(d.getDay())) continue;
+    const off = isOff(gid, dateStr(d)); if (off && !includeOff) continue;
+    out.push({ at: atTime(d, sc.time), ds: dateStr(d), off });
+  }
+  return out;
+}
+/** the next class that still has to happen: today's counts until it is taught or 2 h past its start */
+function nextSlot(gid) {
+  const t = taught(gid), taughtToday = Object.values(t).some(v => v.date === today());
+  return slots(gid, new Date(), 8).find(s => s.ds === today() ? !taughtToday && Date.now() < s.at.getTime() + CLASS_MIN * 60000 : s.at > new Date()) || null;
+}
+/** lesson planned for each upcoming slot: the next untaught lessons in order */
+function projection(gid, n = 14) {
+  const t = taught(gid), left = ITEMS.filter(i => !t[i.c]), ss = slots(gid, new Date(), Math.min(n, left.length + 0));
+  const taughtToday = Object.values(t).some(v => v.date === today());
+  const fut = ss.filter(s => !(s.ds === today() && taughtToday));
+  return fut.map((s, k) => ({ ...s, it: left[k] })).filter(x => x.it);
+}
+function forecast(gid) { const t = taught(gid), left = ITEMS.filter(i => !t[i.c]).length; if (!left) return null;
+  const ss = slots(gid, new Date(), left + 1).filter(s => !(s.ds === today() && Object.values(t).some(v => v.date === today())));
+  return ss[left - 1] ? ss[left - 1].at : null; }
+const relDay = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(d); b.setHours(0, 0, 0, 0); const n = Math.round((b - a) / 864e5);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? DOW[b.getDay()] : b.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const whenLabel = d => { const mins = Math.round((d - Date.now()) / 60000);
+  if (mins <= 0 && mins > -CLASS_MIN) return 'now'; if (mins > 0 && mins < 90) return `in ${mins} min`; return `${relDay(d)} ${hm(d)}`; };
+function scheduleSheet(gid, after) {
+  const g = groups().find(x => x.id === gid); const sc = schedOf(gid) || { days: [], time: '14:00' }; const days = new Set(sc.days);
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  sheet(`<h4>${esc(g.name)}: class days</h4><p class="muted">Pick the days and start time. The timetable, the countdown on Home and the finish date come from this.</p>
+    <div class="dpick">${order.map(d => `<button data-d="${d}" class="${days.has(d) ? 'on' : ''}">${DOW[d].slice(0, 2)}</button>`).join('')}</div>
+    <label class="f">Starts at</label><input type="time" id="scT" value="${esc(sc.time || '14:00')}">
+    <button class="btn" id="scOk">${NL.ic('save')} Save</button>${sc.days.length ? `<button class="btn ghost" id="scClr">Clear timetable</button>` : `<button class="btn ghost" data-close>Cancel</button>`}`, (el, close) => {
+    el.querySelectorAll('.dpick button').forEach(b => b.onclick = () => { const d = +b.dataset.d; days.has(d) ? days.delete(d) : days.add(d); b.classList.toggle('on', days.has(d)); });
+    $('#scOk', el).onclick = () => { db.schedule = db.schedule || {}; db.schedule[gid] = { days: [...days].sort(), time: $('#scT', el).value || '14:00' }; save(); close(); toast('Timetable saved'); after ? after() : route(); };
+    const c = $('#scClr', el); if (c) c.onclick = () => { delete db.schedule[gid]; save(); close(); after ? after() : route(); };
+  });
+}
+function slotSheet(gid, s, it) {
+  const g = groups().find(x => x.id === gid);
+  db.off = db.off || {}; db.off[gid] = db.off[gid] || {};
+  sheet(`<h4>${relDay(s.at)} ${hm(s.at)} · ${esc(g.name)}</h4><p class="muted">${s.off ? 'This class is cancelled. Bring it back and the lessons move back one class.' : it ? `Planned: <b>${label(it)} ${esc(it.review ? '' : it.t)}</b>. Cancel it and every later lesson moves one class later.` : ''}</p>
+    ${!s.off && it ? `<a class="btn" href="#/lesson/${it.c}" data-close>${NL.ic('plan')} Open the plan</a>` : ''}
+    <button class="btn ${s.off ? '' : 'ghost'}" id="slOff">${s.off ? NL.ic('repeat') + ' Bring it back' : NL.ic('x') + ' Cancel this class (holiday, sick day)'}</button>
+    <button class="btn ghost" data-close>Close</button>`, (el, close) => {
+    $('#slOff', el).onclick = () => { if (s.off) delete db.off[gid][s.ds]; else db.off[gid][s.ds] = 1; save(); close(); NL.haptic(); toast(s.off ? 'Class is back on' : 'Cancelled. Later lessons moved one class.'); route(); };
+  });
+}
+
+/* ---------- WEEK: the timetable ---------- */
+function renderWeek(arg) {
+  const gs = groups(); const off = +(arg || 0) || 0;
+  const ws = addDays(weekStart(), off * 7);
+  const any = gs.some(g => schedOf(g.id));
+  const proj = Object.fromEntries(gs.map(g => [g.id, projection(g.id, 40)]));
+  const days = [...Array(7)].map((_, i) => addDays(ws, i));
+  const items = days.map(d => {
+    const ds = dateStr(d);
+    const list = gs.flatMap(g => {
+      const sc = schedOf(g.id); const out = [];
+      const tEntry = Object.entries(taught(g.id)).filter(([, v]) => v.date === ds).map(([c]) => item(c));
+      tEntry.forEach(it => out.push({ g, it, at: sc ? atTime(d, sc.time) : atTime(d, '00:00'), kind: 'done' }));
+      if (sc && sc.days.includes(d.getDay()) && !tEntry.length) {
+        const offd = isOff(g.id, ds); const p = proj[g.id].find(x => x.ds === ds);
+        if (atTime(d, sc.time) < new Date(Date.now() - CLASS_MIN * 60000) && !offd) out.push({ g, it: null, at: atTime(d, sc.time), kind: 'missed' });
+        else out.push({ g, it: p && p.it, at: atTime(d, sc.time), kind: offd ? 'off' : 'plan', s: { at: atTime(d, sc.time), ds, off: offd } });
+      }
+      return out;
+    }).sort((a, b) => a.at - b.at);
+    return { d, ds, list };
+  });
+  const tdS = today();
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">${NL.ic('home')}</a><h1>Timetable<small>${ws.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></h1>
+      <a class="ibtn" href="#/week/${off - 1}" aria-label="Previous week">‹</a><a class="ibtn" href="#/week/${off + 1}" aria-label="Next week">›</a></div>
+    <div class="wstrip">${items.map(x => `<a href="#d${x.ds}" class="${x.ds === tdS ? 'td' : ''}"><span>${DOW[x.d.getDay()].slice(0, 1)}</span><b>${x.d.getDate()}</b><i>${x.list.filter(c => c.kind !== 'off').map(c => `<em style="background:${PAWN(c.g.id)}"></em>`).join('')}</i></a>`).join('')}</div>
+    ${!any ? `<div class="card"><b>Add your class days</b><p class="muted" style="margin:4px 0 10px">Tell Next Level when each group meets. Then you get a week view, a countdown on Home and the date you'll finish the book.</p>
+      ${gs.map(g => `<button class="chip ghost" data-sch="${g.id}" style="margin:0 6px 6px 0"><span class="gd" style="background:${PAWN(g.id)}"></span>${esc(g.name)}</button>`).join('')}</div>` : ''}
+    ${items.map(x => `<section class="wday${x.ds === tdS ? ' td' : ''}" id="d${x.ds}"><h3>${x.ds === tdS ? 'Today · ' : ''}${x.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</h3>
+      ${x.list.length ? x.list.map((c, k) => `<button class="wcls ${c.kind}" data-k="${x.ds}|${k}" style="--uh:${c.it ? hue(c.it.unit.n) : 30};--pc:${PAWN(c.g.id)}">
+        <span class="wt">${c.kind === 'done' && !schedOf(c.g.id) ? '✓' : hm(c.at)}</span>
+        <span class="wb"><b>${c.it ? `${label(c.it)} ${esc(c.it.review ? '' : c.it.t)}` : c.kind === 'off' ? 'Cancelled' : c.kind === 'missed' ? 'Not marked taught · tap to fix' : 'Book finished'}</b>
+          <span>${esc(c.g.name)}${c.kind === 'done' ? ' · taught' : c.kind === 'plan' && c.it ? (hasPlan(c.it.c) ? ' · plan ready' : ' · no plan yet') : ''}</span></span>
+        <span class="wk2">${c.kind === 'done' ? NL.ic('check') : c.kind === 'off' ? NL.ic('x') : c.kind === 'missed' ? NL.ic('warn') : NL.ic('later')}</span></button>`).join('') : `<p class="free">Free</p>`}</section>`).join('')}
+    ${any ? `<h3>Groups</h3><div class="card glist">${gs.map(g => { const sc = schedOf(g.id), f = forecast(g.id);
+      return `<button class="grw2" data-sch="${g.id}"><span class="gd" style="background:${PAWN(g.id)}"></span><span class="gi"><b>${esc(g.name)}</b><span>${sc ? `${sc.days.map(d => DOW[d]).join(' · ')} at ${sc.time}` : 'No class days yet'}${f ? ` · finishes the book about ${f.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span></span>${NL.ic('edit')}</button>`; }).join('')}</div>` : ''}`;
+  const flat = Object.fromEntries(items.flatMap(x => x.list.map((c, k) => [`${x.ds}|${k}`, c])));
+  app.querySelectorAll('[data-sch]').forEach(b => b.onclick = () => scheduleSheet(b.dataset.sch));
+  app.querySelectorAll('.wcls').forEach(b => b.onclick = () => { const c = flat[b.dataset.k]; if (!c) return;
+    if (c.kind === 'done') { location.hash = '#/lesson/' + c.it.c; return; }
+    if (c.kind === 'missed') { const nx = nextFor(c.g.id), ds = dateStr(c.at);
+      sheet(`<h4>${relDay(c.at)} ${hm(c.at)} · ${esc(c.g.name)}</h4><p class="muted">Nothing was marked taught for this class.</p>
+        ${nx ? `<button class="btn" id="msT">${NL.ic('check')} I taught ${label(nx)} that day</button>` : ''}
+        <button class="btn ghost" id="msO">${NL.ic('x')} There was no class (holiday, sick day)</button><button class="btn ghost" data-close>Close</button>`, (el, close) => {
+        const t = $('#msT', el); if (t) t.onclick = () => { taught(c.g.id)[nx.c] = { date: ds }; save(); close(); NL.sfx('done'); toast(`${label(nx)} marked taught`); route(); };
+        $('#msO', el).onclick = () => { db.off = db.off || {}; (db.off[c.g.id] = db.off[c.g.id] || {})[ds] = 1; save(); close(); route(); };
+      }); return; }
+    slotSheet(c.g.id, c.s, c.it); });
+  app.querySelectorAll('.wstrip a').forEach(a => a.onclick = e => { e.preventDefault(); const t = $(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  if (off === 0) { const t = $('.wday.td'); if (t && t.offsetTop > innerHeight * .6) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30); }
+  // swipe between weeks
+  let sx = null; app.onpointerdown = e => { sx = e.clientX > 30 ? e.clientX : null; }; app.onpointerup = e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 80) location.hash = `#/week/${off + (dx < 0 ? 1 : -1)}`; };
+  pageCleanup = () => { app.onpointerdown = app.onpointerup = null; };
+}
+
 /* ---------- INSIGHTS: what the numbers mean (shared by Home, Scores, reports) ---------- */
 const PAWN = gid => PAWN_COLORS[Math.max(0, groups().findIndex(g => g.id === gid)) % 4];
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -533,7 +648,9 @@ function insights() {
     });
   });
   watch.sort((a, b) => b.sev - a.sev);
-  return { taughtWeek, days, now7, prev7, watch };
+  const plan = [0, 0, 0, 0, 0, 0, 0]; let plannedWeek = 0;
+  gs.forEach(g => slots(g.id, ws, 7).filter(x => x.at < we).forEach(x => { plan[(x.at.getDay() + 6) % 7]++; plannedWeek++; }));
+  return { taughtWeek, days, now7, prev7, watch, plan, plannedWeek };
 }
 
 /* ---------- TODAY: bento home ---------- */
@@ -547,14 +664,15 @@ function pickHook(code) {   // a hook from the Bank that fits the lesson's day (
 function renderToday() {
   const gs = groups(), lv = liveState();
   const rows = gs.map(g => { const t = taught(g.id); const ti = Object.entries(t).find(([, v]) => v.date === today());
-    return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id }; });
+    return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id, slot: nextSlot(g.id) }; });
   if (!gs.length) {
     app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
       <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a></div>`;
     $('#themeBtn').onclick = rockerToggle; return;
   }
   // the hero: the class running now, else the next group that has not been taught today
-  const focus = rows.find(r => r.live) || rows.find(r => !r.todayItem && r.nx) || rows[0];
+  const soon = rows.filter(r => !r.todayItem && r.nx && r.slot).sort((a, b) => a.slot.at - b.slot.at)[0];
+  const focus = rows.find(r => r.live) || soon || rows.find(r => !r.todayItem && r.nx) || rows[0];
   const fit = focus.live ? item(lv.c) : (focus.todayItem || focus.nx);
   const I = insights();
   const fp = fit && db.plans[fit.c];
@@ -562,7 +680,7 @@ function renderToday() {
   const hook = fit && pickHook(fit.c);
   const heroState = focus.live ? 'live' : focus.todayItem ? 'done' : 'next';
   const hero = fit ? `<section class="bt hero2" style="--uh:${hue(fit.unit.n)}">
-      <div class="bk"><span class="gd" style="background:${PAWN(focus.g.id)}"></span>${esc(focus.g.name)} · ${heroState === 'live' ? '<b class="lvtag">LIVE</b>' : heroState === 'done' ? 'taught today' : 'next class'}</div>
+      <div class="bk"><span class="gd" style="background:${PAWN(focus.g.id)}"></span><span>${esc(focus.g.name)} · ${heroState === 'live' ? '<b class="lvtag">LIVE</b>' : heroState === 'done' ? 'taught today' : focus.slot ? `next class · <b class="when">${whenLabel(focus.slot.at)}</b>` : 'next class'}</span></div>
       <a class="bh" href="#/lesson/${fit.c}">${label(fit)} ${esc(fit.review ? '' : fit.t)}</a>
       <div class="bm">Unit ${fit.unit.n} · ${esc(fit.unit.t)} · SB ${pages(fit)}</div>
       <div class="hchips">${hasPlan(fit.c) ? `<span class="hc ok">${NL.ic('check')} Plan ready</span>` : `<a class="hc warn" href="#/edit/${fit.c}">${NL.ic('plus')} No plan yet</a>`}
@@ -575,8 +693,8 @@ function renderToday() {
   const wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], tdi = (new Date().getDay() + 6) % 7;
   const trend = I.now7 != null && I.prev7 != null ? I.now7 - I.prev7 : null;
   const tiles = `
-    <a class="bt t-week" href="#/course"><div class="tk">This week</div><div class="tn"><span class="num">${I.taughtWeek}</span><span class="numl">classes taught</span></div>
-      <div class="wk">${wd.map((d, i) => `<span class="${i === tdi ? 'td' : ''}"><i style="--n:${Math.min(3, I.days[i])}"></i>${d}</span>`).join('')}</div></a>
+    <a class="bt t-week" href="#/week"><div class="tk">${NL.ic('cal')} This week</div><div class="tn"><span class="num">${I.taughtWeek}</span><span class="numl">${I.plannedWeek ? `of ${I.plannedWeek} taught` : 'classes taught'}</span></div>
+      <div class="wk">${wd.map((d, i) => `<span class="${i === tdi ? 'td' : ''}${I.plan[i] ? ' pl' : ''}"><i style="--n:${Math.min(3, I.days[i])}"></i>${d}</span>`).join('')}</div>${I.plannedWeek ? '' : '<div class="tset">Set class days ›</div>'}</a>
     <a class="bt t-avg" href="scores.html"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(1) : '–'}</span><span class="numl">/ 10 · 7 days</span></div>
       <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
     <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats"><div class="tk">${NL.ic('warn')} Watch</div>
@@ -584,7 +702,7 @@ function renderToday() {
     ${hook ? `<a class="bt t-hook" href="#/bank/${hook.id}" style="--h:${(window.BANK_KINDS[hook.k] || {}).hue || 20}"><div class="tk">${NL.ic('bulb')} Hook idea</div><div class="he">${hook.e}</div><b>${esc(hook.t)}</b><span class="sub">${hook.m} min · ${esc(hook.w)}</span></a>` : ''}`;
   const others = rows.filter(r => r !== focus).map(r => { const c = r.todayItem || r.nx;
     return `<div class="grw"><span class="gd" style="background:${PAWN(r.g.id)}"></span>
-      <a class="gi" href="${c ? '#/lesson/' + c.c : '#/course'}"><b>${esc(r.g.name)}</b><span>${r.live ? 'Live now · ' : r.todayItem ? 'Taught today · ' : 'Next · '}${c ? `${label(c)} ${esc(c.review ? '' : c.t)}` : 'book finished'}</span></a>
+      <a class="gi" href="${c ? '#/lesson/' + c.c : '#/course'}"><b>${esc(r.g.name)}</b><span>${r.live ? 'Live now · ' : r.todayItem ? 'Taught today · ' : r.slot ? whenLabel(r.slot.at) + ' · ' : 'Next · '}${c ? `${label(c)} ${esc(c.review ? '' : c.t)}` : 'book finished'}</span></a>
       ${c && !r.todayItem && !r.live ? `<a class="ib" href="#/live/${c.c}/${encodeURIComponent(r.g.id)}" aria-label="Start class">${NL.ic('play')}</a>` : ''}
       <a class="ib" href="scores.html?g=${encodeURIComponent(r.g.id)}${c ? '&l=' + c.c : ''}" aria-label="Score">${NL.ic('check')}</a>
       ${c && !r.todayItem ? `<button class="ib" data-done="${r.g.id}" data-c="${c.c}" aria-label="Mark taught">${NL.ic('flag')}</button>` : ''}
@@ -783,6 +901,7 @@ function renderCourse() {
   }).join('');
   app.innerHTML = `<div class="top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1></div>
     <div class="w3d map" id="w3d"><div class="w3d-cap"><b>${ITEMS.filter(i => gs.some(g => taught(g.id)[i.c])).length} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island</span></div></div>
+    ${gs.some(g => forecast(g.id)) ? `<a class="fcast" href="#/week">${NL.ic('flag')}<span>${gs.filter(g => forecast(g.id)).map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}
     ${gs.length > 1 ? `<p class="sub" style="margin:-4px 4px 10px">Dots = groups (${gs.map(g => esc(g.name)).join(', ')}). Green = taught.</p>` : ''}
     ${units}<p class="sub" style="margin:12px 4px">${esc(C.hubs)}</p>`;
   app.querySelectorAll('details.unit').forEach(d => d.addEventListener('toggle', () => { if (d.open) sessionStorage.setItem('nl.open', d.dataset.u); }));
@@ -1019,6 +1138,7 @@ function renderMore() {
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
     <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
     <h3>Appearance</h3>
     <div class="card"><div class="seg" id="themeSeg">${[['system', 'Auto'], ['light', 'Day'], ['dark', 'Night']].map(([k, l]) =>
