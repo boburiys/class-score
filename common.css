@@ -667,3 +667,54 @@ html.has-isl .dock:has(#tools:not(.hidden)) ~ #app,html.has-isl body:has(#tools:
 input[type=time]{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;outline:none;font:inherit;color:inherit}
 .fcast{display:flex;gap:10px;align-items:flex-start;text-decoration:none;color:inherit;background:var(--card);border-radius:16px;padding:11px 14px;margin:0 0 10px;font-size:13.5px;box-shadow:var(--shadow)}
 .fcast .ic{width:18px;height:18px;color:var(--accent);flex:none;margin-top:1px}
+
+/* ================= v0.7 CLASS TOOLS ================= */
+.live-act{grid-template-columns:.9fr 1fr 1.4fr!important}
+.bento .t-tools{grid-column:1/-1;padding-bottom:12px}
+.tt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tt3 a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 0 10px;border-radius:16px;background:var(--card2);text-decoration:none;color:var(--text);font-size:13px;font-weight:650}
+.tt3 .ic{width:22px;height:22px;color:var(--accent)}
+.gsel2{max-width:42%;background:var(--card);border:1px solid var(--line);border-radius:12px;height:40px;padding:0 10px;font:inherit;font-size:13px;color:inherit}
+.ttabs{margin-bottom:14px}
+.ttabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ttabs .ic{width:16px;height:16px}
+.reel{border-radius:26px;background:var(--card);box-shadow:var(--shadow);height:170px;display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer;margin-bottom:12px}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:52px;z-index:2;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(var(--card),transparent)}.reel::after{bottom:0;background:linear-gradient(transparent,var(--card))}
+.rwin{height:72px;overflow:hidden;width:100%}
+.rstrip span{display:block;height:72px;line-height:72px;text-align:center;font-size:38px;font-weight:800;letter-spacing:-1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16px}
+.rstrip span:only-child{font-size:20px;color:var(--muted);font-weight:650;letter-spacing:0}
+.rstrip .win{color:var(--accent)}
+.reel.hit{animation:nl-pop .5s ease}
+.bigbtn{height:56px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pkinfo{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 0}
+.lnk{color:var(--accent);font-weight:650;font-size:inherit}
+.pkchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pkchips span{padding:6px 11px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;font-weight:600}
+.pkchips span.used{opacity:.4;text-decoration:line-through}
+.tctl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.stp{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:16px;padding:4px;box-shadow:var(--shadow)}
+.stp button{width:40px;height:40px;border-radius:12px;background:var(--card2);font-size:22px;font-weight:700}
+.stp>span{display:flex;align-items:baseline;gap:5px;padding:0 6px}
+.stp .num{font-size:24px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.team{border-radius:20px;background:var(--card);box-shadow:var(--shadow);padding:12px 14px;border-top:5px solid var(--tc);animation:nl-rise .4s cubic-bezier(.2,.8,.2,1) both}
+.team .th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.team .th b{color:var(--tc);font-size:13px;text-transform:uppercase;letter-spacing:.8px}
+.team .th span{font-size:12px;color:var(--muted);font-weight:700}
+.team>div:not(.th){font-size:15.5px;font-weight:600;padding:3px 0}
+.tmr{position:relative;width:min(78vw,320px);aspect-ratio:1;margin:6px auto 16px;cursor:default}
+.tmr svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.tmr circle{fill:none;stroke:var(--card2);stroke-width:12}
+.tmr circle.p{stroke:var(--accent);stroke-linecap:round;transition:stroke .3s}
+.tmd{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tmd b{font-size:68px;font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums;line-height:1}
+.tmd span{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-top:6px}
+.tmr.low circle.p{stroke:var(--amber)}.tmr.low b{color:var(--amber)}
+.tmr.up b{color:var(--accent);animation:nl-pop .6s ease infinite}
+.tpre{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px}
+.tpre button{height:42px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:750;font-variant-numeric:tabular-nums}
+.tmr.fs{position:fixed;inset:0;width:auto;margin:0;z-index:90;background:var(--bg);aspect-ratio:auto;cursor:pointer}
+.tmr.fs svg{inset:auto;left:50%;top:50%;width:min(92vw,92vh);height:min(92vw,92vh);transform:translate(-50%,-50%) rotate(-90deg)}
+.tmr.fs .tmd b{font-size:min(28vw,30vh)}
+html.tmr-fs .dock,html.tmr-fs .isl{display:none}

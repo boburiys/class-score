@@ -441,11 +441,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', live: 'today', week: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', live: 'today', week: 'today', tools: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +454,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -616,6 +616,123 @@ function renderWeek(arg) {
   pageCleanup = () => { app.onpointerdown = app.onpointerup = null; };
 }
 
+/* ---------- CLASS TOOLS (#/tools/pick|teams|timer): name picker, team maker, big timer ---------- */
+const toolsGid = () => { const gs = groups(), l = liveState(), k = sessionStorage.getItem('nl.toolsG');
+  return (gs.find(g => g.id === k) || gs.find(g => l && g.id === l.g) || gs[0] || {}).id; };
+function presentStudents(gid) {
+  const g = (scoreDb().groups || []).find(x => x.id === gid); if (!g) return [];
+  const se = g.sessions.find(x => x.date === today()), rec = se ? se.records : {};
+  return g.students.filter(st => st.active && !(rec[st.id] && rec[st.id].absent));
+}
+function studentAvg(gid, sid, n = 6) { const g = (scoreDb().groups || []).find(x => x.id === gid); if (!g) return 5;
+  const v = g.sessions.slice().sort((a, b) => b.date.localeCompare(a.date)).map(se => recTotal(se.records[sid])).filter(x => x != null).slice(0, n);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 5; }
+const TEAM_COLORS = ['#ff7051', '#3d8fd1', '#2fa866', '#e3a21a', '#9a6bd1', '#d14f8a'];
+const TEAM_NAMES = ['Red', 'Blue', 'Green', 'Gold', 'Violet', 'Pink'];
+let timerSt = { total: 300, end: 0, left: 300, run: false };
+try { Object.assign(timerSt, JSON.parse(localStorage.getItem('nl.timer') || '{}')); } catch (e) {}
+const saveTimer = () => { try { localStorage.setItem('nl.timer', JSON.stringify(timerSt)); } catch (e) {} };
+function renderTools(tool) {
+  tool = ['pick', 'teams', 'timer'].includes(tool) ? tool : (sessionStorage.getItem('nl.tool') || 'pick');
+  sessionStorage.setItem('nl.tool', tool);
+  const gs = groups(), gid = toolsGid(), g = gs.find(x => x.id === gid);
+  const tabs = [['pick', 'users', 'Pick a name'], ['teams', 'layers', 'Teams'], ['timer', 'clock', 'Timer']];
+  app.innerHTML = `<div class="top"><a class="ibtn" href="${liveState() ? `#/live/${liveState().c}/${encodeURIComponent(liveState().g)}` : '#/'}" aria-label="Back">‹</a><h1>Class tools<small>${g ? esc(g.name) : 'No group yet'}</small></h1>
+      ${gs.length > 1 && tool !== 'timer' ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
+    <div class="seg ttabs">${tabs.map(([k, ic, l]) => `<button data-tool="${k}" class="${k === tool ? 'on' : ''}">${NL.ic(ic)} ${l}</button>`).join('')}</div>
+    <div id="tbody"></div>`;
+  app.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { location.replace('#/tools/' + b.dataset.tool); });
+  const sel = $('#tg'); if (sel) sel.onchange = () => { sessionStorage.setItem('nl.toolsG', sel.value); route(); };
+  const body = $('#tbody');
+  if (tool === 'timer') return toolTimer(body);
+  if (!g) { body.innerHTML = `<div class="card muted">Add a group in Scores first.</div>`; return; }
+  if (tool === 'pick') return toolPick(body, gid);
+  return toolTeams(body, gid);
+}
+function toolPick(body, gid) {
+  db.pick = db.pick || {}; const st = presentStudents(gid);
+  const round = () => (db.pick[gid] = (db.pick[gid] || []).filter(id => st.some(x => x.id === id)));
+  const left = () => st.filter(x => !round().includes(x.id));
+  body.innerHTML = `<div class="reel" id="reel"><div class="rwin"><div class="rstrip" id="rstrip"><span>Tap to pick</span></div></div></div>
+    <button class="btn bigbtn" id="pk">${NL.ic('users')} Pick a name</button>
+    <div class="pkinfo" id="pki"></div>
+    <div class="pkchips" id="pkc"></div>`;
+  const info = () => { const r = round(); $('#pki').innerHTML = `${r.length} of ${st.length} picked this round${r.length ? ' · <button class="lnk" id="pkr">Start a new round</button>' : ''} · absent students are skipped`;
+    $('#pkc').innerHTML = st.map(x => `<span class="${r.includes(x.id) ? 'used' : ''}">${esc(x.name)}</span>`).join('');
+    const rr = $('#pkr'); if (rr) rr.onclick = () => { db.pick[gid] = []; save(); info(); $('#rstrip').innerHTML = '<span>New round</span>'; $('#rstrip').style.transform = ''; }; };
+  info();
+  let busy = false;
+  const pick = () => {
+    if (busy || !st.length) return; busy = true;
+    let pool = left(); if (!pool.length) { db.pick[gid] = []; pool = st.slice(); }
+    const win = pool[Math.floor(Math.random() * pool.length)];
+    const names = []; for (let i = 0; i < 22; i++) names.push(st[Math.floor(Math.random() * st.length)].name); names.push(win.name);
+    const strip = $('#rstrip'); strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+    strip.innerHTML = names.map((n, i) => `<span class="${i === names.length - 1 ? 'win' : ''}">${esc(n)}</span>`).join('');
+    void strip.offsetHeight; const H = strip.firstElementChild.offsetHeight;
+    const still2 = still();
+    strip.style.transition = still2 ? 'none' : 'transform 2.2s cubic-bezier(.12,.75,.15,1)';
+    strip.style.transform = `translateY(${-H * (names.length - 1)}px)`;
+    let k = 0; const tickIv = still2 ? 0 : setInterval(() => { NL.sfx('detent'); if (++k > 16) clearInterval(tickIv); }, 70 + k * 6);
+    setTimeout(() => { clearInterval(tickIv); round().push(win.id); save(); info(); NL.sfx('pop'); NL.haptic('strong'); $('#reel').classList.add('hit'); setTimeout(() => $('#reel') && $('#reel').classList.remove('hit'), 600); busy = false; }, still2 ? 50 : 2250);
+  };
+  $('#pk').onclick = pick; $('#reel').onclick = pick;
+}
+function toolTeams(body, gid) {
+  const st = presentStudents(gid); let n = +(sessionStorage.getItem('nl.teamN') || 0) || Math.min(4, Math.max(2, Math.round(st.length / 4)));
+  let mode = sessionStorage.getItem('nl.teamM') || 'fair';
+  const make = () => {
+    const teams = [...Array(n)].map(() => []);
+    if (mode === 'fair') {   // snake draft by recent average, then shuffle names inside each team
+      const sorted = st.map(x => ({ ...x, a: studentAvg(gid, x.id) + Math.random() * .6 })).sort((a, b) => b.a - a.a);
+      sorted.forEach((x, i) => { const r = Math.floor(i / n), c = i % n; teams[r % 2 ? n - 1 - c : c].push(x); });
+    } else { const sh = st.slice().sort(() => Math.random() - .5); sh.forEach((x, i) => teams[i % n].push(x)); }
+    return teams;
+  };
+  const draw = () => {
+    const teams = make();
+    body.innerHTML = `<div class="tctl"><div class="stp"><button id="tmMinus">−</button><span><b class="num">${n}</b><span class="numl">teams</span></span><button id="tmPlus">+</button></div>
+      <div class="seg sm" id="tmM"><button data-m="fair" class="${mode === 'fair' ? 'on' : ''}">Balanced</button><button data-m="rand" class="${mode === 'rand' ? 'on' : ''}">Random</button></div></div>
+      <div class="teams">${teams.map((t, i) => `<div class="team" style="--tc:${TEAM_COLORS[i % 6]};animation-delay:${i * 60}ms"><div class="th"><b>${TEAM_NAMES[i % 6]}</b><span>${t.length}</span></div>${t.map(x => `<div>${esc(x.name)}</div>`).join('')}</div>`).join('')}</div>
+      <button class="btn bigbtn" id="tmGo">${NL.ic('repeat')} Shuffle again</button>
+      <p class="hint" style="text-align:center">${mode === 'fair' ? 'Balanced mixes strong and quieter students using their recent scores.' : 'Fully random.'} ${st.length} students here today.</p>`;
+    $("#tmMinus").onclick = () => { n = Math.max(2, n - 1); sessionStorage.setItem('nl.teamN', n); draw(); };
+    $("#tmPlus").onclick = () => { n = Math.min(6, Math.min(st.length || 2, n + 1)); sessionStorage.setItem('nl.teamN', n); draw(); };
+    body.querySelectorAll('#tmM button').forEach(b => b.onclick = () => { mode = b.dataset.m; sessionStorage.setItem('nl.teamM', mode); draw(); });
+    $('#tmGo').onclick = () => { NL.sfx('paper'); draw(); };
+  };
+  draw();
+}
+function toolTimer(body) {
+  const presets = [1, 2, 3, 5, 10, 15];
+  body.innerHTML = `<div class="tmr" id="tmr"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88"/><circle class="p" id="tmP" cx="100" cy="100" r="88"/></svg>
+      <div class="tmd"><b id="tmT">5:00</b><span id="tmS">ready</span></div></div>
+    <div class="tpre">${presets.map(m => `<button data-m="${m}">${m}′</button>`).join('')}<button data-m="+1">+1′</button></div>
+    <div class="row2"><button class="btn" id="tmGo">${NL.ic('play')} Start</button><button class="btn ghost" id="tmR">${NL.ic('repeat')} Reset</button></div>
+    <button class="linkbtn" id="tmF">${NL.ic('up')} Full screen for the class to see</button>`;
+  const C2 = 2 * Math.PI * 88; $('#tmP').style.strokeDasharray = C2;
+  let raf = 0, rang = false;
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const paint = () => {
+    const left = timerSt.run ? Math.max(0, (timerSt.end - Date.now()) / 1000) : timerSt.left;
+    const T = $('#tmT'); if (!T) return;
+    T.textContent = fmt(Math.ceil(left)); $('#tmP').style.strokeDashoffset = String(C2 * (1 - left / timerSt.total));
+    $('#tmS').textContent = timerSt.run ? 'running' : left <= 0 ? 'time is up' : left < timerSt.total ? 'paused' : 'ready';
+    $('#tmr').classList.toggle('low', left <= 10 && left > 0); $('#tmr').classList.toggle('up', left <= 0);
+    $('#tmGo').innerHTML = timerSt.run ? `${NL.ic('pause')} Pause` : `${NL.ic('play')} ${left < timerSt.total && left > 0 ? 'Resume' : 'Start'}`;
+    if (timerSt.run && left <= 0) { timerSt.run = false; timerSt.left = 0; saveTimer(); if (!rang) { rang = true; NL.sfx('chime'); setTimeout(() => NL.sfx('chime'), 900); NL.haptic('strong'); } }
+    raf = requestAnimationFrame(paint);
+  };
+  const setM = m => { timerSt = { total: m * 60, left: m * 60, end: 0, run: false }; rang = false; saveTimer(); };
+  body.querySelectorAll('.tpre button').forEach(b => b.onclick = () => { if (b.dataset.m === '+1') { if (timerSt.run) { timerSt.end += 60000; timerSt.total += 60; } else { timerSt.left += 60; timerSt.total += 60; } saveTimer(); } else setM(+b.dataset.m); });
+  $('#tmGo').onclick = () => { if (timerSt.run) { timerSt.left = Math.max(0, (timerSt.end - Date.now()) / 1000); timerSt.run = false; }
+    else { if (timerSt.left <= 0) timerSt.left = timerSt.total; timerSt.end = Date.now() + timerSt.left * 1000; timerSt.run = true; rang = false; } saveTimer(); };
+  $('#tmR').onclick = () => setM(timerSt.total / 60 >= 1 ? Math.round(timerSt.total / 60) : 5);
+  $('#tmF').onclick = () => { const el = $('#tmr'); el.classList.toggle('fs'); document.documentElement.classList.toggle('tmr-fs'); };
+  $('#tmr').onclick = e => { if ($('#tmr').classList.contains('fs')) { $('#tmr').classList.remove('fs'); document.documentElement.classList.remove('tmr-fs'); } };
+  paint(); pageCleanup = () => { cancelAnimationFrame(raf); document.documentElement.classList.remove('tmr-fs'); };
+}
+
 /* ---------- INSIGHTS: what the numbers mean (shared by Home, Scores, reports) ---------- */
 const PAWN = gid => PAWN_COLORS[Math.max(0, groups().findIndex(g => g.id === gid)) % 4];
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -699,6 +816,8 @@ function renderToday() {
       <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
     <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats"><div class="tk">${NL.ic('warn')} Watch</div>
       ${I.watch.length ? `<ul>${I.watch.slice(0, 3).map(w => `<li><b>${esc(w.name)}</b><span>${esc(w.why)}</span></li>`).join('')}</ul>${I.watch.length > 3 ? `<div class="more3">+${I.watch.length - 3} more</div>` : ''}` : `<p class="calm">Nobody is slipping. Nice.</p>`}</a>
+    <div class="bt t-tools"><div class="tk">${NL.ic('bolt')} Class tools</div><div class="tt3">
+      <a href="#/tools/pick">${NL.ic('users')}<span>Pick</span></a><a href="#/tools/teams">${NL.ic('layers')}<span>Teams</span></a><a href="#/tools/timer">${NL.ic('clock')}<span>Timer</span></a></div></div>
     ${hook ? `<a class="bt t-hook" href="#/bank/${hook.id}" style="--h:${(window.BANK_KINDS[hook.k] || {}).hue || 20}"><div class="tk">${NL.ic('bulb')} Hook idea</div><div class="he">${hook.e}</div><b>${esc(hook.t)}</b><span class="sub">${hook.m} min · ${esc(hook.w)}</span></a>` : ''}`;
   const others = rows.filter(r => r !== focus).map(r => { const c = r.todayItem || r.nx;
     return `<div class="grw"><span class="gd" style="background:${PAWN(r.g.id)}"></span>
@@ -767,7 +886,7 @@ function renderLive(code, gid) {
     <div class="tl" id="tl" style="--uh:${hue(it.unit.n)}">${steps.map((s, i) => `<button class="blk${s.brk ? ' brk' : ''}" data-i="${i}" style="min-height:${Math.max(40, (s.end - s.m) * 3.2)}px">
       <span class="bm">${s.m}′</span><span class="bt">${esc(s.t)}</span><span class="tk">${NL.ic('check')}</span></button>`).join('')}<div class="nowl" id="nowl"><span></span></div></div>
     <p class="sub" style="margin:-6px 2px 14px">Started ${clockOf(l.start, 0)} · ends about ${clockOf(l.start, CLASS_MIN)} · tap a step to tick it.</p>
-    <div class="live-act"><a class="btn ghost" href="scores.html?g=${encodeURIComponent(gid)}&l=${code}">${NL.ic('check')} Score</a><button class="btn" id="lvEnd">${NL.ic('flag')} Finish class</button></div>`;
+    <div class="live-act"><a class="btn ghost" href="#/tools" aria-label="Class tools">${NL.ic('users')} Tools</a><a class="btn ghost" href="scores.html?g=${encodeURIComponent(gid)}&l=${code}">${NL.ic('check')} Score</a><button class="btn" id="lvEnd">${NL.ic('flag')} Finish class</button></div>`;
   const tl = $('#tl'), blks = [...tl.querySelectorAll('.blk')];
   const tick = () => {
     const L = liveState(); if (!L) return; const n = liveNow(L, steps);
