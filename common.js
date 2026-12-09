@@ -3,12 +3,13 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
+  NL.version = '0.4';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
   let ac = null, master = null, sfxBus = null, musicBus = null;
   /* settings: { music, mvol, sfx, svol, season }  — one localStorage key shared by both pages */
-  const DEF = { music: false, mvol: 0.45, sfx: true, svol: 0.7, season: 'auto' };
+  const DEF = { music: false, mvol: 0.45, sfx: true, svol: 0.7, season: 'auto', haptics: true };
   NL.cfg = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('nl.audio') || '{}'); } catch (e) {} return { ...DEF, ...c }; };
   NL.setCfg = patch => { const c = { ...NL.cfg(), ...patch }; try { localStorage.setItem('nl.audio', JSON.stringify(c)); } catch (e) {} applyCfg(c); return c; };
   NL.soundOn = () => NL.cfg().sfx;
@@ -63,6 +64,7 @@
     detent() { tone(2400, 1800, 0.018, 'sine', 0.025); },
     paper() { noise(0.22, 0.05, 1800, 5200); tone(420, 300, 0.08, 'sine', 0.03, 0.05); },
     open()  { tone(300, 520, 0.12, 'sine', 0.06); noise(0.14, 0.02, 500, 1800); },
+    chime() { [784, 1175].forEach((f, i) => tone(f, f, 0.9, 'sine', 0.08, i * 0.16)); tone(2350, 2350, 0.5, 'sine', 0.015, 0.16); },
   };
   NL.sfx = (name, arg) => { if (!NL.soundOn() || !SFX[name]) return; try { SFX[name](arg); } catch (e) {} };
 
@@ -461,6 +463,74 @@
     });
   }
   NL.liquidTabs = liquidTabs;
-  const boot = () => { liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); };
+
+  /* ================= HAPTICS =================
+     Android: vibrate(). iPhone (iOS 18+): tapping a hidden <input switch> gives a real Taptic tick. Off in More. */
+  let hl = null;
+  NL.haptic = (kind = 'light') => {
+    if (NL.cfg().haptics === false) return;
+    try {
+      if (navigator.vibrate) { navigator.vibrate(kind === 'strong' ? [12, 40, 18] : 8); return; }
+      if (!hl) { hl = document.createElement('label'); hl.setAttribute('aria-hidden', 'true');
+        hl.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+        const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; hl.appendChild(i); document.body.appendChild(hl); }
+      hl.click(); if (kind === 'strong') setTimeout(() => hl.click(), 90);
+    } catch (e) {}
+  };
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('.btn,.chip,.tabs a,.tabs button,.blk,.crit,.seg button,[data-haptic]');
+    if (el && !el.closest('label[aria-hidden]')) NL.haptic();
+  }, true);
+
+  /* ================= LIVE PILL: a "Dynamic Island" for the class that is running =================
+     Reads localStorage 'nl.live' = { c, g, start, done, steps:[{m,t,end}], title, gname, uh }.
+     Shown on every page except the Live screen itself. Collapsed: dot · step · minutes left.
+     Tap: it opens up (step, next, progress, Open / Tick). At each new step it opens by itself with a chime. */
+  NL.island = (() => {
+    let el = null, iv = 0, lastI = null, openT = 0;
+    const read = () => { try { const l = JSON.parse(localStorage.getItem('nl.live')); if (l && l.steps && Date.now() - l.start < 4 * 3600e3) return l; } catch (e) {} return null; };
+    const now = l => { const m = (Date.now() - l.start) / 60000; const i = l.steps.findIndex(s => m < s.end); const cur = i < 0 ? null : l.steps[i];
+      return { m, i, cur, next: i < 0 ? null : l.steps[i + 1], left: cur ? Math.max(0, Math.ceil(cur.end - m)) : 0, f: cur ? Math.min(1, (m - cur.m) / (cur.end - cur.m)) : 1 }; };
+    const clock = (start, m) => new Date(start + m * 60000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const href = l => `index.html#/live/${l.c}/${encodeURIComponent(l.g)}`;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function build() {
+      el = document.createElement('div'); el.className = 'isl'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Class in progress');
+      el.innerHTML = `<div class="isl-c"><span class="isl-dot"></span><span class="isl-t"></span><span class="isl-h"></span><span class="isl-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="p" cx="18" cy="18" r="15.5"/></svg><b></b></span></div>
+        <div class="isl-x"><div class="isl-s"></div><div class="isl-n"></div><div class="isl-bar"><i></i></div>
+          <div class="isl-a"><button data-isl="tick">${NL.ic('check')} Done, next step</button><a data-isl="open">Open class</a></div></div>`;
+      document.body.appendChild(el);
+      el.addEventListener('click', e => {
+        const a = e.target.closest('[data-isl]'); const l = read(); if (!l) return;
+        if (a && a.dataset.isl === 'open') { e.preventDefault(); location.href = href(l); return; }
+        if (a && a.dataset.isl === 'tick') { const n = now(l); if (n.i >= 0) { l.done = l.done || {}; l.done[n.i] = 1; localStorage.setItem('nl.live', JSON.stringify(l)); NL.sfx('done'); NL.haptic('strong'); } toggle(false); paint(); return; }
+        toggle(!el.classList.contains('open'));
+      });
+      document.addEventListener('pointerdown', e => { if (el && el.classList.contains('open') && !el.contains(e.target)) toggle(false); }, true);
+    }
+    function toggle(on, auto) { if (!el) return; clearTimeout(openT); el.classList.toggle('open', on); if (on && auto) openT = setTimeout(() => toggle(false), 6000); }
+    function paint() {
+      const l = read(); const onLive = /#\/live\//.test(location.hash);
+      document.documentElement.classList.toggle('has-isl', !!l && !onLive);
+      if (!l || onLive) { if (el) el.classList.add('gone'); lastI = null; return; }
+      if (!el) build(); el.classList.remove('gone');
+      const n = now(l);
+      el.style.setProperty('--uh', l.uh || 12);
+      el.querySelector('.isl-t').textContent = n.cur ? n.cur.t : 'Time is up';
+      el.querySelector('.isl-ring b').textContent = n.cur ? n.left : '0';
+      el.querySelector('.isl-ring .p').style.strokeDashoffset = String(97.4 * n.f);
+      el.querySelector('.isl-h').textContent = `LIVE · ${l.title || ''} · ${l.gname || ''}`;
+      el.querySelector('.isl-s').textContent = n.cur ? n.cur.t : 'Time is up. Wrap up and give the homework.';
+      el.querySelector('.isl-n').innerHTML = n.next ? `Next: <b>${esc(n.next.t)}</b> at ${clock(l.start, n.next.m)} · ${n.left} min left` : n.cur ? `Last step · ${n.left} min left` : 'Open the class and tap Finish.';
+      el.querySelector('.isl-bar i').style.width = (n.f * 100) + '%';
+      el.querySelector('[data-isl=tick]').style.display = n.cur && !(l.done || {})[n.i] ? '' : 'none';
+      if (lastI !== null && n.i !== lastI) { NL.sfx('chime'); NL.haptic('strong'); toggle(true, true); }
+      lastI = n.i;
+    }
+    function start() { paint(); clearInterval(iv); iv = setInterval(paint, 1000);
+      addEventListener('hashchange', paint); addEventListener('storage', paint); document.addEventListener('visibilitychange', paint); }
+    return { start, paint, read, now };
+  })();
+  const boot = () => { liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); NL.island.start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

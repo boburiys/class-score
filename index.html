@@ -452,7 +452,34 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 700);
 }
-addEventListener('hashchange', () => { route(); animateIn(); window.scrollTo(0, 0); });
+/* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
+   tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+addEventListener('hashchange', () => {
+  scrollMem[lastHash] = scrollY;
+  const h = location.hash || '#/', d = depthOf(h);
+  const dir = d > lastDepth ? 'push' : d < lastDepth ? 'pop' : (d > 0 ? 'fade' : null);
+  const y = dir === 'pop' ? (scrollMem[h] || 0) : 0;
+  lastHash = h; lastDepth = d;
+  const go = () => { route(); window.scrollTo(0, y); };
+  if (dir && document.startViewTransition && !still() && !document.hidden) {
+    const root = document.documentElement; root.dataset.nav = dir;
+    const vt = document.startViewTransition(go); vt.finished.finally(() => { delete root.dataset.nav; });
+  } else { go(); animateIn(); }
+});
+/* swipe from the left edge to go back (a Home Screen app has no browser back gesture) */
+(() => {
+  let sx = 0, sy = 0, on = false, dx = 0;
+  addEventListener('touchstart', e => { const t = e.touches[0]; if (t.clientX > 22 || depthOf(location.hash) === 0 || document.querySelector('.scrim')) return; sx = t.clientX; sy = t.clientY; on = true; dx = 0; }, { passive: true });
+  addEventListener('touchmove', e => { if (!on) return; const t = e.touches[0]; dx = t.clientX - sx;
+    if (Math.abs(t.clientY - sy) > 40 && dx < 30) { on = false; app.style.transform = ''; return; }
+    app.classList.add('swiping'); app.style.transform = `translateX(${Math.max(0, dx * .9)}px)`; }, { passive: true });
+  addEventListener('touchend', () => { if (!on) return; on = false; app.classList.remove('swiping');
+    if (dx > 90) { NL.haptic(); app.style.transform = ''; history.length > 1 ? history.back() : (location.hash = '#/'); }
+    else { app.classList.add('swipe-end'); app.style.transform = ''; setTimeout(() => app.classList.remove('swipe-end'), 280); } });
+})();
 
 
 
@@ -479,7 +506,7 @@ function renderToday() {
   const gs = groups();
   const lv = liveState();
   const lvIt = lv && item(lv.c), lvG = lv && gs.find(g => g.id === lv.g);
-  const liveBar = lvIt && lvG ? (() => { const st = liveNow(lv, liveSteps(lv.c));
+  const liveBar = false && lvIt && lvG ? (() => { const st = liveNow(lv, liveSteps(lv.c));
     return `<a class="livebar" href="#/live/${lv.c}/${encodeURIComponent(lv.g)}"><span class="dot"></span>
       <span class="lt"><b>${label(lvIt)} ${esc(lvIt.review ? '' : lvIt.t)}</b><span>${esc(lvG.name)} · ${st.cur ? esc(st.cur.t) : 'running over'}</span></span>
       <span><span class="num" data-live-left>${st.left}</span><small>min left</small></span></a>`; })() : '';
@@ -546,10 +573,18 @@ function renderLive(code, gid) {
   if (!it || !g) { location.hash = '#/'; return; }
   let l = liveState();
   if (!l || l.c !== code || l.g !== gid) {
-    if (l && !confirmSwitch(l)) { location.hash = `#/live/${l.c}/${encodeURIComponent(l.g)}`; return; }
+    if (l) { const o = item(l.c), og = groups().find(x => x.id === l.g);
+      app.innerHTML = '';
+      sheet(`<h4>${o ? label(o) : 'Another class'} is still running</h4><p class="muted">${og ? esc(og.name) + ' · ' : ''}started ${clockOf(l.start, 0)}. End it and start ${label(it)} with ${esc(g.name)}?</p>
+        <button class="btn" id="swOk">${NL.ic('play')} Start ${label(it)}</button><button class="btn ghost" id="swNo">Go back to the running class</button>`, (el, close) => {
+        $('#swOk', el).onclick = () => { close(); setLive(null); route(); };
+        $('#swNo', el).onclick = () => { close(); location.hash = `#/live/${l.c}/${encodeURIComponent(l.g)}`; };
+      });
+      return; }
     l = { c: code, g: gid, start: Date.now(), done: {} }; setLive(l);
   }
   const steps = liveSteps(code);
+  Object.assign(l, { steps: steps.map(({ m, t, end }) => ({ m, t, end })), title: `${label(it)} ${it.review ? '' : it.t}`.trim(), gname: g.name, uh: hue(it.unit.n) }); setLive(l);
   document.documentElement.classList.add('live-on');
   app.style.setProperty('--uh', hue(it.unit.n));
   app.innerHTML = `<div class="live-top"><a href="#/">‹ Today</a><span class="sp"></span><span class="lbl"><span class="dot"></span>LIVE · ${esc(g.name)}</span></div>
@@ -584,7 +619,6 @@ function renderLive(code, gid) {
   wake(); document.addEventListener('visibilitychange', onVis);
   pageCleanup = () => { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); try { lock && lock.release(); } catch (e) {} app.style.removeProperty('--uh'); };
 }
-function confirmSwitch(l) { const o = item(l.c); return confirm(`${o ? label(o) : 'Another class'} is still running. End it and start this one?`); }
 function finishLive(it, g) {
   const L = liveState(); const mins = L ? Math.round((Date.now() - L.start) / 60000) : 0;
   const steps = liveSteps(it.c); const ticked = L ? Object.keys(L.done).length : 0;
@@ -942,6 +976,7 @@ function renderMore() {
       <input class="range" type="range" id="mvol" min="0" max="1" step="0.05" value="${au.mvol}" aria-label="Music volume">
       <div class="srow" style="margin-top:12px"><b>Tap sounds</b><div class="seg sm" id="sfxSeg"><button data-v="1" class="${au.sfx ? 'on' : ''}">On</button><button data-v="0" class="${au.sfx ? '' : 'on'}">Off</button></div></div>
       <input class="range" type="range" id="svol" min="0" max="1" step="0.05" value="${au.svol}" aria-label="Tap sound volume">
+      <div class="srow" style="margin-top:12px"><b>Haptics</b><div class="seg sm" id="hapSeg"><button data-v="1" class="${au.haptics !== false ? 'on' : ''}">On</button><button data-v="0" class="${au.haptics !== false ? '' : 'on'}">Off</button></div></div>
       <div class="hint">Calm lo-fi made live by the app, so it works offline. Its mood follows the season. The ♪ button on Today turns it on or off quickly.</div></div>
     <h3>Season effects</h3>
     <div class="card"><div class="seg" id="seaSeg">${[['auto', 'Auto'], ['winter', 'Winter'], ['autumn', 'Autumn'], ['spring', 'Spring'], ['summer', 'Summer'], ['off', 'Off']].map(([k, l]) =>
@@ -966,6 +1001,7 @@ function renderMore() {
   seg('musSeg', v => NL.setCfg({ music: v === '1' }));
   seg('sfxSeg', v => { NL.setCfg({ sfx: v === '1' }); NL.sfx('tap'); });
   seg('seaSeg', v => NL.setCfg({ season: v }));
+  seg('hapSeg', v => { NL.setCfg({ haptics: v === '1' }); NL.haptic(); });
   $('#mvol').oninput = e => NL.setCfg({ mvol: +e.target.value });
   $('#svol').oninput = e => NL.setCfg({ svol: +e.target.value });
   $('#svol').onchange = () => NL.sfx('tap');
@@ -1137,6 +1173,8 @@ function renderActivity(id) {
   pageCleanup = () => { app.onpointerdown = app.onpointerup = null; };
 }
 
+(() => { const l = liveState(), it = l && item(l.c), g = l && groups().find(x => x.id === l.g);   // classes started before v0.4 get what the pill needs
+  if (l && it && g && !l.steps) { Object.assign(l, { steps: liveSteps(l.c).map(({ m, t, end }) => ({ m, t, end })), title: `${label(it)} ${it.review ? '' : it.t}`.trim(), gname: g.name, uh: hue(it.unit.n) }); setLive(l); NL.island.paint(); } })();
 route(); animateIn();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 </script>
