@@ -792,6 +792,41 @@ addEventListener('keydown', e => { if ((e.key === 'k' && (e.metaKey || e.ctrlKey
 const searchBtn = () => `<button class="ibtn sbtn2" data-search aria-label="Search">${NL.ic('search')}</button>`;
 document.addEventListener('click', e => { if (e.target.closest('[data-search]')) openSearch(); });
 
+/* ---------- ROLL CALL + HOMEWORK: Live class writes straight into Scores (classScore store) ----------
+   db.hwlog = { gid: [{ c, date, text }] }  homework given at the end of each class */
+function writeScore(gid, fn, lesson) {
+  let sdb; try { sdb = JSON.parse(localStorage.getItem('classScore')); } catch (e) {} if (!sdb) return;
+  const g = (sdb.groups || []).find(x => x.id === gid); if (!g) return;
+  let se = g.sessions.find(x => x.date === today()); if (!se) { se = { date: today(), records: {} }; g.sessions.push(se); g.sessions.sort((a, b) => a.date.localeCompare(b.date)); }
+  if (lesson && !se.lesson) se.lesson = lesson;
+  fn(se, g); try { localStorage.setItem('classScore', JSON.stringify(sdb)); } catch (e) { toast("Couldn't save. Your phone may be out of storage."); }
+}
+const blankRec = () => ({ H: 0, HA: 0, P: 0, NT: 0, M: 0, absent: false, late: false, note: '' });
+const lastHw = gid => { const l = (db.hwlog || {})[gid] || []; return l.length ? l[l.length - 1] : null; };
+function rollCall(gid, code, after) {
+  const sg = (scoreDb().groups || []).find(x => x.id === gid); if (!sg) return;
+  const se = sg.sessions.find(x => x.date === today()), rec = id => (se && se.records[id]) || blankRec();
+  const hw = lastHw(gid);
+  const sts = sg.students.filter(st => st.active);
+  sheet(`<h4>Who's here?</h4><p class="muted" style="margin-bottom:10px">Tap a name to mark them absent.${hw ? ` Tick <b>HW</b> for homework done (${label(item(hw.c) || { c: hw.c })}: ${esc(hw.text.slice(0, 60))}${hw.text.length > 60 ? '…' : ''}).` : ''}</p>
+    <div class="roll">${sts.map(st => { const r = rec(st.id); return `<div class="rc${r.absent ? ' ab' : ''}" data-s="${st.id}"><button class="rn">${esc(st.name)}<small>${r.absent ? 'absent' : r.late ? 'late' : 'here'}</small></button>${hw ? `<button class="rh2${r.H >= 2 ? ' on' : ''}" aria-label="Homework done">HW</button>` : ''}</div>`; }).join('')}</div>
+    <div class="rsum" id="rsum"></div>
+    <button class="btn" data-close>${NL.ic('check')} Done</button>`, (el, close) => {
+    const sum = () => { const ab = el.querySelectorAll('.rc.ab').length, hd = el.querySelectorAll('.rh2.on').length;
+      $('#rsum', el).textContent = `${sts.length - ab} of ${sts.length} here${hw ? ` · ${hd} did the homework` : ''}`; };
+    el.querySelectorAll('.rc').forEach(row => { const sid = row.dataset.s;
+      row.querySelector('.rn').onclick = () => { const on = !row.classList.contains('ab'); row.classList.toggle('ab', on); row.querySelector('small').textContent = on ? 'absent' : 'here';
+        writeScore(gid, se2 => { const r = se2.records[sid] || (se2.records[sid] = blankRec()); r.absent = on; if (on) r.late = false; }, code); NL.haptic(); sum(); };
+      const h = row.querySelector('.rh2'); if (h) h.onclick = () => { const on = !h.classList.contains('on'); h.classList.toggle('on', on);
+        writeScore(gid, se2 => { const r = se2.records[sid] || (se2.records[sid] = blankRec()); r.H = on ? 2 : 0; }, code); NL.haptic(); sum(); }; });
+    sum();
+    el.querySelector('[data-close]').addEventListener('click', () => { const L = liveState(); if (L) { L.roll = 1; setLive(L); } after && after(); });
+  });
+}
+function rollInfo(gid) { const sg = (scoreDb().groups || []).find(x => x.id === gid); if (!sg) return null;
+  const se = sg.sessions.find(x => x.date === today()), n = sg.students.filter(st => st.active).length, ab = se ? Object.values(se.records).filter(r => r.absent).length : 0;
+  return { n, here: n - ab, taken: !!se }; }
+
 /* ---------- INSIGHTS: what the numbers mean (shared by Home, Scores, reports) ---------- */
 const PAWN = gid => PAWN_COLORS[Math.max(0, groups().findIndex(g => g.id === gid)) % 4];
 const weekStart = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
@@ -860,7 +895,8 @@ function renderToday() {
       <a class="bh" href="#/lesson/${fit.c}">${label(fit)} ${esc(fit.review ? '' : fit.t)}</a>
       <div class="bm">Unit ${fit.unit.n} · ${esc(fit.unit.t)} · SB ${pages(fit)}</div>
       <div class="hchips">${hasPlan(fit.c) ? `<span class="hc ok">${NL.ic('check')} Plan ready</span>` : `<a class="hc warn" href="#/edit/${fit.c}">${NL.ic('plus')} No plan yet</a>`}
-        ${gram ? `<a class="hc" href="#/grammar/${fit.c}">${NL.ic('grammar')} ${esc(gram)}</a>` : ''}</div>
+        ${gram ? `<a class="hc" href="#/grammar/${fit.c}">${NL.ic('grammar')} ${esc(gram)}</a>` : ''}
+        ${heroState === 'next' && lastHw(focus.g.id) ? `<span class="hc">${NL.ic('bag')} Check HW: ${esc(lastHw(focus.g.id).text)}</span>` : ''}</div>
       ${heroState === 'live' ? `<a class="btn hb" href="#/live/${lv.c}/${encodeURIComponent(lv.g)}">${NL.ic('clock')} Back to the class</a>`
         : heroState === 'done' ? `<div class="prepl"><b>${NL.ic('bag')} Get ready for next class</b>${esc((fp && (fp.nextPrep || '').trim()) || autoPrep(fit.c))}</div>`
         : `<div class="hrow"><a class="btn hb" href="#/live/${fit.c}/${encodeURIComponent(focus.g.id)}">${NL.ic('play')} Start class</a>
@@ -939,7 +975,9 @@ function renderLive(code, gid) {
   Object.assign(l, { steps: steps.map(({ m, t, end }) => ({ m, t, end })), title: `${label(it)} ${it.review ? '' : it.t}`.trim(), gname: g.name, uh: hue(it.unit.n) }); setLive(l);
   document.documentElement.classList.add('live-on');
   app.style.setProperty('--uh', hue(it.unit.n));
-  app.innerHTML = `<div class="live-top"><a href="#/">‹ Today</a><span class="sp"></span><span class="lbl"><span class="dot"></span>LIVE · ${esc(g.name)}</span></div>
+  const ri = rollInfo(gid), hw = lastHw(gid);
+  app.innerHTML = `<div class="live-top"><a href="#/">‹ Home</a><span class="sp"></span>${ri ? `<button class="rollchip" id="lvRoll">${NL.ic('users')} ${ri.taken ? `${ri.here}/${ri.n} here` : 'Roll call'}</button>` : ''}<span class="lbl"><span class="dot"></span>LIVE · ${esc(g.name)}</span></div>
+    ${hw && hw.c !== code ? `<div class="strip prep hwstrip"><span>${NL.ic('bag')}</span><div><b>Check homework from ${label(item(hw.c) || { c: hw.c })}</b><div>${esc(hw.text)}</div></div></div>` : ''}
     <div class="live-now" style="--uh:${hue(it.unit.n)}"><div class="k" id="lvK"></div><div class="st" id="lvSt"></div>
       <div class="row3"><div><div class="big" id="lvLeft"></div><div class="bl">min left in this step</div></div>
         <div><div class="sm" id="lvTot"></div><div class="bl">min left in class</div></div></div>
@@ -964,6 +1002,8 @@ function renderLive(code, gid) {
   };
   blks.forEach((b, i) => b.onclick = () => { const L = liveState(); if (!L) return; L.done[i] ? delete L.done[i] : (L.done[i] = 1); setLive(L); NL.sfx(L.done[i] ? 'done' : 'soft'); tick(); });
   $('#lvEnd').onclick = () => finishLive(it, g);
+  if ($('#lvRoll')) $('#lvRoll').onclick = () => rollCall(gid, code, () => route());
+  if (ri && !l.roll && !ri.taken && Date.now() - l.start < 15 * 60000) setTimeout(() => { if (location.hash.startsWith('#/live/') && !$('.scrim')) rollCall(gid, code, () => route()); }, 900);
   tick(); const iv = setInterval(tick, 1000);
   // keep the phone awake during class
   let lock = null; const wake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch (e) {} };
@@ -978,7 +1018,10 @@ function finishLive(it, g) {
   const prep = (db.plans[it.c] && (db.plans[it.c].nextPrep || '').trim()) || autoPrep(it.c);
   const already = !!taught(g.id)[it.c];
   const before = Object.keys(taught(g.id)).length;
-  taught(g.id)[it.c] = taught(g.id)[it.c] || { date: today() }; save(); setLive(null);
+  taught(g.id)[it.c] = taught(g.id)[it.c] || { date: today() };
+  const hwText = ((db.plans[it.c] || {}).hw || '').trim();
+  if (hwText) { db.hwlog = db.hwlog || {}; const hl = db.hwlog[g.id] = (db.hwlog[g.id] || []).filter(h => h.c !== it.c); hl.push({ c: it.c, date: today(), text: hwText }); if (hl.length > 30) hl.shift(); }
+  save(); setLive(null);
   const done = Object.keys(taught(g.id)).length;
   const unitDone = ITEMS.filter(i => i.unit === it.unit).every(i => taught(g.id)[i.c]);
   NL.sfx('done'); NL.haptic('strong'); NL.burst(innerWidth / 2, innerHeight * .55, unitDone ? 44 : 26);
@@ -992,6 +1035,7 @@ function finishLive(it, g) {
       <div class="wstat"><div><span class="num">${mins}</span><span class="numl">minutes</span></div><div><span class="num">${ticked}/${steps.length}</span><span class="numl">steps ticked</span></div><div><span class="num">${done}</span><span class="numl">of ${ITEMS.length} classes</span></div></div>
       <div class="refl"><b>How did it go?</b><div class="mood">${[['great', 'Great'], ['ok', 'Fine'], ['rough', 'Rough']].map(([k, l]) => `<button data-mood="${k}"><i class="m-${k}"></i>${l}</button>`).join('')}</div>
         <input type="text" id="rfN" placeholder="One thing to change next time (optional)" maxlength="160" enterkeyhint="done"></div>
+      ${hwText ? `<div class="prepbox"><b style="color:var(--accent)">Homework you gave</b>${esc(hwText)}<div class="sub" style="margin-top:4px">It shows at the start of the next class so you remember to check it.</div></div>` : ''}
       ${nx ? `<div class="prepbox"><b>Get ready for next class</b>${esc(prep)}</div>` : ''}
     </div>
     <a class="btn" href="scores.html?g=${encodeURIComponent(g.id)}&l=${it.c}" id="wScore">${NL.ic('check')} Score this class</a>
@@ -1041,6 +1085,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.1', 'users', 'Roll call + homework', 'Live class starts with "Who\'s here?". Absences and homework go straight into Scores, and the homework you set shows at the start of the next class.'],
   ['1.0', 'flag', 'Class done, properly', 'A progress ring, a unit-complete moment, and a quick "How did it go?" that saves your note into the plan.'],
   ['1.0', 'up', 'Weekly report', 'Classes, average, attendance and stars per group. Share it as a picture.'],
   ['0.9', 'search', 'Search everything', 'Lessons, plan text, grammar, games, students and actions in one box.'],
