@@ -682,10 +682,10 @@ let timerSt = { total: 300, end: 0, left: 300, run: false };
 try { Object.assign(timerSt, JSON.parse(localStorage.getItem('nl.timer') || '{}')); } catch (e) {}
 const saveTimer = () => { try { localStorage.setItem('nl.timer', JSON.stringify(timerSt)); } catch (e) {} };
 function renderTools(tool) {
-  tool = ['pick', 'teams', 'timer'].includes(tool) ? tool : (sessionStorage.getItem('nl.tool') || 'pick');
+  tool = ['pick', 'teams', 'seats', 'timer'].includes(tool) ? tool : (sessionStorage.getItem('nl.tool') || 'pick');
   sessionStorage.setItem('nl.tool', tool);
   const gs = groups(), gid = toolsGid(), g = gs.find(x => x.id === gid);
-  const tabs = [['pick', 'users', 'Pick a name'], ['teams', 'layers', 'Teams'], ['timer', 'clock', 'Timer']];
+  const tabs = [['pick', 'users', 'Pick'], ['teams', 'layers', 'Teams'], ['seats', 'home', 'Seats'], ['timer', 'clock', 'Timer']];
   app.innerHTML = `<div class="top"><a class="ibtn" href="${liveState() ? `#/live/${liveState().c}/${encodeURIComponent(liveState().g)}` : '#/'}" aria-label="Back">‹</a><h1>Class tools<small>${g ? esc(g.name) : 'No group yet'}</small></h1>
       ${gs.length > 1 && tool !== 'timer' ? `<select class="gsel2" id="tg">${gs.map(x => `<option value="${x.id}" ${x.id === gid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="seg ttabs">${tabs.map(([k, ic, l]) => `<button data-tool="${k}" class="${k === tool ? 'on' : ''}">${NL.ic(ic)} ${l}</button>`).join('')}</div>
@@ -698,7 +698,45 @@ function renderTools(tool) {
   if (tool === 'timer') return toolTimer(body);
   if (!g) { body.innerHTML = `<div class="card muted">Add a group in Scores first.</div>`; return; }
   if (tool === 'pick') return toolPick(body, gid);
+  if (tool === 'seats') return toolSeats(body, gid);
   return toolTeams(body, gid);
+}
+/* seating plan: db.seats[gid] = { cols, rows, map: { 'r-c': sid } }; tap a name then a desk, or tap two desks to swap */
+function toolSeats(body, gid) {
+  db.seats = db.seats || {}; const S = db.seats[gid] = db.seats[gid] || { cols: 4, rows: 4, map: {} };
+  const sg = (scoreDb().groups || []).find(x => x.id === gid); const all = sg ? sg.students.filter(x => x.active) : [];
+  Object.keys(S.map).forEach(k => { if (!all.some(x => x.id === S.map[k])) delete S.map[k]; });
+  let sel = null; const nameOf = id => (all.find(x => x.id === id) || {}).name || '';
+  const fill = order => { S.map = {}; let i = 0; for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) if (order[i]) S.map[`${r}-${c}`] = order[i++].id; save(); };
+  const draw = () => {
+    const seated = new Set(Object.values(S.map)); const free = all.filter(x => !seated.has(x.id));
+    body.innerHTML = `<div class="card seatc"><div class="board-lbl">Board</div>
+      <div class="seats" style="grid-template-columns:repeat(${S.cols},1fr)">${[...Array(S.rows * S.cols)].map((_, k) => { const key = `${Math.floor(k / S.cols)}-${k % S.cols}`, id = S.map[key];
+        const av = id ? studentAvg(gid, id) : null;
+        return `<button class="desk ${id ? 'has' : ''} ${sel && sel.desk === key ? 'sel' : ''}" data-desk="${key}">${id ? `<b>${esc(nameOf(id))}</b><i style="background:${av >= 8 ? 'var(--green)' : av >= 6 ? 'var(--amber)' : 'var(--accent)'}"></i>` : ''}</button>`; }).join('')}</div>
+      ${free.length ? `<div class="tray"><span class="hint" style="margin:0">Not seated · tap a name, then a desk</span>${free.map(x => `<button class="chip ${sel && sel.sid === x.id ? 'on' : 'ghost'}" data-sid="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}</div>
+    <div class="row2"><button class="btn ghost" id="seR">${NL.ic('repeat')} Shuffle</button><button class="btn ghost" id="seM">${NL.ic('layers')} Mix levels</button></div>
+    <div class="row2"><div class="stp"><button data-c="-">−</button><span><b class="num">${S.cols}</b> across</span><button data-c="+">+</button></div><div class="stp"><button data-r="-">−</button><span><b class="num">${S.rows}</b> rows</span><button data-r="+">+</button></div></div>
+    <div class="row2"><button class="btn ghost" id="seC">Clear</button><button class="btn" id="seB">${NL.ic('teach')} Show on board</button></div>
+    <p class="hint">The dot is each student's recent average. “Mix levels” sits strong and weaker students side by side.</p>`;
+    body.querySelectorAll('[data-sid]').forEach(b => b.onclick = () => { sel = sel && sel.sid === b.dataset.sid ? null : { sid: b.dataset.sid }; NL.haptic(); draw(); });
+    body.querySelectorAll('[data-desk]').forEach(b => b.onclick = () => { const key = b.dataset.desk;
+      if (sel && sel.sid) { const old = Object.keys(S.map).find(k => S.map[k] === sel.sid); if (old) delete S.map[old]; S.map[key] = sel.sid; sel = null; save(); NL.sfx('tap'); }
+      else if (sel && sel.desk) { if (sel.desk !== key) { const a = S.map[sel.desk], z = S.map[key]; if (z) S.map[sel.desk] = z; else delete S.map[sel.desk]; if (a) S.map[key] = a; save(); NL.sfx('pop'); } sel = null; }
+      else if (S.map[key]) sel = { desk: key };
+      draw(); });
+    body.querySelectorAll('.desk.has').forEach(b => b.oncontextmenu = e => { e.preventDefault(); delete S.map[b.dataset.desk]; sel = null; save(); draw(); });
+    $('#seR').onclick = () => { fill(all.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])); NL.sfx('open'); draw(); };
+    $('#seM').onclick = () => { const r = all.slice().sort((a, b) => studentAvg(gid, b.id) - studentAvg(gid, a.id)); const o = []; while (r.length) { o.push(r.shift()); if (r.length) o.push(r.pop()); } fill(o); NL.sfx('open'); draw(); };
+    $('#seC').onclick = () => { S.map = {}; save(); draw(); };
+    body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { S.cols = Math.max(2, Math.min(8, S.cols + (b.dataset.c === '+' ? 1 : -1))); Object.keys(S.map).forEach(k => { if (+k.split('-')[1] >= S.cols) delete S.map[k]; }); save(); draw(); });
+    body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.rows = Math.max(1, Math.min(8, S.rows + (b.dataset.r === '+' ? 1 : -1))); Object.keys(S.map).forEach(k => { if (+k.split('-')[0] >= S.rows) delete S.map[k]; }); save(); draw(); });
+    $('#seB').onclick = () => { const ov = document.createElement('div'); ov.className = 'board seatboard';
+      ov.innerHTML = `<div class="bd-bar"><button class="bd-x" aria-label="Close">${NL.ic('x')}</button><b style="flex:1;font-size:18px">${esc(groups().find(x => x.id === gid).name)} · seating plan</b></div>
+        <div class="sbwrap"><div class="seats big" style="grid-template-columns:repeat(${S.cols},1fr)">${[...Array(S.rows * S.cols)].map((_, k) => { const id = S.map[`${Math.floor(k / S.cols)}-${k % S.cols}`]; return `<div class="desk ${id ? 'has' : ''}">${id ? `<b>${esc(nameOf(id))}</b>` : ''}</div>`; }).join('')}</div><div class="board-lbl">Board</div></div>`;
+      document.body.appendChild(ov); document.documentElement.classList.add('board-on'); ov.querySelector('.bd-x').onclick = () => { ov.remove(); document.documentElement.classList.remove('board-on'); }; };
+  };
+  draw();
 }
 function toolPick(body, gid) {
   db.pick = db.pick || {}; const st = presentStudents(gid);
@@ -1168,6 +1206,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.11', 'home', 'Seating plan', 'Class tools now has Seats: set the desks, shuffle or mix levels so strong and weaker students sit together, swap with two taps, and show the plan on the board.'],
   ['1.10', 'bolt', 'Draft it for me', 'A new plan fills itself from the lesson goal, the grammar notes and the word list: hook, timeline, grammar wrap-up, homework and exit ticket. It never overwrites what you wrote.'],
   ['1.9', 'print', 'Parent reports', 'A printable page per student: average, attendance, a chart of every lesson, skills against the class, tests, what you studied, and your comment. One student or the whole group, A4 or PDF.'],
   ['1.8', 'cal', 'Month calendar', 'Every group\'s classes for the month with the lesson number in each dot, holidays, one-tap day off for all groups, and the day each group finishes the book.'],
