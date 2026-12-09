@@ -441,11 +441,11 @@ function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', board: 'grammar', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -454,7 +454,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1113,6 +1113,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.4', 'teach', 'Board mode', 'Every grammar point becomes projector slides: the form, find-the-mistake with a tap to reveal, examples, and rules to copy.'],
   ['1.3', 'bag', 'Tomorrow, ready', 'From 3 pm Home shows tomorrow\'s classes: time, plan ready or not, materials, homework to check. Plus a backup reminder every two weeks.'],
   ['1.2', 'chat', 'Notes and feedback', 'A Note button in Live class, "How it went" on every lesson, and a feedback message you can write for any student in Scores.'],
   ['1.1', 'users', 'Roll call + homework', 'Live class starts with "Who\'s here?". Absences and homework go straight into Scores, and the homework you set shows at the start of the next class.'],
@@ -1190,6 +1191,37 @@ function renderGrammar(code) {
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
 }
+/* ---------- BOARD MODE (#/board/<code>): projector slides for a grammar point ---------- */
+function renderBoard(code) {
+  const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/grammar'; return; }
+  const rules = (window.GRAMMAR_RULES || {})[code] || [];
+  const slides = [];
+  slides.push({ k: 'title', html: `<div class="bd-k">${code} · ${esc(it.unit.t)}</div><h1 class="bd-t">${esc(e.t)}</h1>${e.form ? `<table class="bd-form">${e.form.head.some(Boolean) ? `<tr>${e.form.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}${e.form.rows.map(r => `<tr>${r.map((c, i) => `<td${i ? '' : ' class="k"'}>${gfmt(c)}</td>`).join('')}</tr>`).join('')}</table>` : `<p class="bd-g">${gfmt(e.gist)}</p>`}` });
+  (e.traps || []).forEach(([w, r], i) => slides.push({ k: 'trap', reveal: true, html: `<div class="bd-k">Find the mistake · ${i + 1}/${e.traps.length}</div><p class="bd-w">${gfmt(w).replace(/<\/?mark>/g, '')}</p><p class="bd-r">${gfmt(r)}</p><div class="bd-hint">Tap to show the answer</div>` }));
+  const ex = e.cafe ? e.phrases : e.ex;
+  if (ex && ex.length) slides.push({ k: 'ex', html: `<div class="bd-k">${e.cafe ? 'Useful phrases' : 'Examples'}</div><ul class="bd-ex">${ex.map(x => `<li>${gfmt(x)}</li>`).join('')}</ul>` });
+  if (rules.length) slides.push({ k: 'rules', html: `<div class="bd-k">Copy into your notebook</div><ol class="bd-rules">${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol>` });
+  let i = 0, shown = false;
+  document.documentElement.classList.add('board-on');
+  app.innerHTML = `<div class="board" style="--uh:${hue(it.unit.n)}"><div class="bd-bar"><a href="#/grammar/${code}" class="bd-x" aria-label="Close">${NL.ic('x')}</a><div class="bd-dots">${slides.map(() => '<i></i>').join('')}</div><span class="bd-n"></span></div>
+    <div class="bd-s" id="bdS"></div><div class="bd-nav"><button id="bdP" aria-label="Back">‹</button><button id="bdN" aria-label="Next">›</button></div></div>`;
+  const S = $('#bdS');
+  const draw = (dir = 0) => { const sl = slides[i]; shown = !sl.reveal;
+    S.className = 'bd-s bd-' + sl.k + (shown ? ' shown' : ''); S.innerHTML = sl.html;
+    if (dir && !still()) S.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    app.querySelectorAll('.bd-dots i').forEach((d, k) => d.classList.toggle('on', k <= i)); $('.bd-n').textContent = `${i + 1} / ${slides.length}`; };
+  const next = () => { if (!shown) { shown = true; S.classList.add('shown'); NL.sfx('pop'); return; } if (i < slides.length - 1) { i++; draw(1); NL.sfx('tap'); } };
+  const prev = () => { if (i > 0) { i--; draw(-1); NL.sfx('soft'); } };
+  $('#bdN').onclick = e2 => { e2.stopPropagation(); next(); }; $('#bdP').onclick = e2 => { e2.stopPropagation(); prev(); };
+  S.onclick = next;
+  const key = ev => { if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(ev.key)) { ev.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(ev.key)) { ev.preventDefault(); prev(); } else if (ev.key === 'Escape') location.hash = '#/grammar/' + code; };
+  addEventListener('keydown', key);
+  let sx = null; const pd = ev => { sx = ev.clientX; }, pu = ev => { if (sx == null) return; const dx = ev.clientX - sx; sx = null; if (Math.abs(dx) > 60) { dx < 0 ? next() : prev(); } };
+  S.addEventListener('pointerdown', pd); S.addEventListener('pointerup', pu);
+  draw();
+  pageCleanup = () => { removeEventListener('keydown', key); document.documentElement.classList.remove('board-on'); };
+}
+
 function renderGrammarTopic(code) {
   const e = G()[code], it = item(code);
   const codes = ITEMS.filter(i => G()[i.c]).map(i => i.c), k = codes.indexOf(code);
@@ -1206,7 +1238,8 @@ function renderGrammarTopic(code) {
   app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/grammar">‹ Grammar · Unit ${it.unit.n} ${esc(it.unit.t)}</a>
       <div class="lh">${esc(e.t)}</div>
       <div class="chips" style="margin-top:8px"><span class="ubadge">${code}</span>${e.cafe ? '<span class="tag cafe">Café Hub · functional language</span>' : ''}
-        <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">Lesson plan ›</a></div></div>
+        <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">Lesson plan ›</a></div>
+      <a class="btn boardbtn" href="#/board/${code}">${NL.ic('teach')} Board mode · show it to the class</a></div>
     <div class="gist">${gfmt(e.gist)}</div>
     ${rules.length ? `<section class="nb"><div class="nbh"><span>${NL.ic('plan')}</span><b>Rules for students</b><button class="chip ghost" id="nbCopy">Copy</button></div>
       <ol>${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol></section>` : ''}
