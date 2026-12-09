@@ -858,3 +858,9 @@ a.linkbtn{text-decoration:none}
 .rh2{width:46px;flex:none;font-size:12px;font-weight:800;color:var(--muted);border-left:1px solid var(--line)}
 .rh2.on{background:var(--green);color:#fff}
 .rsum{text-align:center;font-size:13px;color:var(--muted);margin:10px 0 2px;font-weight:650}
+
+/* ================= v1.2 NOTES + FEEDBACK ================= */
+.hist{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.hist:first-child{border-top:0}
+.hist>div{flex:1;min-width:0}.hist b{display:block;font-size:14.5px}.hist span{display:block;font-size:12.5px;color:var(--muted)}
+.hist .gd{box-shadow:none}

@@ -650,7 +650,21 @@ function profileSheet(sid) {
       <h5>By criterion <span class="muted">(class average in grey)</span></h5>
       <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / 2 * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>
       ${notes.length ? `<h5>Notes</h5><div class="pnotes">${notes.slice(0, 8).map(se => `<div><span>${prettyDate(se.date, { day: 'numeric', month: 'short' })}</span>${esc(se.records[sid].note)}</div>`).join('')}</div>` : ''}
-    </div><button class="btn ghost" data-close>Close</button>`);
+    </div><button class="btn" id="fbB">${NL.ic('chat')} Write feedback for ${esc(st.name)}</button><button class="btn ghost" data-close>Close</button>`, (el) => {
+    $('#fbB', el).onclick = () => {
+      const first = st.name.split(' ')[0];
+      const good = strong ? { H: 'you always do your homework', HA: 'your homework is careful and accurate', P: 'you take part a lot in class', NT: 'your notes are really good', M: 'you always bring your materials' }[strong] : '';
+      const work = weak && weak !== strong && ca[weak] < 1.6 ? { H: 'doing the homework every time', HA: 'checking your homework before you hand it in', P: 'speaking up more in class, even if you are not sure', NT: 'writing down the key points from the board', M: 'bringing your book and notebook to every class' }[weak] : '';
+      const tr = ra != null && ea != null ? (ra - ea >= 1 ? ' Your scores are going up, keep it going.' : ea - ra >= 1 ? ' Your last few classes were a bit lower than before.' : '') : '';
+      const msg = `Hi ${first}! A quick note from your English teacher. ${me.days ? `Your average is ${fmt(me.average)}/10${att != null ? ` and your attendance is ${att}%` : ''}.` : ''}${tr}${good ? ` Great job: ${good}.` : ''}${work ? ` One thing to work on: ${work}.` : ''} See you in class!`;
+      sheet(`<h4>Feedback for ${esc(st.name)}</h4><p class="muted">Edit it if you like, then copy or share it (Telegram, SMS…).</p><textarea id="fbT" rows="7">${esc(msg)}</textarea>
+        <div class="btns"><button class="btn ghost" id="fbC">Copy</button><button class="btn" id="fbS">${NL.ic('up')} Share</button></div>`, (e2, close2) => {
+        const txt = () => $('#fbT', e2).value;
+        $('#fbC', e2).onclick = async () => { try { await navigator.clipboard.writeText(txt()); } catch (err) { const ta = $('#fbT', e2); ta.select(); document.execCommand('copy'); } toast('Copied'); };
+        $('#fbS', e2).onclick = () => { if (navigator.share) navigator.share({ text: txt() }).catch(() => {}); else { navigator.clipboard && navigator.clipboard.writeText(txt()); toast('Copied'); } };
+      });
+    };
+  });
 }
 function newGroupSheet() {
   sheet(`<h4>New group</h4><label class="f">Group name</label><input type="text" id="ngName" placeholder="e.g. B1 Evening">

@@ -984,7 +984,7 @@ function renderLive(code, gid) {
       <div class="nextup" id="lvNx"></div><i class="bar2" id="lvBar"></i></div>
     <div class="tl" id="tl" style="--uh:${hue(it.unit.n)}">${steps.map((s, i) => `<button class="blk${s.brk ? ' brk' : ''}" data-i="${i}" style="min-height:${Math.max(40, (s.end - s.m) * 3.2)}px">
       <span class="bm">${s.m}′</span><span class="bt">${esc(s.t)}</span><span class="tk">${NL.ic('check')}</span></button>`).join('')}<div class="nowl" id="nowl"><span></span></div></div>
-    <p class="sub" style="margin:-6px 2px 14px">Started ${clockOf(l.start, 0)} · ends about ${clockOf(l.start, CLASS_MIN)} · tap a step to tick it.</p>
+    <p class="sub" style="margin:-6px 2px 14px;display:flex;align-items:center;gap:8px"><span style="flex:1">Started ${clockOf(l.start, 0)} · ends about ${clockOf(l.start, CLASS_MIN)} · tap a step to tick it.</span><button class="chip ghost" id="lvNote" style="min-height:34px">${NL.ic('edit')} Note</button></p>
     <div class="live-act"><a class="btn ghost" href="#/tools" aria-label="Class tools">${NL.ic('users')} Tools</a><a class="btn ghost" href="scores.html?g=${encodeURIComponent(gid)}&l=${code}">${NL.ic('check')} Score</a><button class="btn" id="lvEnd">${NL.ic('flag')} Finish class</button></div>`;
   const tl = $('#tl'), blks = [...tl.querySelectorAll('.blk')];
   const tick = () => {
@@ -1002,6 +1002,11 @@ function renderLive(code, gid) {
   };
   blks.forEach((b, i) => b.onclick = () => { const L = liveState(); if (!L) return; L.done[i] ? delete L.done[i] : (L.done[i] = 1); setLive(L); NL.sfx(L.done[i] ? 'done' : 'soft'); tick(); });
   $('#lvEnd').onclick = () => finishLive(it, g);
+  $('#lvNote').onclick = () => sheet(`<h4>Quick note</h4><p class="muted">For next time you teach ${label(it)}. It goes into the plan's "After class" notes.</p>
+      <input type="text" id="qn" maxlength="200" placeholder="e.g. The reading was too long, cut ex 3" enterkeyhint="done"><button class="btn" id="qnOk">${NL.ic('save')} Save note</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
+      const ok = () => { const v = $('#qn', el).value.trim(); if (!v) return close(); const L = liveState(); const m = L ? Math.floor((Date.now() - L.start) / 60000) : 0;
+        db.plans[code] = db.plans[code] || newPlan(it); const p2 = db.plans[code]; p2.after = ((p2.after || '').trim() + `\n${shortDate(today())} · ${g.name} · ${m}′: ${v}`).trim(); save(); close(); toast('Note saved to the plan'); NL.haptic(); };
+      $('#qnOk', el).onclick = ok; $('#qn', el).onkeydown = e => { if (e.key === 'Enter') ok(); }; setTimeout(() => $('#qn', el).focus(), 300); });
   if ($('#lvRoll')) $('#lvRoll').onclick = () => rollCall(gid, code, () => route());
   if (ri && !l.roll && !ri.taken && Date.now() - l.start < 15 * 60000) setTimeout(() => { if (location.hash.startsWith('#/live/') && !$('.scrim')) rollCall(gid, code, () => route()); }, 900);
   tick(); const iv = setInterval(tick, 1000);
@@ -1085,6 +1090,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.2', 'chat', 'Notes and feedback', 'A Note button in Live class, "How it went" on every lesson, and a feedback message you can write for any student in Scores.'],
   ['1.1', 'users', 'Roll call + homework', 'Live class starts with "Who\'s here?". Absences and homework go straight into Scores, and the homework you set shows at the start of the next class.'],
   ['1.0', 'flag', 'Class done, properly', 'A progress ring, a unit-complete moment, and a quick "How did it go?" that saves your note into the plan.'],
   ['1.0', 'up', 'Weekly report', 'Classes, average, attendance and stars per group. Share it as a picture.'],
@@ -1254,6 +1260,10 @@ function renderLesson(code) {
       <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">Grammar guide ›</a>` : ''}</div></div>
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
+    ${(() => { const hist = gs.map(g => { const t = taught(g.id)[code]; if (!t) return null; const rf = (db.reflect || {})[`${g.id}|${code}`];
+        const sg = (scoreDb().groups || []).find(x => x.id === g.id); const se = sg && sg.sessions.find(x => x.lesson === code || x.date === t.date); const av = se ? sessAvg(se) : null;
+        return `<div class="hist"><span class="gd" style="background:${PAWN(g.id)}"></span><div><b>${esc(g.name)}</b><span>${pretty(t.date)}${av != null ? ` · class avg ${av.toFixed(1)}` : ''}${rf && rf.note ? ` · “${esc(rf.note)}”` : ''}</span></div>${rf && rf.mood ? `<i class="m-${rf.mood}" title="${rf.mood}"></i>` : ''}</div>`; }).filter(Boolean);
+      return hist.length ? `<h3>How it went</h3><div class="card" style="padding:4px 14px">${hist.join('')}</div>` : ''; })()}
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>
       ${p ? `<a class="chip ghost" href="#/print/${code}" style="text-transform:none;letter-spacing:0;margin-right:6px">${NL.ic('print')} Print</a>` : ''}
       <a class="chip ${p ? 'ghost' : ''}" href="#/edit/${code}" style="text-transform:none;letter-spacing:0">${p ? NL.ic('edit') + ' Edit' : NL.ic('plus') + ' Start plan'}</a></h3>
