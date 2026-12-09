@@ -1002,3 +1002,44 @@ html.board-on #app{max-width:none;padding:0!important}
 .mleg span{display:flex;align-items:center;gap:5px}.mleg .ic{width:13px;height:13px;color:var(--green)}
 .mleg i{width:12px;height:12px;border-radius:4px;background:var(--muted)}
 .mleg i.plan{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}.mleg i.off{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}.mleg i.missed{background:var(--amber)}
+
+/* ================= v1.9 PARENT REPORTS ================= */
+html.rep-on body{overflow:hidden}
+.prep{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.rtool{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(var(--safe-t,0px) + 10px) 12px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.rtool .seg{flex:1}.rtool .btn{width:auto;padding:0 14px;min-height:44px;margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.rpages{padding:8px 12px 40px;display:grid;gap:16px;justify-content:center}
+.rpage{background:#fffdf8;color:#1d1b17;width:min(760px,100%);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.18);padding:28px 26px;box-sizing:border-box;--line:#e6e0d4;--muted:#7b7468}
+.rpage header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #d6452b;padding-bottom:12px;margin-bottom:14px}
+.rk{font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#d6452b}
+.rpage h2{margin:4px 0 2px;font-size:28px;letter-spacing:-.02em}
+.rs{font-size:13px;color:#7b7468}
+.rlogo svg{width:44px;height:44px;color:#d6452b}
+.rnums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rnums div{background:#f4efe6;border-radius:12px;padding:10px 12px}
+.rnums b{display:block;font-size:26px;letter-spacing:-.02em}.rnums small{font-size:13px;color:#7b7468}
+.rnums span{font-size:11.5px;color:#7b7468;font-weight:650}
+.rpage h5{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:#7b7468}
+.rpage h5 span{text-transform:none;letter-spacing:0;font-weight:500}
+.rpage svg.lc,.rpage .lchart{width:100%;height:auto}
+.rbars{display:grid;gap:7px}
+.rbars div{display:grid;grid-template-columns:150px 1fr 44px;align-items:center;gap:10px;font-size:13.5px}
+.rbars i{position:relative;height:10px;border-radius:6px;background:#ece5d8}
+.rbars em{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#2f8f5b}
+.rbars u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#1d1b17;opacity:.55}
+.rbars b{text-align:right;font-size:13px}
+.rtab{width:100%;border-collapse:collapse;font-size:13.5px}.rtab td{padding:6px 0;border-top:1px solid #e6e0d4}.rtab td:last-child{text-align:right}
+.rles{display:flex;flex-wrap:wrap;gap:5px 6px;margin:0}
+.rles span{font-size:12px;background:#f4efe6;border-radius:8px;padding:4px 8px}
+.rcom{width:100%;box-sizing:border-box;border:1.5px dashed #d8cfbf!important;background:transparent!important;color:#1d1b17!important;font:inherit;font-size:15px;line-height:1.45;border-radius:10px;padding:10px!important;resize:vertical}
+.rpage footer{display:flex;justify-content:space-between;gap:20px;margin-top:20px;font-size:10.5px;color:#7b7468;align-items:flex-end}
+.rpage footer span:last-child{white-space:nowrap;font-size:12px}
+@media print{
+  html.rep-on body>*:not(.prep){display:none!important}
+  html.rep-on .prep{position:static;overflow:visible;background:#fff}
+  html.rep-on .rtool{display:none}
+  html.rep-on .rpages{padding:0;display:block}
+  html.rep-on .rpage{box-shadow:none;border-radius:0;width:100%;padding:10mm 12mm;page-break-after:always;break-after:page}
+  html.rep-on .rcom{border:0!important;resize:none}
+  @page{size:A4;margin:0}
+}
