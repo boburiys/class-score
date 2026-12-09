@@ -1145,3 +1145,5 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:3px 6px;border
 .irow b{font-weight:700}.irow>span:not(.gd){flex:1;text-align:right;color:var(--muted);font-size:12.5px}
 .irow .upn{color:var(--green)!important;font-weight:800}
 .imood>div{border-radius:0!important;width:auto!important;height:100%!important;box-shadow:none!important}
+.certb{margin:2px 0 4px}
+#cS{width:100%}

@@ -1251,12 +1251,24 @@ function renderReport(arg) {
     return `<section class="rep" style="--pc:${PAWN(g.id)}"><div class="rh"><span class="gd" style="background:${PAWN(g.id)}"></span><b>${esc(g.name)}</b><button class="chip ghost" data-share="${g.id}">${NL.ic('up')} Share</button></div>
       <div class="rstat"><div><span class="num">${Math.max(w.lessons.length, w.sessions)}</span><span class="numl">classes</span></div><div><span class="num">${w.avg != null ? w.avg.toFixed(1) : '–'}</span><span class="numl">avg / 10</span></div><div><span class="num">${w.att != null ? w.att + '%' : '–'}</span><span class="numl">present</span></div></div>
       ${w.lessons.length ? `<div class="rl">${w.lessons.map(l => `<div><span>${pretty(l.date, { weekday: 'short' })}</span><b>${label(l.it)} ${esc(l.it.review ? '' : l.it.t)}</b>${l.rf && l.rf.mood ? `<i class="m-${l.rf.mood}"></i>` : ''}</div>`).join('')}</div>` : '<p class="sub">No classes marked taught this week.</p>'}
-      ${w.top.length ? `<p class="rline"><b>Stars:</b> ${w.top.map(x => `${esc(x.name)} (${x.avg.toFixed(1)})`).join(', ')}</p>` : ''}
+      ${w.top.length ? `<p class="rline"><b>Stars:</b> ${w.top.map(x => `${esc(x.name)} (${x.avg.toFixed(1)})`).join(', ')}</p><button class="chip ghost certb" data-cert="${g.id}">${NL.ic('star')} Star of the week certificate</button>` : ''}
       ${w.low.length ? `<p class="rline warn"><b>Needs a nudge:</b> ${w.low.map(x => esc(x.name)).join(', ')}</p>` : ''}
       ${w.absent.length ? `<p class="rline"><b>Missed classes:</b> ${w.absent.slice(0, 5).map(x => `${esc(x.name)} ×${x.abs}`).join(', ')}</p>` : ''}</section>`; }).join('');
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Weekly report<small>${range}</small></h1>
       <a class="ibtn" href="#/report/${off - 1}" aria-label="Previous week">‹</a><a class="ibtn" href="#/report/${off + 1}" aria-label="Next week">›</a></div>
     ${cards || '<div class="card muted">Add a group first.</div>'}`;
+  app.querySelectorAll('[data-cert]').forEach(b => b.onclick = () => { const g = gs.find(x => x.id === b.dataset.cert), w = weekData(g, ws);
+    let pick = w.top[0], award = 'Star of the week';
+    const why = { 'Star of the week': p => `for the best scores in class this week: ${p.avg.toFixed(1)} out of 10. Great work!`, 'Most improved': p => 'for working hard and getting better every class. Keep going!', 'Super participant': p => 'for speaking up, trying, and helping the class every lesson.' };
+    const draw = async () => { const c = await NL.certificate({ name: pick.name, award, reason: why[award](pick), group: g.name, date: addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }, true);
+      const pv = $('#certPv'); if (pv) { pv.innerHTML = ''; c.style.width = '100%'; c.style.height = 'auto'; c.style.borderRadius = '10px'; pv.appendChild(c); } };
+    sheet(`<h4>Certificate</h4><div id="certPv"></div><label class="f">Student</label><select id="cS">${w.top.map((x, k) => `<option value="${k}">${esc(x.name)} (${x.avg.toFixed(1)})</option>`).join('')}</select>
+      <label class="f">Award</label><div class="seg" id="cA">${Object.keys(why).map(k => `<button data-a="${k}" class="${k === award ? 'on' : ''}">${k.replace(' of the week', '')}</button>`).join('')}</div>
+      <button class="btn" id="cGo" style="margin-top:12px">${NL.ic('up')} Share / save picture</button><button class="btn ghost" data-close>Close</button>`, el => {
+      $('#cS', el).onchange = () => { pick = w.top[+$('#cS', el).value]; draw(); };
+      el.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { award = x.dataset.a; el.querySelectorAll('[data-a]').forEach(y => y.classList.toggle('on', y === x)); draw(); });
+      $('#cGo', el).onclick = () => { NL.certificate({ name: pick.name, award, reason: why[award](pick), group: g.name, date: addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }); NL.sfx('done'); };
+      draw(); }); });
   app.querySelectorAll('[data-share]').forEach(b => b.onclick = () => { const g = gs.find(x => x.id === b.dataset.share), w = weekData(g, ws);
     NL.shareCard({ title: g.name, sub: `Week of ${range}`, big: w.avg != null ? w.avg.toFixed(1) : '–', bigl: 'class average / 10',
       lines: [`${w.lessons.length} classes: ${w.lessons.map(l => label(l.it)).join(', ') || '–'}`, w.att != null ? `Attendance ${w.att}%` : '', w.top.length ? `Stars: ${w.top.map(x => x.name).join(', ')}` : ''].filter(Boolean), file: `week-${dateStr(ws)}.png` }); });
@@ -1264,6 +1276,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.18', 'star', 'Certificates', 'Weekly report › Star of the week certificate: pick the student and the award (star, most improved, super participant) and share a printable picture.'],
   ['1.17', 'target', 'Insights', 'Eight weeks at a glance: class average and attendance per group, habits going up or down, who needs attention, who improved most, and how your classes felt.'],
   ['1.16', 'up', 'Homework link', 'After class, send students one link: the homework with its due date, the grammar rules, the words to learn and a 5-question self-check. Nothing about students goes in it.'],
   ['1.15', 'later', 'Safety net', 'A copy of all your data is kept every day for 14 days (More › Time machine), and deleting a plan or a test can be undone.'],

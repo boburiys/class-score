@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.17';
+  NL.version = '1.18';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -484,6 +484,28 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   };
   
+
+  /* certificate picture (A4 landscape ratio): name, award, reason, group, date */
+  NL.certificate = async function (o, preview) {
+    const W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const F = (w, s) => `${w} ${s}px -apple-system,"Helvetica Neue",Segoe UI,Roboto,sans-serif`;
+    x.fillStyle = '#f7f3ea'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#1b1a17'; x.lineWidth = 6; x.strokeRect(60, 60, W - 120, H - 120); x.lineWidth = 2; x.strokeRect(84, 84, W - 168, H - 168);
+    const st = [[0, 60], [1, 110], [2, 170]]; st.forEach(([i, h]) => { x.fillStyle = i === 2 ? '#d6452b' : '#1b1a17'; x.beginPath(); x.roundRect(W / 2 - 75 + i * 52, 250 - h, 42, h, 8); x.fill(); });
+    x.textAlign = 'center'; x.fillStyle = '#d6452b'; x.font = F(800, 34); x.letterSpacing = '8px'; x.fillText((o.award || 'Star of the week').toUpperCase(), W / 2, 330); x.letterSpacing = '0px';
+    x.fillStyle = '#6b665c'; x.font = F(500, 40); x.fillText('This certificate goes to', W / 2, 430);
+    let fs = 150; x.font = F(850, fs); while (x.measureText(o.name).width > W - 360 && fs > 70) { fs -= 6; x.font = F(850, fs); }
+    x.fillStyle = '#1b1a17'; x.fillText(o.name, W / 2, 600);
+    x.strokeStyle = '#d6452b'; x.lineWidth = 5; x.beginPath(); x.moveTo(W / 2 - 300, 640); x.quadraticCurveTo(W / 2, 662, W / 2 + 300, 636); x.stroke();
+    x.fillStyle = '#1b1a17'; x.font = F(500, 44); const words = (o.reason || '').split(' '); let line = '', yy = 750;
+    words.forEach(w => { if (x.measureText(line + w).width > W - 500) { x.fillText(line.trim(), W / 2, yy); yy += 60; line = ''; } line += w + ' '; }); x.fillText(line.trim(), W / 2, yy);
+    x.font = F(600, 32); x.fillStyle = '#6b665c'; x.textAlign = 'left'; x.fillText(o.group || '', 170, H - 170); x.textAlign = 'right'; x.fillText(o.date || '', W - 170, H - 170);
+    x.strokeStyle = '#9c968a'; x.lineWidth = 2; x.beginPath(); x.moveTo(W - 520, H - 290); x.lineTo(W - 170, H - 290); x.stroke(); x.font = F(500, 26); x.fillText('Teacher', W - 170, H - 256);
+    if (preview) return c;
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')); const file = new File([blob], `certificate-${o.name.replace(/\W+/g, '-')}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  };
 
   /* ================= HAPTICS =================
      Android: vibrate(). iPhone (iOS 18+): tapping a hidden <input switch> gives a real Taptic tick. Off in More. */
