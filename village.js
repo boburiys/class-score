@@ -8,7 +8,26 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
 import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
 
-import { hash, hsl, makeHouse, makeWindmill, makeTree, makeSheep, makeLamp, glowTexture } from './lowpoly.js';
+import { hash, hsl, makeHouse, makeWindmill, makeTree, makeSheep, makeLamp, glowTexture, pal, makePrecip, ROOF_HUES } from './lowpoly.js';
+import { loadGLB } from './glb.js';
+
+/* Blender-made houses (nextlevel-tools/blender/houses.py). One shared palette: 8 × 2 cells, order = HOUSE_CELLS.
+   The app paints the cells: wall and roof per unit and house, windows lit at night once the class is taught. */
+const HOUSE_KINDS = ['cottage', 'family', 'townhouse', 'timber'];
+const HOUSE_CELLS = ['wall', 'trim', 'roof', 'roof_dark', 'window', 'door', 'stone', 'wood', 'wood_dark', 'garage', 'snow', 'brick', 'leaf', 'flower', 'metal', 'lamp'];
+function paletteTex(colors) {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 2; const x = c.getContext('2d');
+  HOUSE_CELLS.forEach((n, i) => { x.fillStyle = '#' + new THREE.Color(colors[n] ?? 0x000000).getHexString(THREE.SRGBColorSpace); x.fillRect(i % 8, Math.floor(i / 8), 1, 1); });
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function houseColors({ dark, k, hue, lit, season }) {
+  const roof = hsl(hue + ROOF_HUES[k % 4], dark ? 0.4 : 0.58, dark ? 0.38 : 0.56);
+  return { wall: k === 3 ? (dark ? 0xc9c2b6 : 0xfbf8f2) : hsl([32, 350, 140, 205][k % 4], dark ? 0.12 : 0.42, dark ? 0.62 : 0.88), trim: dark ? 0xd8d2c6 : 0xfbf8f2,
+    roof, roof_dark: roof.clone().offsetHSL(0, 0, -0.1), window: lit ? 0xffd27a : (dark ? 0x2b3346 : 0xa9c7dc), door: dark ? 0x4a3526 : 0x7a4e2e,
+    stone: dark ? 0x6e675c : 0xb9b0a2, wood: dark ? 0x7a5a3c : 0xb07a4a, wood_dark: dark ? 0x4a3526 : 0x6b4a30, garage: dark ? 0x9a948a : 0xe2dccf,
+    snow: dark ? 0xb8c4dc : 0xfbfdff, brick: dark ? 0x7a4a3a : 0xb86e52, leaf: dark ? 0x2d5a3a : 0x5f9e4a, flower: 0xe8607a, metal: 0x5c6370, lamp: 0xffd27a };
+}
+
 const easeOutBack = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -64,16 +83,34 @@ export function mount(el, opts) {
   const houses = [], sheep = [], birds = [], smokes = [], drifters = [], windows = [], pawns = [], lamps = [], flies = [];
   let blades = null;
 
+  // swap the code-built placeholder for the Blender model once it has loaded (the placeholder stays if it fails)
+  function upgradeHouse(g, k, o) {
+    loadGLB(`./models/house_${HOUSE_KINDS[k % 4]}.glb`).then(({ meshes, points }) => {
+      if (!g.parent) return;
+      const geo = meshes.house; geo.computeBoundingBox(); const bb = geo.boundingBox, s = 1.2 / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+      const map = paletteTex(houseColors({ ...o, k })), lit = o.lit;
+      const emissiveMap = lit ? paletteTex({ window: 0xffb74a }) : null;
+      const m = mat(0xffffff, { map, flatShading: true, roughness: 0.8, ...(lit ? { emissive: 0xffffff, emissiveMap, emissiveIntensity: o.dark ? 1.6 : 0.35 } : {}) }); mats.push(m);
+      [...g.children].forEach(c => { if (!c.userData.o) g.remove(c); });
+      const hm = mesh(geo, m, true, true); hm.scale.setScalar(s); g.add(hm);
+      if (o.season === 'winter' && meshes.snow) { const sm = mesh(meshes.snow, m, false, true); sm.scale.setScalar(s); g.add(sm); }
+      g.userData.winM = m; if (lit) windows.push(m);
+      if (points.smoke) { const p = points.smoke.clone().multiplyScalar(s); g.userData.chimney = p; g.children.forEach(c => { if (c.userData.o) c.userData.o.copy(p); }); }
+    }).catch(e => console.warn('house model:', e));
+  }
+
+  let precip = null;
   function build() {
-    const dark = opts.dark, uh = opts.unit.hue;
+    const dark = opts.dark, uh = opts.unit.hue, season = opts.season || 'summer', P = pal(season, dark);
+    precip = makePrecip({ season, dark, w: 11, h: 8, n: 240 }); if (precip) world.add(precip);
     // ---------- ground: grass cap, soil band, rocky underside ----------
-    const grassC = dark ? hsl(130, 0.22, 0.26) : hsl(98, 0.42, 0.56);
+    const grassC = P.grass;
     world.add(mesh(islandGeo(R, R * 0.98, 0.34, 22, -0.17), mat(grassC, { flatShading: true, roughness: 0.9 }), false, true));
     world.add(mesh(islandGeo(R * 0.97, R * 0.9, 0.5, 22, -0.59), mat(dark ? hsl(25, 0.25, 0.2) : hsl(28, 0.38, 0.42), { flatShading: true })));
     const rock = islandGeo(R * 0.9, 0.7, 3.2, 11, -2.44, 0.22);
     world.add(mesh(rock, mat(dark ? hsl(230, 0.08, 0.22) : hsl(30, 0.14, 0.5), { flatShading: true, roughness: 0.95 })));
     // a little hanging grass at the rim
-    const lip = new THREE.ConeGeometry(0.16, 0.36, 4); lip.rotateX(Math.PI); const lipM = mat(grassC.clone().offsetHSL(0, 0, -0.06), { flatShading: true });
+    const lip = new THREE.ConeGeometry(0.16, 0.36, 4); lip.rotateX(Math.PI); const lipM = season === 'winter' ? mat(dark ? 0x8fa3c0 : 0xd6ecfa, { flatShading: true }) : mat(grassC.clone().offsetHSL(0, 0, -0.06), { flatShading: true });
     for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2 + hash(k) * 0.2, r = R * shore(a) * 0.97;
       const m = mesh(lip, lipM, false); m.position.set(Math.cos(a) * r, -0.42, Math.sin(a) * r); m.scale.setScalar(0.7 + hash(k + 3) * 0.6); world.add(m); }
 
@@ -86,7 +123,7 @@ export function mount(el, opts) {
         const s = mesh(stoneG, stoneM, false, true); s.position.set(p.x, 0.02, p.z); s.rotation.y = hash(k * 31 + j) * 3; s.scale.setScalar(0.8 + hash(j + k) * 0.4); world.add(s); } }
 
     // ---------- pond ----------
-    const pond = mesh(islandGeo(0.78, 0.78, 0.04, 14, 0.005), mat(dark ? 0x1f3a5c : 0x7cc4e8, { roughness: 0.15, metalness: 0.1, envMapIntensity: 1.2 }), false, true);
+    const pond = mesh(islandGeo(0.78, 0.78, 0.04, 14, 0.005), mat(season === 'winter' ? (dark ? 0x8fa3c0 : 0xdaeefa) : (dark ? 0x1f3a5c : 0x7cc4e8), { roughness: season === 'winter' ? 0.35 : 0.15, metalness: 0.1, envMapIntensity: 1.2 }), false, true);
     pond.position.copy(POND); pond.scale.set(1.2, 1, 0.9); world.add(pond);
     const rimM = mat(dark ? 0x5c574e : 0xd9d0bf, { flatShading: true }); const peb = new THREE.DodecahedronGeometry(0.09, 0);
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, m = mesh(peb, rimM); m.position.set(POND.x + Math.cos(a) * 0.98, 0.03, POND.z + Math.sin(a) * 0.74); m.scale.setScalar(0.7 + hash(k + 40) * 0.7); world.add(m); }
@@ -102,6 +139,7 @@ export function mount(el, opts) {
       if (L.review) delete g.userData.chimney;
       g.userData.base = 0; g.userData.sz = L.review ? 1.45 : 1.4; g.scale.setScalar(pop ? 0.001 : g.userData.sz);
       world.add(g); houses.push(g);
+      if (!L.review) upgradeHouse(g, k, { dark, hue: uh, lit: L.done, season });
     });
     // ---------- street lamps along the path (they glow at night) ----------
     [[at(-0.1, -2.2), 1], [at(0.05, 0.6), 1], [at(2.45, 0.75), 0], [at(-0.95, 2.05), 0]].forEach(([p, real], k) => {
@@ -121,7 +159,7 @@ export function mount(el, opts) {
 
     // ---------- trees, bushes, rocks ----------
     const free = (p, d) => SPOTS.every(s => s.distanceTo(p) > d * 1.25) && p.distanceTo(POND) > 1.35 && p.distanceTo(MEADOW) > 0.95;
-    const treeAt = (p, sc, k) => { const t = makeTree(mat, { dark, k }); t.position.set(p.x, 0, p.z); t.scale.setScalar(sc); world.add(t); drifters.push(t); };
+    const treeAt = (p, sc, k) => { const t = makeTree(mat, { dark, k, season }); t.position.set(p.x, 0, p.z); t.scale.setScalar(sc); world.add(t); drifters.push(t); };
     let n = 0;
     for (let k = 0; k < 34 && n < 22; k++) { const a = k / 34 * 6.283 + hash(k) * 0.15, r = R * shore(a) * (0.78 + hash(k + 9) * 0.13);
       const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r); if (free(p, 1.05)) { treeAt(p, 0.8 + hash(k + 2) * 0.55, k); n++; } }
@@ -266,6 +304,7 @@ export function mount(el, opts) {
     if (opts.dark) lamps.forEach((l, k) => { if (l.userData.halo) l.userData.halo.material.opacity = 0.9 + Math.sin(t * 3.1 + k * 2) * 0.06 + Math.sin(t * 7.3 + k) * 0.04; });
     if (opts.dark) windows.forEach((m, k) => { if (m.emissiveIntensity > 1) m.emissiveIntensity = 1.5 + Math.sin(t * 1.7 + k) * 0.12; });
     key.position.set(-6, 12, 5); key.target.position.set(0, 0, 0);
+    if (precip && !still) precip.userData.step(dt, t);
     renderer.render(scene, cam);
     // labels float above their houses
     const w = el.clientWidth, hgt = el.clientHeight, v = new THREE.Vector3();

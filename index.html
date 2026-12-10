@@ -1368,7 +1368,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
-  ['1.22', 'moon', 'Lamps at night', 'The map islands are bigger, with a softer low-poly ground, trees and rocks around the five class steps. At night a street lamp glows warm on every island, lamps light the village paths, windows of taught classes shine, and fireflies drift over the villages.'],
+  ['1.22', 'layers', 'Twelve worlds and four seasons', 'Every island on the map is now its own little world: an airport, a park, a clock tower that shows the real time, a school, a lighthouse, a fair, a mountain road, a farm, a market, a camp, a football pitch and a city. Your five classes are stepping stones along the front. The village houses are new too, with porches, chimneys and garages. Snow, blossom, summer green or autumn leaves follow the season, and the button at the top of the map switches it. At night windows and lamps glow.'],
   ['1.21', 'flag', 'Walk into each unit', 'Course is now the island map, full screen. Tap an island and the clouds carry you into its village: one little house for every class, a windmill for the Review, sheep, birds and a pond. Tap a house to open the class. A 13th island is already being built for the next book.'],
   ['1.20', 'sound', 'Hear every word', 'Words, flash cards, the spelling game and Board mode can now say words and examples aloud, so the class can repeat after them. Students can tap a speaker next to each homework word too.'],
   ['1.19', 'sound', 'More class tools', 'Pairs that rotate every round so everyone talks to everyone, a noise meter where quiet time earns the class stars, and dice.'],
@@ -1828,7 +1828,7 @@ function renderUnit(n) {
   import('./village.js').then(m => { if (dead) return;
     try {
       villageInst = m.mount($('#vg'), {
-        unit: { n: u.n, t: u.t, hue: hue(u.n) }, dark: isDark(), from: fromLesson ? 2.6 : undefined,
+        unit: { n: u.n, t: u.t, hue: hue(u.n) }, dark: isDark(), season: NL.season.current(), from: fromLesson ? 2.6 : undefined,
         lessons: its.map(i => ({ c: i.c, t: esc(i.review ? 'Review' : i.t), done: isDone(i), review: !!i.review, cafe: !!i.cafe })),
         pawns: gs.map((g, k) => { const nx = nextFor(g.id); return nx && nx.unit === u ? { c: nx.c, color: PAWN_COLORS[k % 4] } : null; }).filter(Boolean),
         onPick: c => { NL.sfx('tap'); location.hash = '#/lesson/' + c; }, onReady: () => setTimeout(gate.open, 320), onBaa: () => { NL.sfx('pop'); NL.haptic(); },
