@@ -38,6 +38,10 @@ mark{background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit;b
 .words button{padding:10px 14px;border-radius:14px;background:var(--card2);font-weight:700;font-size:16px;transition:transform .15s}
 .words button.hid{color:transparent;background:repeating-linear-gradient(-45deg,var(--card2) 0 7px,var(--card) 7px 14px)}
 .words button:active{transform:scale(.95)}
+.words button{display:inline-flex;align-items:center;gap:8px}
+.spk{width:22px;height:22px;border-radius:50%;background:var(--card);display:inline-block;position:relative;flex:none}
+.spk::before{content:'';position:absolute;inset:6px 7px 6px 6px;background:currentColor;clip-path:polygon(0 30%,35% 30%,80% 0,80% 100%,35% 70%,0 70%);opacity:.75}
+.words button.hid .spk{color:var(--muted)}
 .q{margin-top:14px}.q:first-child{margin-top:0}
 .q p{margin:0 0 8px;font-weight:650}
 .opt{display:block;width:100%;text-align:left;padding:12px 14px;margin-top:6px;border-radius:14px;background:var(--card2);font-weight:600}
@@ -75,6 +79,9 @@ else {
   const codes = L && /R$/.test(D.c) ? U.lessons.map(l => l.c) : [D.c];
   const rules = codes.flatMap(c => (window.GRAMMAR_RULES || {})[c] || []).slice(0, 8);
   const words = codes.flatMap(c => (window.WORDS || {})[c] || []).slice(0, 24);
+  const canSay = 'speechSynthesis' in window;
+  const say = t => { try { speechSynthesis.cancel(); const vs = speechSynthesis.getVoices(); const v = vs.find(x => /^en[-_]GB/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang));
+    const u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang : 'en-GB'; if (v) u.voice = v; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} };
   const strip = t => String(t || '').replace(/\*\*/g, '').replace(/\*/g, '');
   const qs = codes.flatMap(c => ((window.GRAMMAR || {})[c] || {}).traps || []).map(([w, r]) => [strip(w), strip(r)]).filter(([w, r]) => w !== r && !/[\/…]/.test(w + r) && w.length < 70).slice(0, 5)
     .map(([w, r]) => ({ opts: Math.random() < .5 ? [r, w] : [w, r], ans: r }));
@@ -84,12 +91,12 @@ else {
       ${dueTxt ? `<span class="due ${days != null && days <= 1 ? 'soon' : ''}">${dueTxt}</span>` : ''}
       <button class="done ${localStorage.getItem(KEY) ? 'on' : ''}" id="dn"><i></i><span>${localStorage.getItem(KEY) ? 'Done. Well done!' : 'I finished my homework'}</span></button></div>
     ${rules.length ? `<h2>Grammar to remember</h2><div class="card"><ol class="rules">${rules.map(r => `<li>${fmt(r)}</li>`).join('')}</ol></div>` : ''}
-    ${words.length ? `<h2>Words to learn · ${words.length}</h2><div class="card"><div class="words">${words.map(w => `<button>${esc(w)}</button>`).join('')}</div>
-      <p class="sub" style="margin:12px 0 0">Tap a word to hide it. Can you still say it and spell it?</p></div>` : ''}
+    ${words.length ? `<h2>Words to learn · ${words.length}</h2><div class="card"><div class="words">${words.map(w => `<button data-w="${esc(w)}">${esc(w)}${canSay ? '<i class="spk" aria-label="Hear it"></i>' : ''}</button>`).join('')}</div>
+      <p class="sub" style="margin:12px 0 0">Tap a word to hide it. Can you still say it and spell it?${canSay ? ' Tap the small speaker to hear it.' : ''}</p></div>` : ''}
     ${qs.length ? `<h2>Check yourself · which one is correct?</h2><div class="card" id="qz">${qs.map((q, k) => `<div class="q" data-k="${k}"><p>${k + 1}.</p>${q.opts.map(o => `<button class="opt">${esc(o)}</button>`).join('')}</div>`).join('')}<div class="score" id="sc"></div></div>` : ''}
     <div class="foot">Sent by your teacher with Next Level</div>`;
   $('#dn').onclick = () => { const on = !localStorage.getItem(KEY); on ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); $('#dn').classList.toggle('on', on); $('#dn span').textContent = on ? 'Done. Well done!' : 'I finished my homework'; if (on && navigator.vibrate) navigator.vibrate(20); };
-  document.querySelectorAll('.words button').forEach(b => b.onclick = () => b.classList.toggle('hid'));
+  document.querySelectorAll('.words button').forEach(b => b.onclick = ev => { if (ev.target.classList.contains('spk')) { say(b.dataset.w); return; } b.classList.toggle('hid'); });
   let right = 0, answered = 0;
   document.querySelectorAll('.q').forEach(qe => { const q = qs[+qe.dataset.k];
     qe.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (qe.dataset.done) return; qe.dataset.done = 1; answered++;

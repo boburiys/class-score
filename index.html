@@ -1339,6 +1339,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.20', 'sound', 'Hear every word', 'Words, flash cards, the spelling game and Board mode can now say words and examples aloud, so the class can repeat after them. Students can tap a speaker next to each homework word too.'],
   ['1.19', 'sound', 'More class tools', 'Pairs that rotate every round so everyone talks to everyone, a noise meter where quiet time earns the class stars, and dice.'],
   ['1.18', 'star', 'Certificates', 'Weekly report › Star of the week certificate: pick the student and the award (star, most improved, super participant) and share a printable picture.'],
   ['1.17', 'target', 'Insights', 'Eight weeks at a glance: class average and attendance per group, habits going up or down, who needs attention, who improved most, and how your classes felt.'],
@@ -1489,10 +1490,10 @@ function renderWordWall(code) {
   const mix = code === 'mix'; const it = mix ? null : item(code); if (!mix && !it) { location.hash = '#/words'; return; }
   const all = mix ? JSON.parse(sessionStorage.getItem('nl.wMix') || '[]') : wordsFor(code);
   const uh = it ? hue(it.unit.n) : 12; const own = new Set(((db.words || {})[code]) || []);
-  let mode = sessionStorage.getItem('nl.wMode') || 'wall';
+  let mode = sessionStorage.getItem('nl.wMode') || 'wall', tapM = sessionStorage.getItem('nl.wTap') || 'hide';
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   document.documentElement.classList.add('board-on');
-  pageCleanup = () => { document.documentElement.classList.remove('board-on'); removeEventListener('keydown', onKey); };
+  pageCleanup = () => { document.documentElement.classList.remove('board-on'); removeEventListener('keydown', onKey); NL.hush(); };
   let onKey = () => {};
   const shell = inner => `<div class="board ww" style="--uh:${uh}"><div class="bd-bar"><a href="#/words" class="bd-x" aria-label="Close">${NL.ic('x')}</a>
       <div class="wtitle"><b>${mix ? 'Mixed review' : `${code} · ${esc(it.v || it.t)}`}</b><span>${all.length} words</span></div>
@@ -1500,32 +1501,36 @@ function renderWordWall(code) {
   const draw = () => { sessionStorage.setItem('nl.wMode', mode); onKey = () => {};
     if (mode === 'wall') {
       app.innerHTML = shell(`<div class="wwall">${all.map((w, k) => `<button class="wcard ${own.has(w) ? 'own' : ''}" style="animation-delay:${Math.min(k, 20) * 25}ms" data-w="${esc(w)}">${esc(w)}</button>`).join('')}
-        ${mix ? '' : `<button class="wcard wadd" id="wAdd">${NL.ic('plus')} Add a word</button>`}</div><div class="hint" style="text-align:center;padding:0 0 calc(var(--safe-b,0px) + 14px)">Tap a word to hide it, then ask the class which one is missing.</div>`);
-      app.querySelectorAll('.wcard[data-w]').forEach(b => { b.onclick = () => { b.classList.toggle('hid'); NL.sfx('tap'); };
+        ${mix ? '' : `<button class="wcard wadd" id="wAdd">${NL.ic('plus')} Add a word</button>`}</div><div class="wfoot">${NL.canSay ? `<div class="seg wtap">${[['hide', 'Tap to hide'], ['hear', `${NL.ic('sound')} Tap to hear`]].map(([k, l]) => `<button data-t="${k}" class="${tapM === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+        <div class="hint">${tapM === 'hear' ? 'Tap a word to hear it. The class repeats after it.' : 'Tap a word to hide it, then ask the class which one is missing.'}</div></div>`);
+      app.querySelectorAll('.wtap button').forEach(b => b.onclick = () => { tapM = b.dataset.t; sessionStorage.setItem('nl.wTap', tapM); NL.sfx('soft'); draw(); });
+      app.querySelectorAll('.wcard[data-w]').forEach(b => { b.onclick = () => { if (tapM === 'hear') { NL.say(b.dataset.w, .85); b.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.3,1.4)' }); return; } b.classList.toggle('hid'); NL.sfx('tap'); };
         if (own.has(b.dataset.w)) b.oncontextmenu = e => { e.preventDefault(); ask(`Remove “${esc(b.dataset.w)}”?`, 'It was added by you.', 'Remove', () => { db.words[code] = db.words[code].filter(x => x !== b.dataset.w); save(); route(); }, true); }; });
       const a = $('#wAdd'); if (a) a.onclick = () => sheet(`<h4>Add words · ${code}</h4><label class="f">One per line</label><textarea id="waT" rows="5" placeholder="e.g.\nneighbor\nupstairs"></textarea><button class="btn" id="waOk">${NL.ic('plus')} Add</button>`, (el, close) => {
         setTimeout(() => $('#waT', el).focus(), 200);
         $('#waOk', el).onclick = () => { const ws = $('#waT', el).value.split('\n').map(x => x.trim()).filter(Boolean); if (!ws.length) return close();
           db.words[code] = [...new Set([...(db.words[code] || []), ...ws])]; save(); close(); toast(`${ws.length} added`); route(); }; });
     } else if (mode === 'flash') {
-      const deck = shuffle(all); let i = 0, auto = null;
+      const deck = shuffle(all); let i = 0, auto = null, voiceOn = !!sessionStorage.getItem('nl.wVoice');
       app.innerHTML = shell(`<div class="bd-s wfl" id="wfS"><div class="wfw" id="wfW"></div><div class="wfn" id="wfN"></div></div>
-        <div class="wctl"><button class="btn ghost" id="wfP">‹</button><button class="btn" id="wfA">${NL.ic('play')} Auto · 4s</button><button class="btn ghost" id="wfX">›</button></div>`);
-      const show = d => { $('#wfW').textContent = deck[i]; $('#wfN').textContent = `${i + 1} / ${deck.length}`;
+        <div class="wctl"><button class="btn ghost" id="wfP">‹</button>${NL.canSay ? `<button class="btn ghost ${voiceOn ? 'on' : ''}" id="wfV" aria-label="Say each word">${NL.ic('sound')} ${voiceOn ? 'Voice on' : 'Voice'}</button>` : ''}<button class="btn" id="wfA">${NL.ic('play')} Auto · 4s</button><button class="btn ghost" id="wfX">›</button></div>`);
+      const vb = $('#wfV'); if (vb) vb.onclick = () => { voiceOn = !voiceOn; sessionStorage.setItem('nl.wVoice', voiceOn ? '1' : ''); vb.classList.toggle('on', voiceOn); vb.innerHTML = `${NL.ic('sound')} ${voiceOn ? 'Voice on' : 'Voice'}`; if (voiceOn) NL.say(deck[i], .85); };
+      const show = d => { $('#wfW').textContent = deck[i]; $('#wfN').textContent = `${i + 1} / ${deck.length}`; if (voiceOn) setTimeout(() => NL.say(deck[i], .85), d ? 250 : 400);
         if (d && !still()) $('#wfW').animate([{ opacity: 0, transform: `translateY(${d * 24}px) scale(.96)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); };
       const go = d => { i = (i + d + deck.length) % deck.length; show(d); NL.sfx('tap'); };
       $('#wfS').onclick = () => go(1); $('#wfX').onclick = () => go(1); $('#wfP').onclick = () => go(-1);
       $('#wfA').onclick = () => { if (auto) { clearInterval(auto); auto = null; $('#wfA').innerHTML = `${NL.ic('play')} Auto · 4s`; } else { auto = setInterval(() => document.body.contains($('#wfW') || document.createElement('i')) ? go(1) : clearInterval(auto), 4000); $('#wfA').innerHTML = `${NL.ic('pause')} Stop`; } };
-      onKey = e => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1); };
+      onKey = e => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 's') NL.say(deck[i], .85); };
       const prevClean = pageCleanup; pageCleanup = () => { clearInterval(auto); prevClean(); };
       show(0);
     } else {
       const deck = shuffle(all.filter(w => w.replace(/[^a-z]/gi, '').length >= 3 && !w.includes('/'))); let i = 0, lvl = 1;
       app.innerHTML = shell(`<div class="bd-s wfl" id="wsS"><div class="wsp" id="wsW"></div><div class="wfn" id="wsN"></div></div>
-        <div class="wctl"><button class="btn ghost" id="wsH">Hint</button><button class="btn" id="wsR">Show word</button><button class="btn ghost" id="wsX">Next ›</button></div>`);
+        <div class="wctl">${NL.canSay ? `<button class="btn ghost" id="wsV" aria-label="Say the word">${NL.ic('sound')}</button>` : ''}<button class="btn ghost" id="wsH">Hint</button><button class="btn" id="wsR">Show word</button><button class="btn ghost" id="wsX">Next ›</button></div>`);
       const mask = (w, l) => { const idx = [...w].map((c, k) => /[a-z]/i.test(c) ? k : -1).filter(k => k >= 0); const keep = new Set([idx[0], ...idx.filter((_, k) => k % Math.max(1, 4 - l) === 0)]);
         return [...w].map((c, k) => /[a-z]/i.test(c) ? (keep.has(k) || l >= 4 ? `<i>${esc(c)}</i>` : '<i class="gap"></i>') : c === ' ' ? '<b class="sp"></b>' : `<i>${esc(c)}</i>`).join(''); };
       const show = () => { $('#wsW').innerHTML = mask(deck[i], lvl); $('#wsN').textContent = `${i + 1} / ${deck.length}`; };
+      const sv = $('#wsV'); if (sv) sv.onclick = () => deck.length && NL.say(deck[i], .75);
       $('#wsH').onclick = () => { lvl = Math.min(3, lvl + 1); show(); NL.sfx('tap'); };
       $('#wsR').onclick = () => { lvl = 4; show(); NL.sfx('pop'); $('#wsW').animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], 300); };
       $('#wsX').onclick = () => { i = (i + 1) % deck.length; lvl = 1; show(); NL.sfx('soft'); };
@@ -1685,7 +1690,7 @@ function renderBoard(code) {
   if (rules.length) slides.push({ k: 'rules', html: `<div class="bd-k">Copy into your notebook</div><ol class="bd-rules">${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol>` });
   let i = 0, shown = false;
   document.documentElement.classList.add('board-on');
-  app.innerHTML = `<div class="board" style="--uh:${hue(it.unit.n)}"><div class="bd-bar"><a href="#/grammar/${code}" class="bd-x" aria-label="Close">${NL.ic('x')}</a><div class="bd-dots">${slides.map(() => '<i></i>').join('')}</div><span class="bd-n"></span></div>
+  app.innerHTML = `<div class="board" style="--uh:${hue(it.unit.n)}"><div class="bd-bar"><a href="#/grammar/${code}" class="bd-x" aria-label="Close">${NL.ic('x')}</a><div class="bd-dots">${slides.map(() => '<i></i>').join('')}</div>${NL.canSay ? `<button class="bd-x bd-say" id="bdV" aria-label="Read aloud">${NL.ic('sound')}</button>` : ''}<span class="bd-n"></span></div>
     <div class="bd-s" id="bdS"></div><div class="bd-nav"><button id="bdP" aria-label="Back">‹</button><button id="bdN" aria-label="Next">›</button></div></div>`;
   const S = $('#bdS');
   const draw = (dir = 0) => { const sl = slides[i]; shown = !sl.reveal;
@@ -1695,13 +1700,19 @@ function renderBoard(code) {
   const next = () => { if (!shown) { shown = true; S.classList.add('shown'); NL.sfx('pop'); return; } if (i < slides.length - 1) { i++; draw(1); NL.sfx('tap'); } };
   const prev = () => { if (i > 0) { i--; draw(-1); NL.sfx('soft'); } };
   $('#bdN').onclick = e2 => { e2.stopPropagation(); next(); }; $('#bdP').onclick = e2 => { e2.stopPropagation(); prev(); };
-  S.onclick = next;
-  const key = ev => { if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(ev.key)) { ev.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(ev.key)) { ev.preventDefault(); prev(); } else if (ev.key === 'Escape') location.hash = '#/grammar/' + code; };
+  /* read aloud: the right sentence on a trap (once shown), every example in turn, the rules */
+  const sayNow = () => { const sl = slides[i]; let t;
+    if (sl.k === 'trap') t = shown ? $('.bd-r', S).textContent : $('.bd-w', S).textContent;
+    else if (sl.k === 'title') t = e.t; else t = [...S.querySelectorAll('li')].map(l => l.textContent).join('. ');
+    NL.say(t, .88); };
+  const bv = $('#bdV'); if (bv) bv.onclick = e2 => { e2.stopPropagation(); sayNow(); };
+  S.onclick = ev => { const li = ev.target.closest('.bd-ex li'); if (li && NL.canSay) { NL.say(li.textContent, .88); li.animate([{ background: 'hsl(var(--uh) 60% 55% / .18)' }, { background: 'transparent' }], 700); return; } next(); };
+  const key = ev => { if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(ev.key)) { ev.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(ev.key)) { ev.preventDefault(); prev(); } else if (ev.key === 'Escape') location.hash = '#/grammar/' + code; else if (ev.key === 's') sayNow(); };
   addEventListener('keydown', key);
   let sx = null; const pd = ev => { sx = ev.clientX; }, pu = ev => { if (sx == null) return; const dx = ev.clientX - sx; sx = null; if (Math.abs(dx) > 60) { dx < 0 ? next() : prev(); } };
   S.addEventListener('pointerdown', pd); S.addEventListener('pointerup', pu);
   draw();
-  pageCleanup = () => { removeEventListener('keydown', key); document.documentElement.classList.remove('board-on'); };
+  pageCleanup = () => { removeEventListener('keydown', key); document.documentElement.classList.remove('board-on'); NL.hush(); };
 }
 
 function renderGrammarTopic(code) {

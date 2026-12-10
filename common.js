@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.19';
+  NL.version = '1.20';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -506,6 +506,16 @@
     if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { navigator.share({ files: [file] }).catch(() => {}); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   };
+
+  /* ================= SPEECH: hear a word or sentence (device voice, offline on most phones) ================= */
+  NL.canSay = 'speechSynthesis' in window;
+  let voice = null; const pickVoice = () => { const vs = NL.canSay ? speechSynthesis.getVoices() : [];
+    voice = vs.find(v => /^en[-_]GB/i.test(v.lang) && /female|serena|kate|libby|sonia/i.test(v.name)) || vs.find(v => /^en[-_]GB/i.test(v.lang)) || vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null; };
+  if (NL.canSay) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  NL.say = (text, rate = .9) => { if (!NL.canSay) return false;
+    const t = String(text || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\(.*?\)/g, '').replace(/_+/g, ' blank ').replace(/\s*\/\s*/g, ', ').trim(); if (!t) return false;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = voice ? voice.lang : 'en-GB'; if (voice) u.voice = voice; u.rate = rate; speechSynthesis.speak(u); return true; } catch (e) { return false; } };
+  NL.hush = () => { try { NL.canSay && speechSynthesis.cancel(); } catch (e) {} };
 
   /* ================= HAPTICS =================
      Android: vibrate(). iPhone (iOS 18+): tapping a hidden <input switch> gives a real Taptic tick. Off in More. */
