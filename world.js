@@ -221,22 +221,30 @@ export function mount(el, opts) {
   function bounce(o) { o.userData.bounce = performance.now(); wake(); }
 
   // ---------- loop ----------
+  let lastPathT = 0, swipe = 0;
   let raf = 0, dirty = true, visible = true, t0 = performance.now(), lastFrame = 0, wakeUntil = 0, dive = null;
-  function wake() { wakeUntil = performance.now() + 1500; if (!raf && visible) raf = requestAnimationFrame(frame); }
+  let inFrame = false;
+  function wake() { wakeUntil = performance.now() + 1500; if (!raf && !inFrame && visible) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0; if (!visible) return;
     const idle = now > wakeUntil;
     if (idle && now - lastFrame < 33 && !dirty) { raf = requestAnimationFrame(frame); return; }   // 30 fps when calm
-    lastFrame = now; dirty = false;
+    lastFrame = now; dirty = false; inFrame = true;
     const t = (now - t0) / 1000;
     if (!down) { pathT += (aim - pathT) * (dive ? 0.2 : 0.12); }
+    // islands float with the swipe: each hangs on its own soft spring, so they drift, lag and settle at different paces
+    const vel = pathT - lastPathT; lastPathT = pathT; swipe += (Math.max(-0.12, Math.min(0.12, vel)) - swipe) * 0.25;
+    let moving = Math.abs(swipe) > 0.0005;
     placeCamera();
-    if (dive) { const k = Math.min(1, (now - dive.t0) / dive.dur), e = k * k * (3 - 2 * k); const z = 1 + (dive.to - 1) * e; if (cam.zoom !== z) { cam.zoom = z; cam.updateProjectionMatrix(); } if (k < 1) wake(); }
+    if (dive) { const k = Math.min(1, (now - dive.t0) / dive.dur), e = k * k * (3 - 2 * k); const z = 1 + (dive.to - 1) * e; if (cam.zoom !== z) { cam.zoom = z; cam.updateProjectionMatrix(); } if (k < 1) wakeUntil = now + 1500; }
     islands.forEach((g, i) => {
       const enter = Math.min(1, Math.max(0, (t - 0.05 - Math.abs(i - focusIdx()) * 0.06) / 0.7));
       const e = still ? 1 : easeOutBack(enter);
       let y = g.userData.base + (still ? 0 : Math.sin(t * 0.6 + g.userData.phase) * 0.05) - (1 - e) * 1.6;
       if (g.userData.bounce) { const k = (now - g.userData.bounce) / 450; if (k < 1) y += Math.sin(k * Math.PI) * 0.18 * (1 - k); else g.userData.bounce = 0; }
+      if (!still) { const f = g.userData.fl || (g.userData.fl = { y: 0, v: 0, k: 0.05 + hash(i + 3) * 0.05, a: 3.2 + hash(i + 8) * 2.2 });
+        f.v += (-swipe * f.a - f.y) * f.k; f.v *= 0.86; f.y += f.v; if (Math.abs(f.v) > 0.0004 || Math.abs(f.y) > 0.002) moving = true;
+        y += f.y; g.rotation.z = f.v * 1.6; g.rotation.x = -f.v * 1.2; }
       g.position.y = y; g.scale.setScalar(0.6 + 0.4 * Math.min(1, e));
       if (g.userData.flag && !still) g.userData.flag.rotation.y = Math.sin(t * 2.2 + i) * 0.25;
       if (g.userData.blades && !still) g.userData.blades.rotation.z = -t * 0.9 - i;
@@ -245,7 +253,8 @@ export function mount(el, opts) {
     clouds.forEach(c => {
       if (still) return;
       if (c.userData.drift) { c.position.copy(c.userData.base).addScaledVector(V, Math.sin(t * 0.12 + c.userData.phase) * 0.6); }
-      else c.position.y = c.userData.base + Math.sin(t * 0.8 + c.userData.phase) * 0.05;
+      else { const f = c.userData.fl || (c.userData.fl = { y: 0, v: 0, k: 0.07 + hash(c.userData.phase * 9) * 0.06 }); f.v += (-swipe * 4.5 - f.y) * f.k; f.v *= 0.84; f.y += f.v;
+        c.position.y = c.userData.base + Math.sin(t * 0.8 + c.userData.phase) * 0.05 + f.y; c.rotation.z = f.v * 2; }
     });
     pawnObjs.forEach(p => {
       if (still) return;
@@ -261,6 +270,7 @@ export function mount(el, opts) {
     if (!still) sheepObjs.forEach((sh, k) => { sh.userData.head.rotation.z = -0.45 + Math.sin(t * 1.3 + k * 1.7) * 0.35; });
     if (theme.dark) lamps.forEach((l, k) => { if (l.userData.halo && l.userData.halo.parent) l.userData.halo.material.opacity = 0.9 + Math.sin(t * 3.1 + k * 2) * 0.06; });
     if (theme.dark) glows.forEach((s, k) => { s.material.emissiveIntensity = 0.45 + Math.sin(t * 1.3 + k) * 0.12; });
+    if (moving) wakeUntil = Math.max(wakeUntil, now + 200);
     renderer.render(scene, cam);
     // labels follow their islands
     const w = el.clientWidth, h = el.clientHeight, v = new THREE.Vector3();
@@ -271,6 +281,7 @@ export function mount(el, opts) {
       const on = y > 78 && y < h - 10 && (opts.mode === 'map' || g.userData.unit === opts.focus);
       b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; b.style.opacity = on ? 1 : 0; b.style.pointerEvents = on ? 'auto' : 'none';
     });
+    inFrame = false;
     raf = requestAnimationFrame(frame);
   }
 
@@ -283,6 +294,7 @@ export function mount(el, opts) {
   applyTheme(); build();
   pathT = aim = focusIdx() + (opts.mode === 'map' ? 0.9 : 0);
   if (opts.mode === 'map') pathT = aim = Math.min(opts.units.length - 1, Math.max(0, focusIdx() + 0.9));
+  lastPathT = pathT;
   resize(); placeCamera(); wake();
 
   return {
