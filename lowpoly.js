@@ -8,6 +8,18 @@ export const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; r
 export const hsl = (h, s, l) => new THREE.Color().setHSL(((h % 360) + 360) % 360 / 360, s, l, THREE.SRGBColorSpace);
 export const shore = (a, seed = 0) => 1 + 0.07 * Math.sin(3 * a + 1.3 + seed) + 0.05 * Math.sin(5 * a + 0.4 + seed * 2) + 0.03 * Math.sin(8 * a + 2 + seed * 3);
 export const ROOF_HUES = [0, 38, -36, 72];
+const WHITE = new THREE.Color(0xffffff);
+/** colours that change with the season (winter · spring · summer · autumn), day or night */
+export function pal(season = 'summer', dark = false) {
+  const P = {
+    summer: { grass: dark ? hsl(130, 0.22, 0.26) : hsl(98, 0.42, 0.56), stone: dark ? 0x34312c : 0xe6dfd2 },
+    spring: { grass: dark ? hsl(125, 0.26, 0.28) : hsl(108, 0.5, 0.6), stone: dark ? 0x3a4a38 : 0xcfe6b8 },
+    autumn: { grass: dark ? hsl(70, 0.2, 0.25) : hsl(76, 0.4, 0.52), stone: dark ? 0x5a3524 : 0xe0875a },
+    winter: { grass: dark ? hsl(220, 0.16, 0.5) : hsl(205, 0.3, 0.95), stone: dark ? 0x4a5266 : 0xaab6c8 },
+  }[season] || {};
+  return { season, ...P };
+}
+export const snowy = (c, k = 0.8) => new THREE.Color(c).lerp(WHITE, k);
 
 export function islandGeo(r1, r2, h, segs, y, jitter = 0, seed = 0) {
   const g = new THREE.CylinderGeometry(r1, r2, h, segs, jitter ? 3 : 1); g.translate(0, y, 0);
@@ -42,7 +54,7 @@ function geos() {
   G.lampHead = new THREE.CylinderGeometry(0.04, 0.06, 0.08, 6); G.lampHead.translate(0.13, 0.55, 0);
   G.lampCap = new THREE.ConeGeometry(0.075, 0.05, 6); G.lampCap.translate(0.13, 0.615, 0);
   G.bulb = new THREE.SphereGeometry(0.035, 10, 8); G.bulb.translate(0.13, 0.52, 0);
-  G.cloud = new THREE.IcosahedronGeometry(0.5, 2);
+  G.cloud = new THREE.IcosahedronGeometry(0.5, 1);
   G.stone = new RoundedBoxGeometry(0.3, 0.06, 0.24, 2, 0.03);
   G.pebble = new THREE.DodecahedronGeometry(0.09, 0);
   G.lip = new THREE.ConeGeometry(0.16, 0.36, 4); G.lip.rotateX(Math.PI);
@@ -63,25 +75,46 @@ export function glowTexture() {
 const M = (mat, geo, m, cast = true, recv = false) => { const x = new THREE.Mesh(geo, m); x.castShadow = cast; x.receiveShadow = recv; return x; };
 
 /** grass cap + soil band + rocky underside + hanging grass, radius R, top at y = 0 */
-export function makeGround(mat, { R, dark, seed = 0, grass, segs = 22, lips = 26, depth = 3.2 }) {
-  const g = new THREE.Group(), gr = grass || (dark ? hsl(130, 0.22, 0.26) : hsl(98, 0.42, 0.56)), s = R / 4.7;
-  g.add(M(mat, islandGeo(R, R * 0.98, 0.34 * s + 0.06, segs, -(0.17 * s + 0.03), 0, seed), mat(gr, { flatShading: true, roughness: 0.9 }), false, true));
-  g.add(M(mat, islandGeo(R * 0.97, R * 0.9, 0.5 * s + 0.06, segs, -(0.34 * s + 0.06) - (0.25 * s + 0.03), 0, seed), mat(dark ? hsl(25, 0.25, 0.2) : hsl(28, 0.38, 0.42), { flatShading: true })));
-  const top = -(0.34 * s + 0.06) - (0.5 * s + 0.06);
-  g.add(M(mat, islandGeo(R * 0.9, R * 0.15, depth * s + 0.3, Math.max(9, segs / 2 | 0), top - (depth * s + 0.3) / 2, 0.22, seed), mat(dark ? hsl(230, 0.08, 0.22) : hsl(30, 0.14, 0.5), { flatShading: true, roughness: 0.95 })));
-  const lipM = mat(gr.clone().offsetHSL(0, 0, -0.06), { flatShading: true }); geos();
-  for (let k = 0; k < lips; k++) { const a = k / lips * Math.PI * 2 + hash(k + seed) * 0.2, r = R * shore(a, seed) * 0.97;
-    const m = M(mat, G.lip, lipM, false); m.position.set(Math.cos(a) * r, -(0.42 * s + 0.05), Math.sin(a) * r); m.scale.setScalar((0.7 + hash(k + 3 + seed) * 0.6) * Math.max(0.45, s)); g.add(m); }
-  g.userData.grass = gr; return g;
+export function makeGround(mat, { R, dark, seed = 0, grass, segs = 22, lips = 26, depth = 3.2, season = 'summer', cliff = 1, debris = 0 }) {
+  const g = new THREE.Group(), gr = grass || pal(season, dark).grass, s = R / 4.7;
+  const capH = Math.max(0.12, 0.3 * s + 0.05);
+  // grass cap with a slightly lighter, bevelled rim
+  g.add(M(mat, islandGeo(R * 0.985, R, capH, segs, -capH / 2, 0, seed), mat(gr, { flatShading: true, roughness: 0.9 }), false, true));
+  // the cliff: a faceted lathe that tapers to a jagged point, warm soil at the top, purple-brown rock below
+  const D = R * 1.05 * cliff, prof = [[0.985, 0], [0.97, 0.06], [0.93, 0.2], [0.86, 0.36], [0.72, 0.52], [0.55, 0.68], [0.36, 0.82], [0.17, 0.93], [0.02, 1]];
+  const lg = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * R, -capH - y * D)), segs);
+  const lp = lg.attributes.position, cols = [];
+  const cTop = dark ? hsl(24, 0.3, 0.2) : hsl(24, 0.42, 0.36), cMid = dark ? hsl(18, 0.2, 0.22) : hsl(20, 0.3, 0.42), cBot = dark ? hsl(300, 0.12, 0.16) : hsl(320, 0.14, 0.3);
+  for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), z = lp.getZ(i), y = lp.getY(i), r = Math.hypot(x, z), f = Math.min(1, (-y - capH) / D);
+    if (r > 0.001) { const a = Math.atan2(z, x), col = Math.round((a + Math.PI) / (2 * Math.PI) * segs) % segs, row = Math.round(f * 8);
+      const j = 1 + (hash(col * 13 + row * 7 + seed * 31) - 0.5) * 0.34 * Math.sqrt(f) + (col % 2 ? 0.04 : -0.03) * f;
+      const k = shore(a, seed) * (f < 0.02 ? 1 : j); lp.setX(i, x * k); lp.setZ(i, z * k);
+      if (f > 0.15) lp.setY(i, y - (hash(col * 5 + row + seed) - 0.5) * 0.08 * D * f); }
+    else lp.setY(i, y - hash(seed + 3) * 0.25 * D);
+    const c = f < 0.12 ? cTop.clone().lerp(cMid, f / 0.12) : cMid.clone().lerp(cBot, Math.min(1, (f - 0.12) / 0.7)); cols.push(c.r, c.g, c.b); }
+  lg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const cg = lg.toNonIndexed(); cg.computeVertexNormals();
+  g.add(M(mat, cg, mat(0xffffff, { vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.DoubleSide })));
+  const lipM = season === 'winter' ? mat(dark ? 0x8fa3c0 : 0xd6ecfa, { flatShading: true, roughness: 0.3 }) : mat(gr.clone().offsetHSL(0, 0, -0.07), { flatShading: true }); geos();
+  for (let k = 0; k < lips; k++) { const a = k / lips * Math.PI * 2 + hash(k + seed) * 0.2, r = R * shore(a, seed) * 0.985;
+    const m = M(mat, G.lip, lipM, false); m.position.set(Math.cos(a) * r, -capH * 0.85, Math.sin(a) * r); m.scale.setScalar((0.6 + hash(k + 3 + seed) * 0.6) * Math.max(0.42, s)); g.add(m); }
+  // small rocks floating under the island
+  const rk = mat(cMid, { flatShading: true, roughness: 0.95 }); g.userData.debris = [];
+  for (let k = 0; k < debris; k++) { const d = M(mat, G.pebble, rk); const a = hash(seed * 3 + k) * 6.283, r = R * (0.25 + hash(seed + k * 5) * 0.4);
+    d.position.set(Math.cos(a) * r, -capH - D * (0.75 + hash(k + seed * 2) * 0.5), Math.sin(a) * r); d.scale.setScalar(R * (0.35 + hash(k + 9 + seed) * 0.4)); d.rotation.set(hash(k) * 3, hash(k + 1) * 3, 0);
+    d.userData.base = d.position.y; d.userData.ph = hash(k + seed) * 6.28; g.add(d); g.userData.debris.push(d); }
+  g.userData.grass = gr; g.userData.capH = capH; return g;
 }
 
 /** a cute house, 0.9 wide; door on +z, windows on +x and front. lit = warm windows */
-export function makeHouse(mat, { dark, k = 0, hue = 200, lit, cafe, flowers = true, simple = false }) {
+export function makeHouse(mat, { dark, k = 0, hue = 200, lit, cafe, flowers = true, simple = false, season = 'summer' }) {
   geos(); const g = new THREE.Group();
   const winM = mat(lit ? 0xffd27a : (dark ? 0x2b3346 : 0xa9c7dc), lit ? { emissive: 0xffb74a, emissiveIntensity: dark ? 1.6 : 0.35, roughness: 0.3 } : { roughness: 0.2, metalness: 0.1 });
   const fo = M(mat, G.found, mat(dark ? 0x6e675c : 0xd8ccb6), !simple, true); fo.position.y = 0.05; g.add(fo);
   const b = M(mat, G.body, mat(hsl(32 + k * 14, dark ? 0.12 : 0.42, dark ? 0.62 : 0.9)), true, true); b.position.y = 0.41; g.add(b);
-  const r = M(mat, G.roof, mat(hsl(hue + ROOF_HUES[k % 4], dark ? 0.4 : 0.58, dark ? 0.38 : 0.56), { flatShading: true }), true, !simple); r.position.y = 0.72; g.add(r);
+  const roofC = hsl(hue + ROOF_HUES[k % 4], dark ? 0.4 : 0.58, dark ? 0.38 : 0.56);
+  const r = M(mat, G.roof, mat(roofC, { flatShading: true }), true, !simple); r.position.y = 0.72; g.add(r);
+  if (season === 'winter') { const sn = M(mat, G.roof, mat(dark ? 0xb8c4dc : 0xfbfdff, { flatShading: true, roughness: 0.9 }), false, true); sn.position.y = 0.76; sn.scale.set(0.98, 0.94, 1.03); g.add(sn); }
   const d = M(mat, G.door, mat(dark ? 0x4a3526 : 0x8a5e3c), false); d.position.set(-0.12, 0.27, 0.41); g.add(d);
   const w1 = M(mat, G.win, winM, false); w1.position.set(0.22, 0.47, 0.41); g.add(w1);
   [-0.2, 0.2].forEach(z => { const w = M(mat, G.winS, winM, false); w.position.set(0.46, 0.45, z); g.add(w); });
@@ -92,17 +125,17 @@ export function makeHouse(mat, { dark, k = 0, hue = 200, lit, cafe, flowers = tr
     g.add(aw);
     const tb = M(mat, new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), mat(0xfffaf0)); tb.position.set(0.3, 0.24, 0.72); const lg = M(mat, new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), mat(0x6b5a4a)); lg.position.set(0.3, 0.12, 0.72); g.add(tb, lg);
   }
-  if (lit && flowers && !simple) for (let f = 0; f < 5; f++) { const m = M(mat, G.flower, mat(hsl([350, 45, 280, 15, 200][f], 0.75, 0.62)), false); m.position.set(0.12 + f * 0.07, 0.07, 0.52 + hash(f + k) * 0.06); g.add(m); }
+  if (lit && flowers && !simple && season !== 'winter') for (let f = 0; f < 5; f++) { const m = M(mat, G.flower, mat(hsl([350, 45, 280, 15, 200][f], 0.75, 0.62)), false); m.position.set(0.12 + f * 0.07, 0.07, 0.52 + hash(f + k) * 0.06); g.add(m); }
   g.userData.winM = winM; g.userData.chimney = new THREE.Vector3(0.24, 1.2, -0.22);
   return g;
 }
 
 /** the Review windmill; blades face the camera. done = flag on top */
-export function makeWindmill(mat, { dark, hue = 200, lit, simple = false }) {
+export function makeWindmill(mat, { dark, hue = 200, lit, simple = false, season = 'summer' }) {
   geos(); const g = new THREE.Group();
   const winM = mat(lit ? 0xffd27a : (dark ? 0x2b3346 : 0xa9c7dc), lit ? { emissive: 0xffb74a, emissiveIntensity: dark ? 1.6 : 0.35, roughness: 0.3 } : { roughness: 0.2, metalness: 0.1 });
   g.add(M(mat, G.tower, mat(dark ? 0xb9b1a3 : 0xf6efe2, { flatShading: true }), true, true));
-  g.add(M(mat, G.cone, mat(hsl(hue, 0.55, dark ? 0.42 : 0.55), { flatShading: true })));
+  g.add(M(mat, G.cone, mat(season === 'winter' ? snowy(hsl(hue, 0.55, dark ? 0.42 : 0.55), dark ? 0.55 : 0.82) : hsl(hue, 0.55, dark ? 0.42 : 0.55), { flatShading: true })));
   const d = M(mat, G.door, mat(dark ? 0x4a3526 : 0x8a5e3c), false); d.position.set(0.27, 0.2, 0.27); d.rotation.y = Math.PI / 4; g.add(d);
   const w = M(mat, G.win, winM, false); w.position.set(0.24, 0.85, 0.24); w.rotation.y = Math.PI / 4; g.add(w);
   const blades = new THREE.Group(); blades.position.set(0.36, 1.32, 0.36); blades.rotation.y = Math.PI / 4;
@@ -114,13 +147,52 @@ export function makeWindmill(mat, { dark, hue = 200, lit, simple = false }) {
   g.userData.blades = blades; g.userData.winM = winM; return g;
 }
 
-export function makeTree(mat, { dark, k = 0 }) {
+export function makeTree(mat, { dark, k = 0, season = 'summer', kind, apples }) {
   geos(); const t = new THREE.Group(); t.rotation.y = hash(k) * 6;
-  t.add(M(mat, G.trunk, mat(dark ? 0x4a3a2c : 0x8e6a4c)));
-  const gc = hsl(100 + hash(k + 1) * 50, dark ? 0.25 : 0.42, dark ? 0.26 + hash(k) * 0.06 : 0.38 + hash(k + 2) * 0.1);
-  if (hash(k + 5) < 0.5) G.pine.forEach((c, i) => t.add(M(mat, c, mat(gc.clone().offsetHSL(0, 0, i * 0.035), { flatShading: true }))));
-  else { t.add(M(mat, G.round, mat(gc, { flatShading: true }))); t.add(M(mat, G.round2, mat(gc.clone().offsetHSL(0, 0, 0.05), { flatShading: true }))); }
+  const trunkM = mat(dark ? 0x4a3a2c : 0x8e6a4c); t.add(M(mat, G.trunk, trunkM));
+  const pine = kind ? kind === 'pine' : hash(k + 5) < 0.5;
+  let gc = hsl(100 + hash(k + 1) * 50, dark ? 0.25 : 0.42, dark ? 0.26 + hash(k) * 0.06 : 0.38 + hash(k + 2) * 0.1);
+  if (pine) {
+    if (season === 'winter') gc = gc.clone().offsetHSL(0.02, -0.1, -0.04);
+    G.pine.forEach((c, i) => { let col = gc.clone().offsetHSL(0, 0, i * 0.035); if (season === 'winter') col = snowy(col, dark ? [0.15, 0.3, 0.5][i] : [0.25, 0.5, 0.82][i]); t.add(M(mat, c, mat(col, { flatShading: true }))); });
+  } else if (season === 'winter') {   // bare branches with a little snow
+    const br = new THREE.CylinderGeometry(0.018, 0.03, 0.34, 5); br.translate(0, 0.17, 0);
+    [[0, 0.28, 0, 0.0, 1.25], [0.5, 0.36, 0.9, 0.7, 0.9], [-0.55, 0.4, 2.3, 0.75, 0.8], [0.35, 0.48, 4.0, 0.6, 0.7]].forEach(([rz, y, ry, lean, sc]) => {
+      const b = M(mat, br, trunkM); b.position.y = y; b.rotation.set(0, ry, lean * (rz >= 0 ? 1 : -1)); b.scale.setScalar(sc); t.add(b); });
+    const dab = M(mat, G.woolTop, mat(dark ? 0xb8c4dc : 0xffffff, { roughness: 1 }), false); dab.position.set(0.05, 0.62, 0); dab.scale.set(0.8, 0.35, 0.8); t.add(dab);
+  } else {
+    if (season === 'autumn') gc = hsl([16, 28, 40, 6, 48][Math.floor(hash(k + 9) * 5)], dark ? 0.5 : 0.78, dark ? 0.34 : 0.52);
+    if (season === 'spring' && hash(k + 11) < 0.55) gc = hsl([340, 330, 350][Math.floor(hash(k + 12) * 3)], dark ? 0.35 : 0.65, dark ? 0.55 : 0.82);
+    t.add(M(mat, G.round, mat(gc, { flatShading: true }))); t.add(M(mat, G.round2, mat(gc.clone().offsetHSL(0, 0, 0.05), { flatShading: true })));
+    if (apples) { const am = mat(season === 'autumn' ? 0xf0a020 : 0xe03a2a, { roughness: 0.4 }), ag = new THREE.IcosahedronGeometry(0.035, 0);
+      for (let j = 0; j < 6; j++) { const a = j / 6 * 6.283 + hash(k + j) , ap = new THREE.Mesh(ag, am); ap.position.set(Math.cos(a) * 0.2, 0.34 + hash(k * 3 + j) * 0.18, Math.sin(a) * 0.2); t.add(ap); } }
+  }
   t.userData.ph = hash(k) * 6; return t;
+}
+
+let dotTex = null;
+function dotTexture() { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); dotTex = new THREE.CanvasTexture(c); dotTex.colorSpace = THREE.SRGBColorSpace; return dotTex; }
+/** falling snow / leaves / petals in a box (w × h × w). step(dt) moves them; summer gives null */
+export function makePrecip({ season, dark, w = 12, h = 9, n = 260, size = 5 }) {
+  if (season === 'summer' || !season) return null;
+  if (season === 'autumn') { n = Math.round(n * 0.45); size *= 1.5; }
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), ph = new Float32Array(n);
+  const cols = season === 'winter' ? [0xffffff] : season === 'autumn' ? [0xd9480f, 0xf08c00, 0xe8590c, 0xc92a2a, 0xc99700] : [0xf9a8d4, 0xfbcfe8, 0xffffff, 0xf472b6];
+  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * w; pos[i * 3 + 1] = Math.random() * h - h * 0.35; pos[i * 3 + 2] = (Math.random() - 0.5) * w; ph[i] = Math.random() * 6.283;
+    const c = new THREE.Color(cols[i % cols.length]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.PointsMaterial({ size: (season === 'winter' ? size : size * 1.35) * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, map: dotTexture(), transparent: true, opacity: dark ? 0.8 : 0.95, depthWrite: false });
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.renderOrder = 3;
+  const fall = season === 'winter' ? 0.55 : 0.75;
+  pts.userData.step = (dt, t) => { for (let i = 0; i < n; i++) { const j = i * 3;
+      pos[j + 1] -= dt * fall * (0.7 + (i % 5) * 0.12);
+      pos[j] += dt * (Math.sin(t * 0.9 + ph[i]) * (season === 'winter' ? 0.18 : 0.45) + 0.08); pos[j + 2] += dt * Math.cos(t * 0.7 + ph[i]) * (season === 'winter' ? 0.12 : 0.35);
+      if (pos[j + 1] < -h * 0.35) { pos[j + 1] += h; pos[j] = (Math.random() - 0.5) * w; pos[j + 2] = (Math.random() - 0.5) * w; }
+      if (pos[j] > w / 2) pos[j] -= w; }
+    geo.attributes.position.needsUpdate = true; };
+  return pts;
 }
 
 export function makeSheep(mat, { dark }) {
@@ -154,7 +226,7 @@ export function makeLamp(mat, { dark, light = false, glowSize = 1, halo: withHal
 }
 
 export function makeCloud(mat, { dark, opacity }) {
-  geos(); const c = new THREE.Group(), cm = mat(dark ? 0x4a5068 : 0xffffff, { roughness: 1, transparent: true, opacity: opacity ?? (dark ? 0.5 : 0.95), envMapIntensity: 0.3 });
+  geos(); const c = new THREE.Group(), cm = mat(dark ? 0x4a5068 : 0xffffff, { roughness: 1, flatShading: true, transparent: true, opacity: opacity ?? (dark ? 0.5 : 0.97), envMapIntensity: 0.3 });
   [[0, 0, 0, 1], [0.55, -0.08, 0.1, 0.78], [-0.5, -0.1, -0.05, 0.72], [0.15, 0.25, -0.12, 0.7], [-0.2, 0.15, 0.3, 0.6]].forEach(([a, b, d, f]) => { const m = M(mat, G.cloud, cm, false); m.position.set(a, b, d); m.scale.set(f * 1.25, f * 0.78, f); c.add(m); });
   return c;
 }

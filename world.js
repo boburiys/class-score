@@ -6,7 +6,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
 import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
-import { makeGround, makeTree, makeLamp, shore } from './lowpoly.js';
+import { makeGround, makeTree, makeLamp, makePrecip, pal } from './lowpoly.js';
+import { themeOf, kit } from './islands.js';
 
 const U = new THREE.Vector3(-1, 0, -1).normalize();   // "up the screen": the way the path climbs
 const V = new THREE.Vector3(1, 0, -1).normalize();    // sideways on screen
@@ -33,7 +34,8 @@ function geos() {
   GEO.trunk = new THREE.CylinderGeometry(0.035, 0.05, 0.22, 6); GEO.trunk.translate(0, 0.11, 0);
   GEO.crown = new THREE.IcosahedronGeometry(0.2, 0); GEO.crown.translate(0, 0.36, 0);
   GEO.crown2 = new THREE.IcosahedronGeometry(0.14, 0); GEO.crown2.translate(0.02, 0.54, 0.01);
-  GEO.stone = new RoundedBoxGeometry(0.42, 0.14, 0.42, 2, 0.06);
+  GEO.stone = new THREE.CylinderGeometry(0.24, 0.26, 0.12, 7);
+  GEO.pad = new THREE.CylinderGeometry(0.115, 0.13, 1, 7);
   GEO.cloud = new THREE.SphereGeometry(0.3, 18, 12);
   const prof = [[0, 0], [0.2, 0], [0.22, 0.03], [0.2, 0.06], [0.12, 0.1], [0.09, 0.2], [0.075, 0.3], [0.11, 0.33], [0, 0.36]].map(([x, y]) => new THREE.Vector2(x, y));
   GEO.pawn = new THREE.LatheGeometry(prof, 28);
@@ -75,21 +77,22 @@ export function mount(el, opts) {
   const rim = new THREE.DirectionalLight(0xbfd4ff, 0.0); scene.add(rim, rim.target);
 
   const world = new THREE.Group(); scene.add(world);
-  const islands = [], clouds = [], pawnObjs = [], glows = [], lamps = [], sheepObjs = [];
+  const islands = [], clouds = [], pawnObjs = [], glows = [], lamps = [], sheepObjs = [], anims = [], debris = [];
+  let precip = null;
   let theme = {};
 
   function mat(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, ...o }); }
 
   function build() {
-    world.clear(); islands.length = 0; clouds.length = 0; pawnObjs.length = 0; glows.length = 0; lamps.length = 0; sheepObjs.length = 0;
-    const dark = opts.dark;
+    world.clear(); anims.length = 0; debris.length = 0; if (precip) { scene.remove(precip); precip.geometry.dispose(); precip = null; }
+    islands.length = 0; clouds.length = 0; pawnObjs.length = 0; glows.length = 0; lamps.length = 0; sheepObjs.length = 0;
+    const dark = opts.dark, season = opts.season || 'summer', P = pal(season, dark);
     const IR = 1.45, mini = (v, u) => new THREE.Vector3().addScaledVector(V, v).addScaledVector(U, u);
-    const SPOT = [mini(-0.55, -0.72), mini(0.5, -0.5), mini(-0.62, 0.14), mini(0.52, 0.3), mini(-0.04, 0.84)];
-    opts.units.forEach((u, i) => {
+        opts.units.forEach((u, i) => {
       const g = new THREE.Group(); g.position.copy(islandPos(i)); g.userData = { unit: u.n, i, base: g.position.y, phase: hash(i) * 6.28 };
-      const lampAt = (p, k) => { const l = makeLamp(mat, { dark, glowSize: 2.3, halo: false }); l.position.set(p.x, 0, p.z); l.rotation.y = k; l.scale.setScalar(0.75); g.add(l); lamps.push(l); };
+      const lampAt = (p, k) => { const l = makeLamp(mat, { dark, glowSize: 2.3, halo: false, season }); l.position.set(p.x, 0, p.z); l.rotation.y = k; l.scale.setScalar(0.75); g.add(l); lamps.push(l); };
       if (u.soon) {   // the next book: an island still being built
-        g.add(makeGround(mat, { R: IR, dark, seed: i, segs: 14, lips: 10, depth: 2, grass: dark ? hsl(40, 0.06, 0.3) : hsl(40, 0.18, 0.82) }));
+        const gnd = makeGround(mat, { R: IR, dark, seed: i, segs: 16, lips: 10, season, debris: 2, grass: season === 'winter' ? P.grass : dark ? hsl(40, 0.06, 0.3) : hsl(40, 0.18, 0.82) }); g.add(gnd); debris.push(...gnd.userData.debris);
         const wood = mat(dark ? 0x6b5444 : 0xc49a72), crate = new THREE.BoxGeometry(0.26, 0.26, 0.26);
         [[-0.45, 0.13, 0.4, 0], [-0.12, 0.13, 0.55, 0.4], [-0.3, 0.39, 0.45, 0.2]].forEach(([x, y, z, r]) => { const c = new THREE.Mesh(crate, wood); c.position.set(x, y, z); c.rotation.y = r; c.castShadow = true; g.add(c); });
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), wood); post.position.set(0.35, 0.35, -0.2); g.add(post);
@@ -102,40 +105,39 @@ export function mount(el, opts) {
         lampAt(mini(0.65, -0.35), 0.5);
         g.userData.houses = []; world.add(g); islands.push(g); return;
       }
-      // the island: low-poly ground, five stone steps climbing across it (one per class), trees and rocks, a lamp
-      g.add(makeGround(mat, { R: IR, dark, seed: i, segs: 14, lips: 12, depth: 2 }));
-      const foot = mini(-0.15, -0.55), stepDir = V.clone();
+      // the island: its own little world (islands.js), with five stepping stones along the front edge, one per class
+      const th = themeOf(u.n);
+      const sand = th.sand ? (season === 'winter' ? P.grass : dark ? hsl(40, 0.2, 0.42) : hsl(42, 0.5, 0.78)) : undefined;
+      const gnd = makeGround(mat, { R: IR, dark, seed: i * 3 + 1, segs: 16, lips: 12, season, debris: 3, grass: sand }); g.add(gnd); debris.push(...gnd.userData.debris);
+      const ctx = { mat, dark, season, hue: u.hue, g, at: mini, ground: P.grass, anim: f => anims.push(f),
+        trees: list => list.forEach(([v, uu, kind, apples], k) => { const t = makeTree(mat, { dark, season, k: i * 31 + k, kind: kind || (hash(i * 7 + k * 3) < (season === 'autumn' || season === 'spring' ? 0.45 : 0.7) ? 'pine' : 'round'), apples }); const p = mini(v, uu); t.position.set(p.x, 0, p.z); t.scale.setScalar(0.5 + hash(i + k * 3) * 0.2); g.add(t); }),
+        lampAt: (v, uu) => lampAt(mini(v, uu), i) };
+      th.build(ctx, kit(ctx));
+      const lp = th.lamp === undefined ? [-1.0, -0.4] : th.lamp; if (lp) ctx.lampAt(lp[0], lp[1]);
       g.userData.houses = u.steps.map((st, k) => {
-        const h = 0.12 + k * 0.1 + (st.done ? 0.06 : 0);
+        const h = 0.05 + k * 0.025 + (st.done ? 0.03 : 0), vv = -0.72 + k * 0.36, uu = -0.98 + 0.3 * (vv / 0.72) ** 2;
         const m = st.done
-          ? mat(hsl(u.hue, 0.7, dark ? 0.55 : 0.56), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.55 : 0.12, roughness: 0.45 })
-          : mat(dark ? 0x57524a : 0xfaf6ee, { roughness: 0.55 });
-        const sm = new THREE.Mesh(G.step, m); sm.scale.set(1.05, h, 1.05);
-        sm.position.copy(foot).addScaledVector(stepDir, -0.72 + k * 0.36).addScaledVector(U, k * 0.06); sm.position.y = h / 2;
+          ? mat(hsl(u.hue, 0.7, dark ? 0.55 : 0.58), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.6 : 0.14, roughness: 0.45, flatShading: true })
+          : mat(P.stone, { roughness: 0.6, flatShading: true });
+        const sm = new THREE.Mesh(G.pad, m); sm.scale.set(1, h, 1);
+        sm.position.copy(mini(vv, uu)); sm.position.y = h / 2; sm.rotation.y = hash(i * 5 + k) * 2;
         sm.castShadow = sm.receiveShadow = true; sm.userData = { c: st.c, k, top: h }; g.add(sm);
         if (st.done && dark) glows.push(sm);
-        if (k === 4) {   // the review step carries a flag; it flies once the unit is done
-          const pole = new THREE.Mesh(G.flagPole, mat(0xe9e2d4)); pole.position.set(sm.position.x + 0.14, h, sm.position.z - 0.14); g.add(pole);
+        if (k === 4) {   // the review stone carries a flag; it flies once the unit is done
+          const pole = new THREE.Mesh(G.flagPole, mat(0xe9e2d4)); pole.position.set(sm.position.x + 0.1, h, sm.position.z - 0.1); g.add(pole);
           const flag = new THREE.Mesh(G.flag, mat(st.done ? hsl(u.hue, 0.75, 0.55) : (dark ? 0x6b655c : 0xd6cfc2), { side: THREE.DoubleSide, roughness: 0.6 }));
           flag.position.copy(pole.position); flag.castShadow = true; g.add(flag); g.userData.flag = flag;
         }
         return sm; });
-      const rim = 10 + Math.floor(hash(i + 7) * 5);
-      for (let k = 0; k < rim; k++) { const a = k / rim * 6.283 + hash(i * 13 + k) * 0.3, r = IR * shore(a, i) * (0.7 + hash(i * 5 + k) * 0.18), p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
-        if (g.userData.houses.some(q => Math.hypot(q.position.x - p.x, q.position.z - p.z) < 0.4)) continue;
-        const t = makeTree(mat, { dark, k: i * 31 + k }); t.position.copy(p); t.scale.setScalar(0.42 + hash(i + k * 3) * 0.22); g.add(t); }
-      const rockM = mat(dark ? 0x6a665e : 0xbdb5a6, { flatShading: true });
-      for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), rockM); r.position.copy(mini(0.55 - k * 0.5, 0.5 + hash(i + k) * 0.25)); r.position.y = 0.03; r.scale.set(1 + hash(k + i), 0.65, 1); r.castShadow = true; g.add(r); }
-      lampAt(mini(0.5, -1.02), i);
 
       world.add(g); islands.push(g);
       // stepping stones to the next island
       if (i < opts.units.length - 1) {
         const a = islandPos(i), b = islandPos(i + 1); const lit = u.steps.every(s => s.done);
         for (let k = 1; k <= 3; k++) {
-          const f = k / 4, p = a.clone().lerp(b, f); p.y = a.y + (b.y - a.y) * f + 0.05 + Math.sin(f * Math.PI) * 0.2;
-          const sMesh = new THREE.Mesh(G.stone, lit ? mat(hsl(u.hue, 0.6, dark ? 0.5 : 0.62), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.4 : 0.05 }) : mat(dark ? 0x34312c : 0xe6dfd2));
-          sMesh.position.copy(p); sMesh.rotation.y = hash(i * 4 + k) * 1.2; sMesh.castShadow = sMesh.receiveShadow = true;
+          const f = 0.5 + (k - 2) * 0.075, p = a.clone().lerp(b, f); p.y = a.y + (b.y - a.y) * f + 0.05 + Math.sin(f * Math.PI) * 0.2;
+          const sMesh = new THREE.Mesh(G.stone, lit ? mat(hsl(u.hue, 0.6, dark ? 0.5 : 0.62), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.4 : 0.05 }) : mat(P.stone, { flatShading: true }));
+          sMesh.scale.setScalar(0.62 - Math.abs(k - 2) * 0.08); sMesh.position.copy(p); sMesh.rotation.y = hash(i * 4 + k) * 1.2; sMesh.castShadow = sMesh.receiveShadow = true;
           sMesh.userData = { base: p.y, phase: hash(i * 7 + k) * 6.28 }; world.add(sMesh); clouds.push(sMesh);
         }
       }
@@ -148,6 +150,7 @@ export function mount(el, opts) {
       }
       // labels
     });
+    precip = makePrecip({ season, dark, w: 14, h: 10, n: 320 }); if (precip) scene.add(precip);
     // pawns: one per group, standing on its next step
     (opts.pawns || []).forEach((p, k) => {
       const isl = islands.find(g => g.userData.unit === p.unit); if (!isl) return;
@@ -253,6 +256,8 @@ export function mount(el, opts) {
       p.userData.ring.scale.setScalar(1 + ((t * 0.7 + p.userData.phase) % 1) * 0.8);
       p.userData.ring.material.opacity = 0.55 * (1 - ((t * 0.7 + p.userData.phase) % 1));
     });
+    if (!still) { anims.forEach(f => f(t)); debris.forEach(d => { d.position.y = d.userData.base + Math.sin(t * 0.7 + d.userData.ph) * 0.06; }); if (precip) { precip.position.copy(target); precip.userData.step(Math.min(0.05, (now - (precip.userData.last || now)) / 1000), t); precip.userData.last = now; } }
+    else anims.forEach(f => f(0));
     if (!still) sheepObjs.forEach((sh, k) => { sh.userData.head.rotation.z = -0.45 + Math.sin(t * 1.3 + k * 1.7) * 0.35; });
     if (theme.dark) lamps.forEach((l, k) => { if (l.userData.halo && l.userData.halo.parent) l.userData.halo.material.opacity = 0.9 + Math.sin(t * 3.1 + k * 2) * 0.06; });
     if (theme.dark) glows.forEach((s, k) => { s.material.emissiveIntensity = 0.45 + Math.sin(t * 1.3 + k) * 0.12; });

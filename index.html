@@ -381,9 +381,10 @@ function worldOpts() {
     return { unit: nx.unit.n, step: ITEMS.filter(i => i.unit === nx.unit).indexOf(nx), color: PAWN_COLORS[k % 4], name: g.name }; });
   const last = +sessionStorage.getItem('nl.lastUnit'); const focus = last || (pawns.length ? pawns[0].unit : 1);
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  return { units, pawns, focus, dark: isDark(), bg };
+  return { units, pawns, focus, dark: isDark(), bg, season: NL.season.current() };
 }
 let worldInst = null;
+const SEASON_IC = { winter: NL.ic('snow'), spring: NL.ic('blossom'), summer: NL.ic('sun'), autumn: NL.ic('leaf') };
 function mountWorld(el, mode, onPick) {
   let dead = false;
   if (!window.WebGLRenderingContext) { el.remove(); return () => {}; }
@@ -1792,10 +1793,12 @@ function renderCourse() {
   const fc = gs.filter(g => forecast(g.id));
   document.documentElement.classList.add('course-on');
   app.innerHTML = `<div class="cfull"><div class="w3d map" id="w3d"></div>
-    <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${searchBtn()}</div>
+    <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1><button class="ibtn cf-sea" id="cfSea" aria-label="Season">${SEASON_IC[NL.season.current()]}</button>${searchBtn()}</div>
     <div class="cf-cap"><b>${climbed} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island to go in</span></div>
     ${fc.length ? `<a class="cf-fc" href="#/week">${NL.ic('flag')}<span>${fc.map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}</div>`;
   const off = mountWorld($('#w3d'), 'map', n => openUnit(n));
+  $('#cfSea').onclick = e => { const order = ['winter', 'spring', 'summer', 'autumn'], nx = order[(order.indexOf(NL.season.current()) + 1) % 4];
+    NL.setCfg({ season: nx }); NL.sfx('tap'); e.currentTarget.innerHTML = SEASON_IC[nx]; toast(nx[0].toUpperCase() + nx.slice(1)); if (worldInst) worldInst.update({ season: nx }); };
   pageCleanup = () => { off(); document.documentElement.classList.remove('course-on'); };
 }
 
