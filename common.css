@@ -160,16 +160,16 @@ html.nl-vt::view-transition-old(root),html.nl-vt::view-transition-new(root){anim
 .dock>*,.dock .in>*{pointer-events:auto}
 .dock .in{pointer-events:none}
 .dock .tools{padding:0 4px 8px!important}
-.tabs{--lg-tint:rgba(250,248,244,.74);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-shadow:rgba(16,20,40,.22);
+.tabs{--lg-tint:rgba(246,245,242,.9);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-shadow:rgba(16,20,40,.22);
   --lens-tint:rgba(255,255,255,.42);--tab-on:var(--accent);
   position:relative;isolation:isolate;max-width:430px;margin:0 auto!important;display:flex;align-items:center;gap:0;padding:5px;border-radius:999px;
   background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 50%),var(--lg-tint);
   backdrop-filter:blur(22px) saturate(1.6) brightness(1.04);-webkit-backdrop-filter:blur(22px) saturate(1.6) brightness(1.04);
   box-shadow:inset 0 0 0 .5px var(--lg-rim2),inset 0 1px 1px var(--lg-glow),inset 0 14px 22px -16px var(--lg-glow),inset 0 -12px 18px -16px rgba(255,255,255,.35),
     0 18px 40px -16px var(--lg-shadow),0 4px 12px -6px var(--lg-shadow)}
-:root[data-theme=dark] .tabs,:root:not([data-theme=light]) .tabs{--lg-tint:rgba(30,31,38,.7);--lg-rim:rgba(255,255,255,.55);--lg-rim2:rgba(255,255,255,.16);--lg-glow:rgba(255,255,255,.16);--lg-shadow:rgba(0,0,0,.55);--lens-tint:rgba(255,255,255,.12);--tab-on:#c8bcff}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .tabs{--lg-tint:rgba(250,248,244,.74);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-shadow:rgba(16,20,40,.22);--lens-tint:rgba(255,255,255,.42);--tab-on:var(--accent)}}
-:root[data-theme=light] .tabs{--lg-tint:rgba(250,248,244,.74);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-shadow:rgba(16,20,40,.22);--lens-tint:rgba(255,255,255,.42);--tab-on:var(--accent)}
+:root[data-theme=dark] .tabs,:root:not([data-theme=light]) .tabs{--lg-tint:rgba(30,31,37,.88);--lg-rim:rgba(255,255,255,.55);--lg-rim2:rgba(255,255,255,.16);--lg-glow:rgba(255,255,255,.16);--lg-shadow:rgba(0,0,0,.55);--lens-tint:rgba(255,255,255,.12);--tab-on:#c8bcff}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .tabs{--lg-tint:rgba(246,245,242,.9);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-shadow:rgba(16,20,40,.22);--lens-tint:rgba(255,255,255,.42);--tab-on:var(--accent)}}
+:root[data-theme=light] .tabs{--lg-tint:rgba(246,245,242,.9);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-shadow:rgba(16,20,40,.22);--lens-tint:rgba(255,255,255,.42);--tab-on:var(--accent)}
 /* specular rim: a 1.5px ring, bright where light hits (top-left, bottom-right) */
 .tabs::before,.tabs .lens::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
   background:linear-gradient(135deg,var(--lg-rim) 0%,rgba(255,255,255,.08) 28%,rgba(255,255,255,0) 50%,rgba(255,255,255,.08) 72%,var(--lg-rim2) 100%);
