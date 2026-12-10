@@ -204,14 +204,14 @@
     setTimeout(() => {
       b.classList.remove('to-night', 'to-day');
       b.setAttribute('aria-checked', toDark);
-      b.classList.add('snap'); NL.sfx('clunk'); NL.sfx(toDark ? 'night' : 'day');
+      b.classList.add('rk-snap'); NL.sfx('clunk'); NL.sfx(toDark ? 'night' : 'day');
       b.querySelector('.rk-flash').animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }],
         { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
       b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)', offset: 0.25 }, { transform: 'scale(1.05)', offset: 0.6 }, { transform: 'none' }],
         { duration: 460, easing: 'cubic-bezier(.3,.7,.3,1)' });
       NL.reveal(apply, cx, cy);
     }, snapAt);
-    setTimeout(() => { b.classList.remove('charging', 'to-night', 'to-day', 'snap'); dots.forEach(d => d.classList.remove('zap')); }, snapAt + 700);
+    setTimeout(() => { b.classList.remove('charging', 'to-night', 'to-day', 'rk-snap'); dots.forEach(d => d.classList.remove('zap')); }, snapAt + 700);
   };
 
   /* ================= BACKGROUND MUSIC: a gentle generative lo-fi loop, synthesised live =================

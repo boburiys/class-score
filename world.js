@@ -298,7 +298,7 @@ export function mount(el, opts) {
   resize(); placeCamera(); wake();
 
   return {
-    update(o) { Object.assign(opts, o); applyTheme(); build(); dirty = true; wake(); },
+    update(o) { Object.assign(opts, o); applyTheme(); build(); placeCamera(); renderer.render(scene, cam); dirty = true; wake(); },
     /* fly into one island (before the clouds close in) */
     dive(n, dur = 900) { const i = opts.units.findIndex(u => u.n === n); if (i < 0) return; aim = i; if (dur > 0) dive = { t0: performance.now(), dur, to: opts.mode === 'map' ? 3.2 : 2.2 }; const g = islands[i]; if (g) bounce(g); wake(); },
     destroy() { cancelAnimationFrame(raf); raf = 0; visible = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);

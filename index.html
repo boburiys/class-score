@@ -395,7 +395,8 @@ function mountWorld(el, mode, onPick) {
   }).catch(e => { console.warn('3D off:', e); el.remove(); });
   return () => { dead = true; if (worldInst) { worldInst.destroy(); worldInst = null; } };
 }
-function refreshWorldTheme() { if (villageInst) setTimeout(() => villageInst && villageInst.update({ dark: isDark() }), 30); if (worldInst) setTimeout(() => worldInst && worldInst.update({ dark: isDark(), bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }), 30); }
+// redraw the 3D scenes right away, so a theme reveal (view transition) already captures them in the new theme
+function refreshWorldTheme() { if (villageInst) villageInst.update({ dark: isDark() }); if (worldInst) worldInst.update({ dark: isDark(), bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }); }
 
 /* ---------- Cloud gate: clouds roll in from the edges and cover the screen, the page changes behind them,
    then they part outwards. Used to go into a unit's world and back out to the map. ---------- */
