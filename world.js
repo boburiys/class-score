@@ -85,6 +85,20 @@ export function mount(el, opts) {
     opts.units.forEach((u, i) => {
       const g = new THREE.Group(); g.position.copy(islandPos(i)); g.userData = { unit: u.n, i, base: g.position.y, phase: hash(i) * 6.28 };
       g.rotation.y = 0;
+      if (u.soon) {   // the next book: a misty island still being built
+        const top = new THREE.Mesh(G.top, mat(dark ? 0x3a3732 : 0xe8e2d6, { roughness: 0.85, transparent: true, opacity: 0.82 })); top.castShadow = top.receiveShadow = true; g.add(top);
+        const rock = new THREE.Mesh(G.rock, mat(dark ? 0x2c2a27 : 0xcfc6b6, { flatShading: true, roughness: 0.95, transparent: true, opacity: 0.7 })); rock.rotation.y = 1.3; g.add(rock);
+        const wood = mat(dark ? 0x6b5444 : 0xc49a72), crate = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+        [[-0.45, 0.32, 0.4, 0], [-0.1, 0.32, 0.55, 0.4], [-0.3, 0.62, 0.45, 0.2]].forEach(([x, y, z, r]) => { const c = new THREE.Mesh(crate, wood); c.position.set(x, y, z); c.rotation.y = r; c.castShadow = true; g.add(c); });
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), wood); post.position.set(0.35, 0.52, -0.2); g.add(post);
+        const board = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.34, 0.05, 2, 0.02), mat(0xffc23d, { roughness: 0.5 })); board.position.set(0.35, 0.82, -0.17); board.rotation.y = Math.PI / 4; board.castShadow = true; g.add(board);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 10), mat(0xff7a3d)); cone.position.set(0.55, 0.3, 0.45); g.add(cone);
+        const crane = new THREE.Group(); const cm = mat(0xf2b33d, { roughness: 0.5 });
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.3, 0.07), cm); mast.position.y = 0.82; const jib = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), cm); jib.position.set(0.25, 1.45, 0);
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 4), mat(0x555555)); rope.position.set(0.6, 1.2, 0);
+        crane.add(mast, jib, rope); crane.position.set(-0.55, 0, -0.5); crane.rotation.y = 0.6; g.add(crane); g.userData.crane = crane;
+        g.userData.steps = []; world.add(g); islands.push(g); return;
+      }
       const top = new THREE.Mesh(G.top, mat(hsl(u.hue, dark ? 0.14 : 0.5, dark ? 0.34 : 0.7).lerp(new THREE.Color(dark ? 0x3a3630 : 0xf3ead8), dark ? 0.55 : 0.38), { roughness: 0.78 }));
       top.castShadow = top.receiveShadow = true; g.add(top);
       const soil = new THREE.Mesh(G.soil, mat(hsl(u.hue + 15, 0.3, dark ? 0.22 : 0.45))); soil.position.y = -0.2; soil.castShadow = true; g.add(soil);
@@ -153,7 +167,7 @@ export function mount(el, opts) {
       pg.userData = { phase: k * 1.7, ring, base: st.userData.top };
       isl.add(pg); pawnObjs.push(pg);
     });
-    labels.innerHTML = opts.units.map(u => `<button class="w3d-l" data-u="${u.n}" style="--uh:${u.hue}"><b>${u.n}</b><span>${u.t}</span></button>`).join('');
+    labels.innerHTML = opts.units.map(u => `<button class="w3d-l ${u.soon ? 'soon' : ''}" data-u="${u.n}" style="--uh:${u.hue}"><b>${u.soon ? '…' : u.n}</b><span>${u.t}</span></button>`).join('');
     labels.querySelectorAll('.w3d-l').forEach(b => b.onclick = () => opts.onPick && opts.onPick(+b.dataset.u));
   }
 
@@ -172,7 +186,7 @@ export function mount(el, opts) {
   // ---------- camera: follows a point along the path; drag to climb ----------
   const target = new THREE.Vector3(); let pathT = 0, pathV = 0, aim = 0;
   const focusIdx = () => Math.max(0, opts.units.findIndex(u => u.n === opts.focus));
-  function pointOnPath(t) { const i = Math.floor(t), f = t - i; const a = islandPos(Math.max(0, Math.min(11, i))), b = islandPos(Math.max(0, Math.min(11, i + 1))); return a.lerp(b, f); }
+  function pointOnPath(t) { const i = Math.floor(t), f = t - i; const L = opts.units.length - 1; const a = islandPos(Math.max(0, Math.min(L, i))), b = islandPos(Math.max(0, Math.min(L, i + 1))); return a.lerp(b, f); }
   function resize() {
     const w = el.clientWidth || 300, h = el.clientHeight || 300; renderer.setSize(w, h, false);
     const half = opts.mode === 'island' ? 2.05 : 4.3; const asp = w / h;
@@ -194,7 +208,7 @@ export function mount(el, opts) {
   cv.addEventListener('pointerdown', e => { down = { y: e.clientY, x: e.clientX, t: performance.now(), pt: pathT }; moved = 0; pathV = 0; cv.setPointerCapture(e.pointerId); wake(); });
   cv.addEventListener('pointermove', e => {
     if (!down) return; const dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dy), Math.abs(e.clientX - down.x));
-    if (opts.mode === 'map') { const per = el.clientHeight / 4.6; const nt = down.pt + dy / per; pathV = (nt - pathT); pathT = aim = Math.max(-0.3, Math.min(11.3, nt)); dirty = true; wake(); }
+    if (opts.mode === 'map') { const per = el.clientHeight / 4.6; const nt = down.pt + dy / per; pathV = (nt - pathT); pathT = aim = Math.max(-0.3, Math.min(opts.units.length - 0.7, nt)); dirty = true; wake(); }
   });
   cv.addEventListener('pointerup', e => {
     if (!down) return; const tap = moved < 8; down = null;
@@ -202,12 +216,12 @@ export function mount(el, opts) {
       const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(islands, true)[0];
       if (hit) { let o = hit.object; while (o && !o.userData.unit) o = o.parent; if (o) { bounce(o); opts.onPick && opts.onPick(o.userData.unit, hit.object.userData.c); } }
-    } else if (opts.mode === 'map') { aim = Math.max(0, Math.min(11, Math.round(pathT + pathV * 6))); }
+    } else if (opts.mode === 'map') { aim = Math.max(0, Math.min(opts.units.length - 1, Math.round(pathT + pathV * 6))); }
   });
   function bounce(o) { o.userData.bounce = performance.now(); wake(); }
 
   // ---------- loop ----------
-  let raf = 0, dirty = true, visible = true, t0 = performance.now(), lastFrame = 0, wakeUntil = 0;
+  let raf = 0, dirty = true, visible = true, t0 = performance.now(), lastFrame = 0, wakeUntil = 0, dive = null;
   function wake() { wakeUntil = performance.now() + 1500; if (!raf && visible) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0; if (!visible) return;
@@ -215,8 +229,9 @@ export function mount(el, opts) {
     if (idle && now - lastFrame < 33 && !dirty) { raf = requestAnimationFrame(frame); return; }   // 30 fps when calm
     lastFrame = now; dirty = false;
     const t = (now - t0) / 1000;
-    if (!down) { pathT += (aim - pathT) * 0.12; }
+    if (!down) { pathT += (aim - pathT) * (dive ? 0.2 : 0.12); }
     placeCamera();
+    if (dive) { const k = Math.min(1, (now - dive.t0) / dive.dur), e = k * k * (3 - 2 * k); const z = 1 + (dive.to - 1) * e; if (cam.zoom !== z) { cam.zoom = z; cam.updateProjectionMatrix(); } if (k < 1) wake(); }
     islands.forEach((g, i) => {
       const enter = Math.min(1, Math.max(0, (t - 0.05 - Math.abs(i - focusIdx()) * 0.06) / 0.7));
       const e = still ? 1 : easeOutBack(enter);
@@ -224,6 +239,7 @@ export function mount(el, opts) {
       if (g.userData.bounce) { const k = (now - g.userData.bounce) / 450; if (k < 1) y += Math.sin(k * Math.PI) * 0.18 * (1 - k); else g.userData.bounce = 0; }
       g.position.y = y; g.scale.setScalar(0.6 + 0.4 * Math.min(1, e));
       if (g.userData.flag && !still) g.userData.flag.rotation.y = Math.sin(t * 2.2 + i) * 0.25;
+      if (g.userData.crane && !still) g.userData.crane.rotation.y = 0.6 + Math.sin(t * 0.4) * 0.5;
     });
     clouds.forEach(c => {
       if (still) return;
@@ -261,11 +277,13 @@ export function mount(el, opts) {
 
   applyTheme(); build();
   pathT = aim = focusIdx() + (opts.mode === 'map' ? 0.9 : 0);
-  if (opts.mode === 'map') pathT = aim = Math.min(11, Math.max(0, focusIdx() + 0.9));
+  if (opts.mode === 'map') pathT = aim = Math.min(opts.units.length - 1, Math.max(0, focusIdx() + 0.9));
   resize(); placeCamera(); wake();
 
   return {
     update(o) { Object.assign(opts, o); applyTheme(); build(); dirty = true; wake(); },
+    /* fly into one island (before the clouds close in) */
+    dive(n, dur = 900) { const i = opts.units.findIndex(u => u.n === n); if (i < 0) return; aim = i; if (dur > 0) dive = { t0: performance.now(), dur, to: opts.mode === 'map' ? 3.2 : 2.2 }; const g = islands[i]; if (g) bounce(g); wake(); },
     destroy() { cancelAnimationFrame(raf); raf = 0; visible = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       renderer.dispose(); pmrem.dispose(); scene.traverse(o => { if (o.material) o.material.dispose(); }); el.innerHTML = ''; },
     renderer,

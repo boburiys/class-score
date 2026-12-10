@@ -376,9 +376,10 @@ function worldOpts() {
   const gs = groups();
   const units = C.units.map(u => ({ n: u.n, t: esc(u.t), hue: hue(u.n),
     steps: ITEMS.filter(i => i.unit === u).map(i => ({ c: i.c, done: gs.some(g => taught(g.id)[i.c]) })) }));
+  units.push({ n: C.units.length + 1, t: 'Coming soon', hue: hue(C.units.length + 1), soon: true, steps: [] });
   const pawns = gs.map((g, k) => { const nx = nextFor(g.id) || ITEMS[ITEMS.length - 1];
     return { unit: nx.unit.n, step: ITEMS.filter(i => i.unit === nx.unit).indexOf(nx), color: PAWN_COLORS[k % 4], name: g.name }; });
-  const focus = pawns.length ? pawns[0].unit : 1;
+  const last = +sessionStorage.getItem('nl.lastUnit'); const focus = last || (pawns.length ? pawns[0].unit : 1);
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   return { units, pawns, focus, dark: isDark(), bg };
 }
@@ -388,12 +389,38 @@ function mountWorld(el, mode, onPick) {
   if (!window.WebGLRenderingContext) { el.remove(); return () => {}; }
   import('./world.js').then(m => {
     if (dead || !el.isConnected) return;
-    try { worldInst = m.mount(el, { ...worldOpts(), mode, onPick }); el.classList.add('ready'); }
+    try { worldInst = m.mount(el, { ...worldOpts(), mode, onPick }); el.classList.add('ready'); setTimeout(gate.open, 250); }
     catch (e) { console.warn('3D off:', e); el.remove(); }
   }).catch(e => { console.warn('3D off:', e); el.remove(); });
   return () => { dead = true; if (worldInst) { worldInst.destroy(); worldInst = null; } };
 }
-function refreshWorldTheme() { if (worldInst) setTimeout(() => worldInst && worldInst.update({ dark: isDark(), bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }), 30); }
+function refreshWorldTheme() { if (villageInst) setTimeout(() => villageInst && villageInst.update({ dark: isDark() }), 30); if (worldInst) setTimeout(() => worldInst && worldInst.update({ dark: isDark(), bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }), 30); }
+
+/* ---------- Cloud gate: clouds roll in from the edges and cover the screen, the page changes behind them,
+   then they part outwards. Used to go into a unit's world and back out to the map. ---------- */
+let gateOn = false, gateT = 0;
+const gate = {
+  close(cb) {
+    if (still()) { cb(); return; }
+    document.querySelector('.cgate')?.remove();
+    const g = document.createElement('div'); g.className = 'cgate' + (isDark() ? ' night' : ''); const cols = 4, rows = 6; let html = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const k = r * cols + c, x = (c + 0.5) / cols * 100 + (Math.random() - 0.5) * 12, y = (r + 0.5) / rows * 100 + (Math.random() - 0.5) * 10;
+      const ang = Math.atan2(y - 50, x - 50), far = 70 + Math.random() * 30;
+      html += `<i style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--s:${(46 + Math.random() * 26).toFixed(0)}vmax;--dx:${(Math.cos(ang) * far).toFixed(0)}vw;--dy:${(Math.sin(ang) * far).toFixed(0)}vh;--d:${(Math.hypot(x - 50, y - 50) / 70 * 160 + Math.random() * 90).toFixed(0)}ms"></i>`; }
+    g.innerHTML = html + '<b></b>'; document.body.appendChild(g); gateOn = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('shut')));
+    NL.sfx('soft'); clearTimeout(gateT); gateT = setTimeout(cb, 760);
+  },
+  open() { const g = document.querySelector('.cgate'); if (!g || g.classList.contains('open')) return; if (!g.classList.contains('shut')) { g.remove(); gateOn = false; return; }
+    g.classList.add('open'); g.classList.remove('shut'); setTimeout(() => { g.remove(); gateOn = false; }, 1150); },
+};
+function openUnit(n) {
+  if (n > C.units.length) { toast('More islands come with the next book'); NL.sfx('soft'); if (worldInst && worldInst.dive) worldInst.dive(n, 0); return; }
+  NL.sfx('pop'); NL.haptic();
+  if (worldInst && worldInst.dive) worldInst.dive(n, 1100);
+  sessionStorage.setItem('nl.lastUnit', String(n));
+  setTimeout(() => gate.close(() => { location.hash = '#/unit/' + n; }), still() ? 0 : 520);
+}
 
 /* =========================================================
    UI helpers
@@ -446,10 +473,11 @@ const app = $('#app');
 function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
   document.documentElement.classList.remove('live-on');
+  if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', insights: 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', unit: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
-  ({ '': renderToday, course: renderCourse, lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
+  ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
      print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
@@ -460,17 +488,17 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { lesson: 1, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
-  scrollMem[lastHash] = scrollY;
+  scrollMem[lastHash] = scrollY; sessionStorage.setItem('nl.prevHash', lastHash);
   const h = location.hash || '#/', d = depthOf(h);
   const dir = d > lastDepth ? 'push' : d < lastDepth ? 'pop' : (d > 0 ? 'fade' : null);
   const y = dir === 'pop' ? (scrollMem[h] || 0) : 0;
   lastHash = h; lastDepth = d;
   const go = () => { route(); window.scrollTo(0, y); };
-  if (dir && document.startViewTransition && !still() && !document.hidden) {
+  if (dir && document.startViewTransition && !still() && !document.hidden && !gateOn) {
     const root = document.documentElement; root.dataset.nav = dir;
     const vt = document.startViewTransition(go); vt.finished.finally(() => { delete root.dataset.nav; });
   } else { go(); animateIn(); }
@@ -1158,7 +1186,7 @@ function renderToday() {
   $('#themeBtn').onclick = rockerToggle;
   if ($('#bkp')) $('#bkp').onclick = () => { doBackup(); setTimeout(route, 400); };
   const offs = [];
-  if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => { sessionStorage.setItem('nl.open', String(n)); location.hash = '#/course'; }));
+  if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => openUnit(n)));
   pageCleanup = () => offs.forEach(f => f());
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
@@ -1339,6 +1367,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.21', 'flag', 'Walk into each unit', 'Course is now the island map, full screen. Tap an island and the clouds carry you into its village: one little house for every class, a windmill for the Review, sheep, birds and a pond. Tap a house to open the class. A 13th island is already being built for the next book.'],
   ['1.20', 'sound', 'Hear every word', 'Words, flash cards, the spelling game and Board mode can now say words and examples aloud, so the class can repeat after them. Students can tap a speaker next to each homework word too.'],
   ['1.19', 'sound', 'More class tools', 'Pairs that rotate every round so everyone talks to everyone, a noise meter where quiet time earns the class stars, and dice.'],
   ['1.18', 'star', 'Certificates', 'Weekly report › Star of the week certificate: pick the student and the award (star, most improved, super participant) and share a printable picture.'],
@@ -1758,32 +1787,50 @@ function renderGrammarTopic(code) {
 
 /* ---------- COURSE ---------- */
 function renderCourse() {
-  const gs = groups();
-  const open = sessionStorage.getItem('nl.open') || '1';
-  const units = C.units.map(u => {
-    const its = ITEMS.filter(i => i.unit === u);
-    const planned = its.filter(i => hasPlan(i.c)).length;
-    const rows = its.map(i => `<a class="les" href="#/lesson/${i.c}">
-      <span class="code">${i.review ? 'R' : i.c}</span>
-      <span class="tt"><div>${esc(i.t)} ${i.cafe ? '<span class="tag cafe">Café Hub</span>' : ''}${i.review ? '<span class="tag rev">Review</span>' : ''}</div>
-        <div class="sub">${pages(i)}${i.g && !i.cafe ? ' · ' + esc(i.g) : ''}</div></span>
-      ${hasPlan(i.c) ? '<span class="tag plan">plan</span>' : ''}
-      <span class="dots">${gs.map(g => `<i class="${taught(g.id)[i.c] ? 'on' : ''}" title="${esc(g.name)}"></i>`).join('')}</span></a>`).join('');
-    return `<details class="unit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${String(u.n) === open ? 'open' : ''}>
-      <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">5 classes · ${planned} planned · p.${u.lessons[0].p}–${u.review}</span></span></summary>${rows}</details>`;
-  }).join('');
-  app.innerHTML = `<div class="top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${searchBtn()}</div>
-    <div class="w3d map" id="w3d"><div class="w3d-cap"><b>${ITEMS.filter(i => gs.some(g => taught(g.id)[i.c])).length} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island</span></div></div>
-    ${gs.some(g => forecast(g.id)) ? `<a class="fcast" href="#/week">${NL.ic('flag')}<span>${gs.filter(g => forecast(g.id)).map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}
-    ${gs.length > 1 ? `<p class="sub" style="margin:-4px 4px 10px">Dots = groups (${gs.map(g => esc(g.name)).join(', ')}). Green = taught.</p>` : ''}
-    ${units}<p class="sub" style="margin:12px 4px">${esc(C.hubs)}</p>`;
-  app.querySelectorAll('details.unit').forEach(d => d.addEventListener('toggle', () => { if (d.open) sessionStorage.setItem('nl.open', d.dataset.u); }));
-  pageCleanup = mountWorld($('#w3d'), 'map', n => {
-    const d = app.querySelector(`details.unit[data-u="${n}"]`); if (!d) return;
-    app.querySelectorAll('details.unit[open]').forEach(x => { if (x !== d) x.open = false; });
-    d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  });
-  const op = app.querySelector('details.unit[open]'); if (op && sessionStorage.getItem('nl.scrollUnit')) { sessionStorage.removeItem('nl.scrollUnit'); op.scrollIntoView({ block: 'start' }); }
+  const gs = groups(), climbed = ITEMS.filter(i => gs.some(g => taught(g.id)[i.c])).length;
+  const fc = gs.filter(g => forecast(g.id));
+  document.documentElement.classList.add('course-on');
+  app.innerHTML = `<div class="cfull"><div class="w3d map" id="w3d"></div>
+    <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${searchBtn()}</div>
+    <div class="cf-cap"><b>${climbed} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island to go in</span></div>
+    ${fc.length ? `<a class="cf-fc" href="#/week">${NL.ic('flag')}<span>${fc.map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}</div>`;
+  const off = mountWorld($('#w3d'), 'map', n => openUnit(n));
+  pageCleanup = () => { off(); document.documentElement.classList.remove('course-on'); };
+}
+
+/* ---------- UNIT WORLD (#/unit/<n>): the village inside an island. One house per lesson, a windmill for the Review ---------- */
+let villageInst = null;
+function renderUnit(n) {
+  const u = C.units.find(x => x.n === +n); if (!u) { location.hash = '#/course'; return; }
+  const gs = groups(), its = ITEMS.filter(i => i.unit === u), isDone = i => gs.some(g => taught(g.id)[i.c]);
+  const done = its.filter(isDone).length, fromLesson = /^#\/lesson\//.test(sessionStorage.getItem('nl.prevHash') || '');
+  const root = document.documentElement; root.classList.add('board-on', 'unit-on');
+  app.innerHTML = `<div class="ufull ${isDark() ? 'night' : ''}" style="--uh:${hue(u.n)}"><div class="usky"></div><div class="vg" id="vg"></div>
+    <div class="uf-top"><button class="bd-x" id="ufBack" aria-label="Back to the map">‹</button>
+      <div class="uf-t"><span>Unit ${u.n}</span><b>${esc(u.t)}</b><small>${done} of ${its.length} classes taught · SB p.${u.lessons[0].p}–${u.review}</small></div>
+      <button class="bd-x" id="ufList" aria-label="List of classes">${NL.ic('steps')}</button></div>
+    <div class="uf-hint">Tap a house to go in · drag to turn the island</div></div>`;
+  let dead = false;
+  const back = () => { if (villageInst) villageInst.leave(() => gate.close(() => { location.hash = '#/course'; })); else location.hash = '#/course'; };
+  $('#ufBack').onclick = back;
+  $('#ufList').onclick = () => sheet(`<h4>Unit ${u.n} · ${esc(u.t)}</h4><div class="ulist">${its.map(i => `<a class="les" href="#/lesson/${i.c}" data-close>
+      <span class="code">${i.review ? 'R' : i.c}</span><span class="tt"><div>${esc(i.review ? 'Review' : i.t)} ${i.cafe ? '<span class="tag cafe">Café Hub</span>' : ''}</div><div class="sub">${pages(i)}${i.g && !i.cafe ? ' · ' + esc(i.g) : ''}</div></span>
+      ${hasPlan(i.c) ? '<span class="tag plan">plan</span>' : ''}<span class="dots">${gs.map(g => `<i class="${taught(g.id)[i.c] ? 'on' : ''}" title="${esc(g.name)}"></i>`).join('')}</span></a>`).join('')}</div>
+      <button class="btn ghost" data-close>Close</button>`);
+  const key = e => { if (e.key === 'Escape') back(); }; addEventListener('keydown', key);
+  pageCleanup = () => { dead = true; removeEventListener('keydown', key); root.classList.remove('board-on', 'unit-on'); if (villageInst) { villageInst.destroy(); villageInst = null; } };
+  const fallback = () => { gate.open(); $('#vg').innerHTML = `<div class="card" style="margin:120px 16px 0">${its.map(i => `<a class="les" href="#/lesson/${i.c}"><span class="code">${i.review ? 'R' : i.c}</span><span class="tt"><div>${esc(i.review ? 'Review' : i.t)}</div></span></a>`).join('')}</div>`; };
+  if (!window.WebGLRenderingContext) return fallback();
+  import('./village.js').then(m => { if (dead) return;
+    try {
+      villageInst = m.mount($('#vg'), {
+        unit: { n: u.n, t: u.t, hue: hue(u.n) }, dark: isDark(), from: fromLesson ? 2.6 : undefined,
+        lessons: its.map(i => ({ c: i.c, t: esc(i.review ? 'Review' : i.t), done: isDone(i), review: !!i.review, cafe: !!i.cafe })),
+        pawns: gs.map((g, k) => { const nx = nextFor(g.id); return nx && nx.unit === u ? { c: nx.c, color: PAWN_COLORS[k % 4] } : null; }).filter(Boolean),
+        onPick: c => { NL.sfx('tap'); location.hash = '#/lesson/' + c; }, onReady: () => setTimeout(gate.open, 320), onBaa: () => { NL.sfx('pop'); NL.haptic(); },
+      });
+    } catch (e) { console.warn('village off:', e); fallback(); }
+  }).catch(e => { console.warn('village off:', e); fallback(); });
 }
 
 /* ---------- LESSON ---------- */
@@ -1804,7 +1851,7 @@ function renderLesson(code) {
     ? `<div class="fld"><div class="lb">Lesson structure</div><ol class="flow">${p.structure.split('\n').filter(s => s.trim()).map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`
     : fld('structure', 'Lesson structure');
   const steps = (p && p.steps || []);
-  app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/course">‹ Unit ${it.unit.n} · ${esc(it.unit.t)}</a>
+  app.innerHTML = `<div class="hero" style="--uh:${hue(it.unit.n)}"><a class="crumb" href="#/unit/${it.unit.n}">‹ Unit ${it.unit.n} · ${esc(it.unit.t)}</a>
     <div class="lh">${label(it)} ${esc(it.review ? '' : it.t)}</div>
     <div class="chips" style="margin-top:8px"><span class="ubadge">U${it.unit.n}</span>${it.cafe ? '<span class="tag cafe">Café Hub · video</span>' : ''}${it.review ? '<span class="tag rev">Review</span>' : ''}
       <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">Grammar guide ›</a>` : ''}</div></div>
