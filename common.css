@@ -1244,3 +1244,4 @@ html.has-isl .cf-fc{bottom:calc(var(--safe-b,0px) + 150px)}
 @media (min-width:700px){.vl{font-size:13px;max-width:240px}}
 .cf-top h1{font-size:28px;letter-spacing:-.5px;margin:0}
 @media (max-width:560px){.vl span{display:none}.vl{padding:3px;gap:4px}.vl b{min-width:30px;height:26px;font-size:12.5px}.vl.done{padding-right:6px}}
+.cf-cap{left:max(16px,calc(50vw - 420px))}

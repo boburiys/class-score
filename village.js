@@ -8,8 +8,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
 import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
 
-const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const hsl = (h, s, l) => new THREE.Color().setHSL(((h % 360) + 360) % 360 / 360, s, l, THREE.SRGBColorSpace);
+import { hash, hsl, makeHouse, makeWindmill, makeTree, makeSheep, makeLamp, glowTexture } from './lowpoly.js';
 const easeOutBack = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -62,7 +61,7 @@ export function mount(el, opts) {
   const mat = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0, envMapIntensity: 0.5, ...o }); mats.push(m); return m; };
   const mesh = (geo, m, cast = true, recv = false) => { const x = new THREE.Mesh(geo, m); x.castShadow = cast; x.receiveShadow = recv; return x; };
 
-  const houses = [], sheep = [], birds = [], smokes = [], drifters = [], windows = [], pawns = [];
+  const houses = [], sheep = [], birds = [], smokes = [], drifters = [], windows = [], pawns = [], lamps = [], flies = [];
   let blades = null;
 
   function build() {
@@ -95,57 +94,18 @@ export function mount(el, opts) {
     [[0.3, 0.1], [-0.35, -0.15], [0.05, -0.3]].forEach(([x, z]) => { const m = mesh(lily, lilyM, false); m.position.set(POND.x + x, 0.035, POND.z + z); world.add(m); });
 
     // ---------- houses (x.1 … x.4) and the windmill (Review) ----------
-    const body = new RoundedBoxGeometry(0.9, 0.62, 0.8, 2, 0.05);
-    const tri = new THREE.Shape(); tri.moveTo(-0.58, 0); tri.lineTo(0.58, 0); tri.lineTo(0, 0.5); tri.closePath();
-    const roof = new THREE.ExtrudeGeometry(tri, { depth: 0.96, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 1 }); roof.translate(0, 0, -0.48);
-    const found = new RoundedBoxGeometry(1.02, 0.1, 0.92, 2, 0.03);
-    const doorG = new RoundedBoxGeometry(0.2, 0.32, 0.05, 2, 0.02), winG = new RoundedBoxGeometry(0.17, 0.17, 0.04, 1, 0.015), winS = new RoundedBoxGeometry(0.04, 0.17, 0.17, 1, 0.015);
-    const chim = new RoundedBoxGeometry(0.15, 0.34, 0.15, 1, 0.02), puff = new THREE.IcosahedronGeometry(0.09, 1);
-    const roofHues = [0, 38, -36, 72];
+    const puff = new THREE.IcosahedronGeometry(0.09, 1);
     opts.lessons.forEach((L, k) => {
-      const g = new THREE.Group(); g.position.copy(SPOTS[k]); g.userData = { c: L.c, k, done: L.done };
-      const lit = L.done;
-      const winM = mat(lit ? 0xffd27a : (dark ? 0x2b3346 : 0xa9c7dc), lit ? { emissive: 0xffb74a, emissiveIntensity: dark ? 1.6 : 0.35, roughness: 0.3 } : { roughness: 0.2, metalness: 0.1 });
-      windows.push(winM);
-      if (L.review) {   // windmill
-        const tw = new THREE.CylinderGeometry(0.3, 0.44, 1.35, 8); tw.translate(0, 0.72, 0);
-        g.add(mesh(tw, mat(dark ? 0xb9b1a3 : 0xf6efe2, { flatShading: true }), true, true));
-        const cone = new THREE.ConeGeometry(0.42, 0.5, 8); cone.translate(0, 1.64, 0); g.add(mesh(cone, mat(hsl(uh, 0.55, dark ? 0.42 : 0.55), { flatShading: true })));
-        const d = mesh(doorG, mat(dark ? 0x4a3526 : 0x8a5e3c)); d.position.set(0.27, 0.2, 0.27); d.rotation.y = Math.PI / 4; g.add(d);
-        const w = mesh(winG, winM); w.position.set(0.24, 0.85, 0.24); w.rotation.y = Math.PI / 4; g.add(w);
-        blades = new THREE.Group(); blades.position.set(0.36, 1.32, 0.36); blades.rotation.y = Math.PI / 4;
-        const bladeM = mat(dark ? 0xd8cfc0 : 0xfffaf0, { roughness: 0.7 }), armM = mat(dark ? 0x5a4434 : 0x9a7454);
-        for (let b = 0; b < 4; b++) { const arm = new THREE.Group(); arm.rotation.z = b * Math.PI / 2;
-          const a = mesh(new THREE.BoxGeometry(0.035, 0.78, 0.03), armM); a.position.y = 0.39;
-          const s = mesh(new THREE.BoxGeometry(0.16, 0.56, 0.015), bladeM); s.position.set(0.09, 0.46, 0); arm.add(a, s); blades.add(arm); }
-        blades.add(mesh(new THREE.SphereGeometry(0.07, 12, 8), armM)); g.add(blades);
-        if (lit) { const pole = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), mat(0xe9e2d4)); pole.position.set(0, 2.05, 0);
-          const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0.22, -0.06); fl.lineTo(0, -0.13);
-          const flag = mesh(new THREE.ShapeGeometry(fl), mat(hsl(uh, 0.8, 0.55), { side: THREE.DoubleSide })); flag.position.set(0.012, 2.24, 0); g.add(pole, flag); g.userData.flag = flag; }
-      } else {
-        const fo = mesh(found, mat(dark ? 0x6e675c : 0xd8ccb6), true, true); fo.position.y = 0.05; g.add(fo);
-        const wall = hsl(32 + k * 14, dark ? 0.12 : 0.42, dark ? 0.62 : 0.9);
-        const b = mesh(body, mat(wall), true, true); b.position.y = 0.1 + 0.31; g.add(b);
-        const r = mesh(roof, mat(hsl(uh + roofHues[k], dark ? 0.4 : 0.58, dark ? 0.38 : 0.56), { flatShading: true }), true, true); r.position.y = 0.72; g.add(r);
-        const d = mesh(doorG, mat(dark ? 0x4a3526 : 0x8a5e3c)); d.position.set(-0.12, 0.27, 0.41); g.add(d);
-        const w1 = mesh(winG, winM); w1.position.set(0.22, 0.47, 0.41); g.add(w1);
-        [-0.2, 0.2].forEach(z => { const w = mesh(winS, winM); w.position.set(0.46, 0.45, z); g.add(w); });
-        const ch = mesh(chim, mat(dark ? 0x7a5a4a : 0xb86e52)); ch.position.set(0.24, 1.0, -0.22); g.add(ch);
-        if (L.cafe) {   // Café Hub: a striped awning and a little table
-          const aw = new THREE.Group(); aw.position.set(-0.12, 0.5, 0.48); aw.rotation.x = 0.5;
-          for (let s = 0; s < 4; s++) { const st = mesh(new THREE.BoxGeometry(0.1, 0.02, 0.26), mat(s % 2 ? 0xfffaf0 : hsl(uh + 180, 0.6, 0.55))); st.position.x = -0.15 + s * 0.1; aw.add(st); }
-          g.add(aw);
-          const tb = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), mat(0xfffaf0)); tb.position.set(0.3, 0.24, 0.72); const lg = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), mat(0x6b5a4a)); lg.position.set(0.3, 0.12, 0.72); g.add(tb, lg);
-        }
-        if (lit) {   // flowers by the door of a taught lesson
-          const fg = new THREE.SphereGeometry(0.035, 6, 4);
-          for (let f = 0; f < 5; f++) { const m = mesh(fg, mat(hsl([350, 45, 280, 15, 200][f], 0.75, 0.62)), false); m.position.set(0.12 + f * 0.07, 0.07, 0.52 + hash(f + k) * 0.06); g.add(m); }
-        }
-        g.userData.chimney = new THREE.Vector3(0.24, 1.2, -0.22);
-      }
+      const g = L.review ? makeWindmill(mat, { dark, hue: uh, lit: L.done }) : makeHouse(mat, { dark, k, hue: uh, lit: L.done, cafe: L.cafe });
+      g.position.copy(SPOTS[k]); g.userData.c = L.c; g.userData.k = k; g.userData.done = L.done;
+      windows.push(g.userData.winM); if (g.userData.blades) blades = g.userData.blades;
+      if (L.review) delete g.userData.chimney;
       g.userData.base = 0; g.userData.sz = L.review ? 1.45 : 1.4; g.scale.setScalar(pop ? 0.001 : g.userData.sz);
       world.add(g); houses.push(g);
     });
+    // ---------- street lamps along the path (they glow at night) ----------
+    [[at(-0.1, -2.2), 1], [at(0.05, 0.6), 1], [at(2.45, 0.75), 0], [at(-0.95, 2.05), 0]].forEach(([p, real], k) => {
+      const l = makeLamp(mat, { dark, light: real && dark, glowSize: 1.6 }); l.position.set(p.x, 0, p.z); l.rotation.y = k * 1.7; l.scale.setScalar(1.35); world.add(l); lamps.push(l); });
     // smoke from the houses a group teaches next
     (opts.pawns || []).forEach(p => { const h = houses.find(x => x.userData.c === p.c); if (!h || !h.userData.chimney || h.userData.smoke) return; h.userData.smoke = 1;
       const sm = mat(dark ? 0x8a8e99 : 0xffffff, { transparent: true, opacity: 0.8, roughness: 1 });
@@ -161,15 +121,7 @@ export function mount(el, opts) {
 
     // ---------- trees, bushes, rocks ----------
     const free = (p, d) => SPOTS.every(s => s.distanceTo(p) > d * 1.25) && p.distanceTo(POND) > 1.35 && p.distanceTo(MEADOW) > 0.95;
-    const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.3, 6); trunk.translate(0, 0.15, 0);
-    const pine = [new THREE.ConeGeometry(0.34, 0.5, 7), new THREE.ConeGeometry(0.26, 0.42, 7), new THREE.ConeGeometry(0.17, 0.34, 7)]; pine.forEach((c, i) => c.translate(0, 0.42 + i * 0.24, 0));
-    const round = new THREE.IcosahedronGeometry(0.3, 0); round.translate(0, 0.5, 0); const round2 = new THREE.IcosahedronGeometry(0.2, 0); round2.translate(0.08, 0.74, 0.02);
-    const trunkM = mat(dark ? 0x4a3a2c : 0x8e6a4c);
-    const treeAt = (p, s, k) => { const t = new THREE.Group(); t.position.set(p.x, 0, p.z); t.scale.setScalar(s); t.rotation.y = hash(k) * 6;
-      t.add(mesh(trunk, trunkM)); const gc = hsl(100 + hash(k + 1) * 50, dark ? 0.25 : 0.42, dark ? 0.26 + hash(k) * 0.06 : 0.38 + hash(k + 2) * 0.1);
-      if (hash(k + 5) < 0.5) pine.forEach((c, i) => t.add(mesh(c, mat(gc.clone().offsetHSL(0, 0, i * 0.035), { flatShading: true }))));
-      else { t.add(mesh(round, mat(gc, { flatShading: true }))); t.add(mesh(round2, mat(gc.clone().offsetHSL(0, 0, 0.05), { flatShading: true }))); }
-      t.userData = { ph: hash(k) * 6 }; world.add(t); drifters.push(t); };
+    const treeAt = (p, sc, k) => { const t = makeTree(mat, { dark, k }); t.position.set(p.x, 0, p.z); t.scale.setScalar(sc); world.add(t); drifters.push(t); };
     let n = 0;
     for (let k = 0; k < 34 && n < 22; k++) { const a = k / 34 * 6.283 + hash(k) * 0.15, r = R * shore(a) * (0.78 + hash(k + 9) * 0.13);
       const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r); if (free(p, 1.05)) { treeAt(p, 0.8 + hash(k + 2) * 0.55, k); n++; } }
@@ -195,18 +147,10 @@ export function mount(el, opts) {
     tufts.count = ti; flowers.count = fi; tufts.receiveShadow = true; world.add(tufts, flowers);
 
     // ---------- sheep ----------
-    const wool = new THREE.IcosahedronGeometry(0.17, 1), headS = new RoundedBoxGeometry(0.12, 0.12, 0.13, 2, 0.03), leg = new THREE.CylinderGeometry(0.022, 0.022, 0.13, 5);
-    const woolM = mat(dark ? 0xc9c6c0 : 0xfffdf7, { flatShading: true, roughness: 1 }), faceM = mat(0x3a3330), legM = mat(0x3a3330);
     for (let k = 0; k < 5; k++) {
-      const s = new THREE.Group(), b = mesh(wool, woolM); b.scale.set(1.3, 0.95, 1); b.position.y = 0.26; s.add(b);
-      const tuftTop = mesh(new THREE.IcosahedronGeometry(0.09, 1), woolM); tuftTop.position.set(0.05, 0.4, 0); s.add(tuftTop);
-      const hd = new THREE.Group(); hd.position.set(0.22, 0.3, 0); const h = mesh(headS, faceM); h.position.x = 0.05; hd.add(h);
-      [-1, 1].forEach(sd => { const e = mesh(new THREE.BoxGeometry(0.04, 0.02, 0.07), faceM); e.position.set(0.03, 0.04, sd * 0.08); e.rotation.x = sd * 0.5; hd.add(e); });
-      s.add(hd);
-      [[0.12, 0.08], [0.12, -0.08], [-0.12, 0.08], [-0.12, -0.08]].forEach(([x, z]) => { const l = mesh(leg, legM); l.position.set(x, 0.065, z); s.add(l); });
-      const a = k * 1.3, p = MEADOW.clone().add(new THREE.Vector3(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6));
-      s.position.copy(p); s.scale.setScalar(k === 4 ? 0.95 : 1.3); s.userData = { head: hd, to: p.clone(), wait: hash(k) * 3, ph: k * 2.1, speed: 0.22 + hash(k + 4) * 0.1 };
-      world.add(s); sheep.push(s);
+      const sh = makeSheep(mat, { dark }), a = k * 1.3, p = MEADOW.clone().add(new THREE.Vector3(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6));
+      sh.position.copy(p); sh.scale.setScalar(k === 4 ? 0.95 : 1.3); Object.assign(sh.userData, { to: p.clone(), wait: hash(k) * 3, ph: k * 2.1, speed: 0.22 + hash(k + 4) * 0.1 });
+      world.add(sh); sheep.push(sh);
     }
     // a little fence around the meadow
     const postG = new THREE.CylinderGeometry(0.025, 0.03, 0.24, 5); postG.translate(0, 0.12, 0); const postM = mat(dark ? 0x6b5444 : 0xc49a72);
@@ -233,6 +177,11 @@ export function mount(el, opts) {
       const c = new THREE.Group(); [[0, 0, 0, 1], [0.55, -0.08, 0.1, 0.78], [-0.5, -0.1, -0.05, 0.72], [0.15, 0.25, -0.12, 0.7], [-0.2, 0.15, 0.3, 0.6]].forEach(([a, b, d, f]) => { const m = mesh(cg, cm, false); m.position.set(a, b, d); m.scale.set(f * 1.25, f * 0.78, f); c.add(m); });
       c.position.set(x, y, z); c.scale.setScalar(s); c.userData = { base: c.position.clone(), ph: hash(k + 80) * 6, cloud: 1 }; scene.add(c); drifters.push(c); });
 
+    // ---------- fireflies (night only) ----------
+    if (dark) { const fm = new THREE.SpriteMaterial({ map: glowTexture(), color: 0xd9ff7a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      for (let k = 0; k < 22; k++) { const f = new THREE.Sprite(fm.clone()); const a = hash(k + 700) * 6.283, r = 0.8 + hash(k + 701) * 3.4;
+        f.userData = { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.3 + hash(k + 702) * 0.9, ph: hash(k + 703) * 6.283, sp: 0.4 + hash(k + 704) * 0.5 };
+        f.scale.setScalar(0.22); world.add(f); flies.push(f); } }
     // ---------- labels ----------
     labels.innerHTML = opts.lessons.map(L => `<button class="vl ${L.done ? 'done' : ''}" data-c="${L.c}"><b>${L.review ? 'R' : L.c}</b><span>${L.t}</span>${L.done ? '<i></i>' : ''}</button>`).join('');
     labels.querySelectorAll('.vl').forEach(b => b.onclick = () => pick(houses.find(h => h.userData.c === b.dataset.c)));
@@ -313,6 +262,8 @@ export function mount(el, opts) {
         const fl = Math.sin(t * 9 + u.ph * 10); u.wl.rotation.x = fl * 0.7; u.wr.rotation.x = -fl * 0.7; });
       drifters.forEach(d => { if (d.userData.cloud) d.position.x = d.userData.base.x + Math.sin(t * 0.08 + d.userData.ph) * 0.8; else d.rotation.z = Math.sin(t * 1.1 + d.userData.ph) * 0.02; });
     }
+    if (!still) flies.forEach(f => { const u = f.userData, q = t * u.sp + u.ph; f.position.set(u.x + Math.sin(q) * 0.35, u.y + Math.sin(q * 1.7) * 0.18, u.z + Math.cos(q * 0.8) * 0.35); f.material.opacity = Math.max(0, Math.sin(q * 2.3)) * 0.95; });
+    if (opts.dark) lamps.forEach((l, k) => { if (l.userData.halo) l.userData.halo.material.opacity = 0.9 + Math.sin(t * 3.1 + k * 2) * 0.06 + Math.sin(t * 7.3 + k) * 0.04; });
     if (opts.dark) windows.forEach((m, k) => { if (m.emissiveIntensity > 1) m.emissiveIntensity = 1.5 + Math.sin(t * 1.7 + k) * 0.12; });
     key.position.set(-6, 12, 5); key.target.position.set(0, 0, 0);
     renderer.render(scene, cam);
@@ -333,11 +284,11 @@ export function mount(el, opts) {
 
   return {
     update(o) { Object.assign(opts, o); world.clear(); scene.children.filter(c => c.userData && c.userData.cloud).forEach(c => scene.remove(c));
-      houses.length = sheep.length = birds.length = smokes.length = drifters.length = windows.length = pawns.length = 0; blades = null;
+      houses.length = sheep.length = birds.length = smokes.length = drifters.length = windows.length = pawns.length = lamps.length = flies.length = 0; blades = null;
       applyTheme(); build(); houses.forEach(h => h.scale.setScalar(1)); fast(); },
     /* zoom out and away (going back to the map) */
     leave(cb) { zoomFrom = zoom; zoomTo = 0.45; zoomT0 = performance.now(); zoomDur = 600; zoomEase = easeInOut; fast(); setTimeout(cb, 380); },
     destroy() { cancelAnimationFrame(raf); raf = 0; visible = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
-      scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mats.forEach(m => m.dispose()); renderer.dispose(); pmrem.dispose(); el.innerHTML = ''; },
+      scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !mats.includes(o.material)) o.material.dispose(); }); mats.forEach(m => m.dispose()); renderer.dispose(); pmrem.dispose(); el.innerHTML = ''; },
   };
 }

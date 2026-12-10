@@ -1,9 +1,9 @@
 // Offline cache. Pages, scripts and styles: network first, so a page and its CSS/JS always come from the
 // same deploy (cache-first CSS once paired a new page with an old stylesheet). Cache only when offline.
 // Fonts, vendor libs and icons rarely change: served from cache instantly, refreshed in the background.
-const CACHE = 'next-level-v22';
+const CACHE = 'next-level-v23';
 const ASSETS = ['./', './index.html', './scores.html', './common.css', './common.js', './curriculum.js', './seed.js', './bank.js', './grammar.js', './words.js', './hw.html', './manifest.json', './icon-192.png', './icon-512.png',
-  './fonts/patrick-hand.woff2', './fonts/roboto-slab.woff2', './fonts/quicksand.woff2', './vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js', './world.js', './village.js', './vendor/three/three.module.min.js', './vendor/three/addons/RoundedBoxGeometry.js', './vendor/three/addons/RoomEnvironment.js'];
+  './fonts/patrick-hand.woff2', './fonts/roboto-slab.woff2', './fonts/quicksand.woff2', './vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js', './world.js', './village.js', './lowpoly.js', './vendor/three/three.module.min.js', './vendor/three/addons/RoundedBoxGeometry.js', './vendor/three/addons/RoomEnvironment.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
