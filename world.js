@@ -6,10 +6,11 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
 import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
+import { makeGround, makeHouse, makeWindmill, makeTree, makeSheep, makeLamp, islandGeo, shore } from './lowpoly.js';
 
 const U = new THREE.Vector3(-1, 0, -1).normalize();   // "up the screen": the way the path climbs
 const V = new THREE.Vector3(1, 0, -1).normalize();    // sideways on screen
-const STEP_ALONG = 2.95, ZIG = 1.25, RISE = 0.42;
+const STEP_ALONG = 3.05, ZIG = 0.95, RISE = 0.42;
 const CAM_DIR = new THREE.Vector3(1, 0.92, 1).normalize();
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const easeOutBack = t => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -74,63 +75,46 @@ export function mount(el, opts) {
   const rim = new THREE.DirectionalLight(0xbfd4ff, 0.0); scene.add(rim, rim.target);
 
   const world = new THREE.Group(); scene.add(world);
-  const islands = [], clouds = [], pawnObjs = [], glows = [];
+  const islands = [], clouds = [], pawnObjs = [], glows = [], lamps = [], sheepObjs = [];
   let theme = {};
 
   function mat(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, ...o }); }
 
   function build() {
-    world.clear(); islands.length = 0; clouds.length = 0; pawnObjs.length = 0; glows.length = 0;
+    world.clear(); islands.length = 0; clouds.length = 0; pawnObjs.length = 0; glows.length = 0; lamps.length = 0; sheepObjs.length = 0;
     const dark = opts.dark;
+    const IR = 1.45, mini = (v, u) => new THREE.Vector3().addScaledVector(V, v).addScaledVector(U, u);
+    const SPOT = [mini(-0.55, -0.72), mini(0.5, -0.5), mini(-0.62, 0.14), mini(0.52, 0.3), mini(-0.04, 0.84)];
     opts.units.forEach((u, i) => {
       const g = new THREE.Group(); g.position.copy(islandPos(i)); g.userData = { unit: u.n, i, base: g.position.y, phase: hash(i) * 6.28 };
-      g.rotation.y = 0;
-      if (u.soon) {   // the next book: a misty island still being built
-        const top = new THREE.Mesh(G.top, mat(dark ? 0x3a3732 : 0xe8e2d6, { roughness: 0.85, transparent: true, opacity: 0.82 })); top.castShadow = top.receiveShadow = true; g.add(top);
-        const rock = new THREE.Mesh(G.rock, mat(dark ? 0x2c2a27 : 0xcfc6b6, { flatShading: true, roughness: 0.95, transparent: true, opacity: 0.7 })); rock.rotation.y = 1.3; g.add(rock);
-        const wood = mat(dark ? 0x6b5444 : 0xc49a72), crate = new THREE.BoxGeometry(0.3, 0.3, 0.3);
-        [[-0.45, 0.32, 0.4, 0], [-0.1, 0.32, 0.55, 0.4], [-0.3, 0.62, 0.45, 0.2]].forEach(([x, y, z, r]) => { const c = new THREE.Mesh(crate, wood); c.position.set(x, y, z); c.rotation.y = r; c.castShadow = true; g.add(c); });
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), wood); post.position.set(0.35, 0.52, -0.2); g.add(post);
-        const board = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.34, 0.05, 2, 0.02), mat(0xffc23d, { roughness: 0.5 })); board.position.set(0.35, 0.82, -0.17); board.rotation.y = Math.PI / 4; board.castShadow = true; g.add(board);
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 10), mat(0xff7a3d)); cone.position.set(0.55, 0.3, 0.45); g.add(cone);
+      const lampAt = (p, k) => { const l = makeLamp(mat, { dark, glowSize: 1.7 }); l.position.set(p.x, 0, p.z); l.rotation.y = k; l.scale.setScalar(0.5); g.add(l); lamps.push(l); };
+      if (u.soon) {   // the next book: an island still being built
+        g.add(makeGround(mat, { R: IR, dark, seed: i, segs: 14, lips: 10, depth: 2, grass: dark ? hsl(40, 0.06, 0.3) : hsl(40, 0.18, 0.82) }));
+        const wood = mat(dark ? 0x6b5444 : 0xc49a72), crate = new THREE.BoxGeometry(0.26, 0.26, 0.26);
+        [[-0.45, 0.13, 0.4, 0], [-0.12, 0.13, 0.55, 0.4], [-0.3, 0.39, 0.45, 0.2]].forEach(([x, y, z, r]) => { const c = new THREE.Mesh(crate, wood); c.position.set(x, y, z); c.rotation.y = r; c.castShadow = true; g.add(c); });
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), wood); post.position.set(0.35, 0.35, -0.2); g.add(post);
+        const board = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.34, 0.05, 2, 0.02), mat(0xffc23d, { roughness: 0.5 })); board.position.set(0.35, 0.65, -0.17); board.rotation.y = Math.PI / 4; board.castShadow = true; g.add(board);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 10), mat(0xff7a3d)); cone.position.set(0.6, 0.13, 0.45); g.add(cone);
         const crane = new THREE.Group(); const cm = mat(0xf2b33d, { roughness: 0.5 });
-        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.3, 0.07), cm); mast.position.y = 0.82; const jib = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), cm); jib.position.set(0.25, 1.45, 0);
-        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 4), mat(0x555555)); rope.position.set(0.6, 1.2, 0);
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.3, 0.07), cm); mast.position.y = 0.65; mast.castShadow = true; const jib = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), cm); jib.position.set(0.25, 1.28, 0); jib.castShadow = true;
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 4), mat(0x555555)); rope.position.set(0.6, 1.03, 0);
         crane.add(mast, jib, rope); crane.position.set(-0.55, 0, -0.5); crane.rotation.y = 0.6; g.add(crane); g.userData.crane = crane;
-        g.userData.steps = []; world.add(g); islands.push(g); return;
+        lampAt(mini(0.65, -0.35), 0.5);
+        g.userData.houses = []; world.add(g); islands.push(g); return;
       }
-      const top = new THREE.Mesh(G.top, mat(hsl(u.hue, dark ? 0.14 : 0.5, dark ? 0.34 : 0.7).lerp(new THREE.Color(dark ? 0x3a3630 : 0xf3ead8), dark ? 0.55 : 0.38), { roughness: 0.78 }));
-      top.castShadow = top.receiveShadow = true; g.add(top);
-      const soil = new THREE.Mesh(G.soil, mat(hsl(u.hue + 15, 0.3, dark ? 0.22 : 0.45))); soil.position.y = -0.2; soil.castShadow = true; g.add(soil);
-      const rock = new THREE.Mesh(G.rock, mat(hsl(26, dark ? 0.16 : 0.24, dark ? 0.2 : 0.42), { flatShading: true, roughness: 0.92 }));
-      rock.rotation.y = hash(i + 3) * 6.28; rock.castShadow = true; g.add(rock);
-      // five steps climbing corner to corner: the class staircase
-      u.steps.forEach((s, k) => {
-        const h = 0.16 + k * 0.11 + (s.done ? 0.07 : 0);
-        const m = s.done
-          ? mat(hsl(u.hue, 0.7, dark ? 0.55 : 0.56), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.55 : 0.12, roughness: 0.45 })
-          : mat(dark ? 0x57524a : 0xfaf6ee, { roughness: 0.55 });
-        const st = new THREE.Mesh(G.step, m); st.scale.y = h; st.position.set(-0.62 + k * 0.31, 0.17 + h / 2, 0.62 - k * 0.31);
-        st.castShadow = st.receiveShadow = true; st.userData = { c: s.c, k, top: 0.17 + h }; g.add(st);
-        if (s.done && dark) glows.push(st);
-        if (k === 4) {   // the review step carries a little flag
-          const pole = new THREE.Mesh(G.flagPole, mat(0xe9e2d4)); pole.position.set(st.position.x + 0.14, st.userData.top, st.position.z - 0.14); g.add(pole);
-          const flag = new THREE.Mesh(G.flag, mat(s.done ? hsl(u.hue, 0.75, 0.55) : (dark ? 0x6b655c : 0xd6cfc2), { side: THREE.DoubleSide, roughness: 0.6 }));
-          flag.position.copy(pole.position); flag.castShadow = true; g.add(flag); g.userData.flag = flag;
-        }
-      });
-      g.userData.steps = g.children.filter(c => c.userData && c.userData.c);
-      // trees on the free corners
-      const spots = [[0.62, 0.55], [0.72, -0.2], [-0.15, -0.72], [0.2, 0.78]];
-      spots.slice(0, 2 + Math.floor(hash(i + 7) * 2.5)).forEach(([x, z], k) => {
-        const t = new THREE.Group(); t.position.set(x + (hash(i * 9 + k) - 0.5) * 0.15, 0.17, z + (hash(i * 5 + k) - 0.5) * 0.15);
-        const s = 0.75 + hash(i * 3 + k) * 0.5; t.scale.setScalar(s);
-        const trunk = new THREE.Mesh(G.trunk, mat(dark ? 0x4a3a2c : 0x9a7a5c)); trunk.castShadow = true;
-        const green = hsl(105 + hash(i + k) * 40, dark ? 0.24 : 0.34, dark ? 0.32 : 0.42 + hash(k + i) * 0.08);
-        const c1 = new THREE.Mesh(G.crown, mat(green, { flatShading: true })); c1.castShadow = true;
-        const c2 = new THREE.Mesh(G.crown2, mat(green.clone().offsetHSL(0, 0, 0.06), { flatShading: true })); c2.castShadow = true;
-        t.add(trunk, c1, c2); t.rotation.y = hash(k + i * 2) * 6; g.add(t);
-      });
+      // a small copy of the unit's village: ground, a house per class, the Review windmill, trees, a lamp
+      g.add(makeGround(mat, { R: IR, dark, seed: i, segs: 14, lips: 12, depth: 2 }));
+      g.userData.houses = u.steps.map((st, k) => {
+        const h = k === 4 ? makeWindmill(mat, { dark, hue: u.hue, lit: st.done, simple: true }) : makeHouse(mat, { dark, k, hue: u.hue, lit: st.done, simple: true });
+        h.position.copy(SPOT[k] || SPOT[0]); h.scale.setScalar(k === 4 ? 0.4 : 0.38); h.userData.c = st.c; h.userData.k = k; h.userData.top = 0;
+        if (h.userData.flag) g.userData.flag = h.userData.flag; if (h.userData.blades) g.userData.blades = h.userData.blades;
+        g.add(h); return h; });
+      const rim = 9 + Math.floor(hash(i + 7) * 4);
+      for (let k = 0; k < rim; k++) { const a = k / rim * 6.283 + hash(i * 13 + k) * 0.3, r = IR * shore(a, i) * (0.74 + hash(i * 5 + k) * 0.14), p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
+        if (SPOT.some(q => q.distanceTo(p) < 0.42)) continue; const t = makeTree(mat, { dark, k: i * 31 + k }); t.position.copy(p); t.scale.setScalar(0.34 + hash(i + k * 3) * 0.16); g.add(t); }
+      if (i % 3 === 1) { const pond = new THREE.Mesh(islandGeo(0.26, 0.26, 0.03, 10, 0.006, 0, i), mat(dark ? 0x1f3a5c : 0x7cc4e8, { roughness: 0.15, metalness: 0.1, envMapIntensity: 1.2 })); pond.position.copy(mini(0.92, -0.05)); pond.scale.set(1.2, 1, 0.85); pond.receiveShadow = true; g.add(pond); }
+      if (i % 2 === 0) [0, 1].forEach(k => { const sh = makeSheep(mat, { dark }); sh.position.copy(mini(0.15 + k * 0.32, 0.62 + k * 0.08)); sh.scale.setScalar(0.42); sh.rotation.y = 1 + k * 2.3; g.add(sh); sheepObjs.push(sh); });
+      lampAt(mini(0.02, -0.22), i);
       world.add(g); islands.push(g);
       // stepping stones to the next island
       if (i < opts.units.length - 1) {
@@ -151,20 +135,20 @@ export function mount(el, opts) {
       }
       // labels
     });
-    // pawns: one per group, on its next step
+    // pawns: one per group, at the door of its next class
     (opts.pawns || []).forEach((p, k) => {
       const isl = islands.find(g => g.userData.unit === p.unit); if (!isl) return;
-      const st = isl.userData.steps[p.step] || isl.userData.steps[0];
+      const h = isl.userData.houses[p.step] || isl.userData.houses[0]; if (!h) return;
       const pg = new THREE.Group();
       const m = mat(p.color, { roughness: 0.32, metalness: 0.05, envMapIntensity: 0.9 });
       const body = new THREE.Mesh(G.pawn, m); body.castShadow = true;
       const head = new THREE.Mesh(G.head, m); head.castShadow = true;
       const ring = new THREE.Mesh(G.ring, new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.55 }));
       ring.position.y = 0.01; pg.add(body, head, ring);
-      pg.scale.setScalar(0.9);
-      const off = (opts.pawns.filter(q => q.unit === p.unit && q.step === p.step).indexOf(p)) * 0.16;
-      pg.position.set(st.position.x + off, st.userData.top, st.position.z + off);
-      pg.userData = { phase: k * 1.7, ring, base: st.userData.top };
+      pg.scale.setScalar(0.62);
+      const off = (opts.pawns.filter(q => q.unit === p.unit && q.step === p.step).indexOf(p)) * 0.17;
+      pg.position.set(h.position.x + 0.2 + off, 0, h.position.z + 0.34);
+      pg.userData = { phase: k * 1.7, ring, base: 0 };
       isl.add(pg); pawnObjs.push(pg);
     });
     labels.innerHTML = opts.units.map(u => `<button class="w3d-l ${u.soon ? 'soon' : ''}" data-u="${u.n}" style="--uh:${u.hue}"><b>${u.soon ? '…' : u.n}</b><span>${u.t}</span></button>`).join('');
@@ -189,12 +173,12 @@ export function mount(el, opts) {
   function pointOnPath(t) { const i = Math.floor(t), f = t - i; const L = opts.units.length - 1; const a = islandPos(Math.max(0, Math.min(L, i))), b = islandPos(Math.max(0, Math.min(L, i + 1))); return a.lerp(b, f); }
   function resize() {
     const w = el.clientWidth || 300, h = el.clientHeight || 300; renderer.setSize(w, h, false);
-    const half = opts.mode === 'island' ? 2.05 : 4.3; const asp = w / h;
-    const hw = Math.max(half * asp, opts.mode === 'island' ? 2.6 : 3.2); const hh = hw / asp;
+    const half = opts.mode === 'island' ? 2.05 : 3.4; const asp = w / h;
+    const hw = Math.max(half * asp, opts.mode === 'island' ? 2.6 : 2.75); const hh = hw / asp;
     cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix(); dirty = true;
   }
   function placeCamera() {
-    target.copy(pointOnPath(pathT)); target.y += opts.mode === 'island' ? 0.15 : 0.6;
+    target.copy(pointOnPath(pathT)); if (opts.mode === 'map') target.addScaledVector(V, -target.dot(V)); target.y += opts.mode === 'island' ? 0.15 : 0.6;
     cam.position.copy(target).addScaledVector(CAM_DIR, 30); cam.lookAt(target);
     key.position.copy(target).add(new THREE.Vector3(-6, 12, 4)); key.target.position.copy(target);
     rim.position.copy(target).add(new THREE.Vector3(-4, 3, -10)); rim.target.position.copy(target);
@@ -215,7 +199,7 @@ export function mount(el, opts) {
     if (tap) {
       const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(islands, true)[0];
-      if (hit) { let o = hit.object; while (o && !o.userData.unit) o = o.parent; if (o) { bounce(o); opts.onPick && opts.onPick(o.userData.unit, hit.object.userData.c); } }
+      if (hit) { let o = hit.object; while (o && !o.userData.unit) o = o.parent; if (o) { bounce(o); opts.onPick && opts.onPick(o.userData.unit); } }
     } else if (opts.mode === 'map') { aim = Math.max(0, Math.min(opts.units.length - 1, Math.round(pathT + pathV * 6))); }
   });
   function bounce(o) { o.userData.bounce = performance.now(); wake(); }
@@ -239,6 +223,7 @@ export function mount(el, opts) {
       if (g.userData.bounce) { const k = (now - g.userData.bounce) / 450; if (k < 1) y += Math.sin(k * Math.PI) * 0.18 * (1 - k); else g.userData.bounce = 0; }
       g.position.y = y; g.scale.setScalar(0.6 + 0.4 * Math.min(1, e));
       if (g.userData.flag && !still) g.userData.flag.rotation.y = Math.sin(t * 2.2 + i) * 0.25;
+      if (g.userData.blades && !still) g.userData.blades.rotation.z = -t * 0.9 - i;
       if (g.userData.crane && !still) g.userData.crane.rotation.y = 0.6 + Math.sin(t * 0.4) * 0.5;
     });
     clouds.forEach(c => {
@@ -255,13 +240,15 @@ export function mount(el, opts) {
       p.userData.ring.scale.setScalar(1 + ((t * 0.7 + p.userData.phase) % 1) * 0.8);
       p.userData.ring.material.opacity = 0.55 * (1 - ((t * 0.7 + p.userData.phase) % 1));
     });
+    if (!still) sheepObjs.forEach((sh, k) => { sh.userData.head.rotation.z = -0.45 + Math.sin(t * 1.3 + k * 1.7) * 0.35; });
+    if (theme.dark) lamps.forEach((l, k) => { if (l.userData.halo) l.userData.halo.material.opacity = 0.9 + Math.sin(t * 3.1 + k * 2) * 0.06; });
     if (theme.dark) glows.forEach((s, k) => { s.material.emissiveIntensity = 0.45 + Math.sin(t * 1.3 + k) * 0.12; });
     renderer.render(scene, cam);
     // labels follow their islands
     const w = el.clientWidth, h = el.clientHeight, v = new THREE.Vector3();
     labels.querySelectorAll('.w3d-l').forEach((b, i) => {
       const g = islands[i]; if (!g) return;
-      v.copy(g.position).add(new THREE.Vector3(0, -1.55, 0)).project(cam);
+      v.copy(g.position).add(new THREE.Vector3(0, -1.3, 0)).project(cam);
       const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
       const on = y > 78 && y < h - 10 && (opts.mode === 'map' || g.userData.unit === opts.focus);
       b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; b.style.opacity = on ? 1 : 0; b.style.pointerEvents = on ? 'auto' : 'none';
@@ -285,7 +272,7 @@ export function mount(el, opts) {
     /* fly into one island (before the clouds close in) */
     dive(n, dur = 900) { const i = opts.units.findIndex(u => u.n === n); if (i < 0) return; aim = i; if (dur > 0) dive = { t0: performance.now(), dur, to: opts.mode === 'map' ? 3.2 : 2.2 }; const g = islands[i]; if (g) bounce(g); wake(); },
     destroy() { cancelAnimationFrame(raf); raf = 0; visible = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
-      renderer.dispose(); pmrem.dispose(); scene.traverse(o => { if (o.material) o.material.dispose(); }); el.innerHTML = ''; },
+      renderer.dispose(); pmrem.dispose(); scene.traverse(o => { if (o.material) o.material.dispose(); if (o.geometry && !Object.values(GEO).includes(o.geometry)) o.geometry.dispose(); }); el.innerHTML = ''; },
     renderer,
   };
 }
