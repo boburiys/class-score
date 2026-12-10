@@ -175,24 +175,32 @@ function dotTexture() { if (dotTex) return dotTex; const c = document.createElem
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); dotTex = new THREE.CanvasTexture(c); dotTex.colorSpace = THREE.SRGBColorSpace; return dotTex; }
 /** falling snow / leaves / petals in a box (w × h × w). step(dt) moves them; summer gives null */
-export function makePrecip({ season, dark, w = 12, h = 9, n = 260, size = 5 }) {
+/** falling snow / leaves / petals in a box (w × h × w) around the group's origin. step(dt, t) moves them; summer gives null.
+    Snow is three layers of fine flakes (sizes in CSS px): mostly tiny and slow, a few larger and nearer-looking. */
+export function makePrecip({ season, dark, w = 12, h = 9, n = 260 }) {
   if (season === 'summer' || !season) return null;
-  if (season === 'autumn') { n = Math.round(n * 0.45); size *= 1.5; }
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), ph = new Float32Array(n);
+  const pr = Math.min(2, devicePixelRatio || 1), grp = new THREE.Group(); grp.renderOrder = 3;
+  const layers = season === 'winter'
+    ? [{ k: 0.62, size: 1.5, op: 0.7, fall: 0.32, sway: 0.1 }, { k: 0.3, size: 2.3, op: 0.85, fall: 0.45, sway: 0.14 }, { k: 0.08, size: 3.2, op: 0.9, fall: 0.6, sway: 0.18 }]
+    : [{ k: season === 'autumn' ? 0.45 : 0.8, size: season === 'autumn' ? 7.5 : 5.5, op: 0.95, fall: 0.75, sway: 0.45 }];
   const cols = season === 'winter' ? [0xffffff] : season === 'autumn' ? [0xd9480f, 0xf08c00, 0xe8590c, 0xc92a2a, 0xc99700] : [0xf9a8d4, 0xfbcfe8, 0xffffff, 0xf472b6];
-  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * w; pos[i * 3 + 1] = Math.random() * h - h * 0.35; pos[i * 3 + 2] = (Math.random() - 0.5) * w; ph[i] = Math.random() * 6.283;
-    const c = new THREE.Color(cols[i % cols.length]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.PointsMaterial({ size: (season === 'winter' ? size : size * 1.35) * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, map: dotTexture(), transparent: true, opacity: dark ? 0.8 : 0.95, depthWrite: false });
-  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.renderOrder = 3;
-  const fall = season === 'winter' ? 0.55 : 0.75;
-  pts.userData.step = (dt, t) => { for (let i = 0; i < n; i++) { const j = i * 3;
-      pos[j + 1] -= dt * fall * (0.7 + (i % 5) * 0.12);
-      pos[j] += dt * (Math.sin(t * 0.9 + ph[i]) * (season === 'winter' ? 0.18 : 0.45) + 0.08); pos[j + 2] += dt * Math.cos(t * 0.7 + ph[i]) * (season === 'winter' ? 0.12 : 0.35);
-      if (pos[j + 1] < -h * 0.35) { pos[j + 1] += h; pos[j] = (Math.random() - 0.5) * w; pos[j + 2] = (Math.random() - 0.5) * w; }
-      if (pos[j] > w / 2) pos[j] -= w; }
-    geo.attributes.position.needsUpdate = true; };
-  return pts;
+  const steps = layers.map(L => {
+    const m = Math.round(n * L.k * (season === 'winter' ? 1.6 : 1)), pos = new Float32Array(m * 3), col = new Float32Array(m * 3), ph = new Float32Array(m);
+    for (let i = 0; i < m; i++) { pos[i * 3] = (Math.random() - 0.5) * w; pos[i * 3 + 1] = Math.random() * h - h * 0.35; pos[i * 3 + 2] = (Math.random() - 0.5) * w; ph[i] = Math.random() * 6.283;
+      const c = new THREE.Color(cols[i % cols.length]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mt = new THREE.PointsMaterial({ size: L.size * pr, sizeAttenuation: false, vertexColors: true, map: dotTexture(), transparent: true, opacity: L.op * (dark ? 0.85 : 1), depthWrite: false });
+    const pts = new THREE.Points(geo, mt); pts.frustumCulled = false; pts.renderOrder = 3; grp.add(pts);
+    return (dt, t) => { for (let i = 0; i < m; i++) { const j = i * 3;
+        pos[j + 1] -= dt * L.fall * (0.8 + (i % 5) * 0.08);
+        pos[j] += dt * (Math.sin(t * 0.7 + ph[i]) * L.sway + 0.05); pos[j + 2] += dt * Math.cos(t * 0.55 + ph[i]) * L.sway * 0.7;
+        if (pos[j + 1] < -h * 0.35) { pos[j + 1] += h; pos[j] = (Math.random() - 0.5) * w; pos[j + 2] = (Math.random() - 0.5) * w; }
+        if (pos[j] > w / 2) pos[j] -= w; }
+      geo.attributes.position.needsUpdate = true; };
+  });
+  grp.userData.step = (dt, t) => steps.forEach(f => f(dt, t));
+  grp.userData.dispose = () => grp.children.forEach(c => { c.geometry.dispose(); c.material.dispose(); });
+  return grp;
 }
 
 export function makeSheep(mat, { dark }) {

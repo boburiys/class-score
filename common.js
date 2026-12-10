@@ -299,7 +299,7 @@
     function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function make(k, init) {
       const p = { x: Math.random() * W, y: init ? Math.random() * H : -20, r: 0, a: Math.random() * Math.PI * 2, s: Math.random() * 0.02 + 0.005, ph: Math.random() * 6.28, vx: 0, vy: 0 };
-      if (k === 'winter') { p.r = 1 + Math.random() * 2.4; p.vy = 0.35 + p.r * 0.22; p.o = 0.45 + Math.random() * 0.45; }
+      if (k === 'winter') { const q = Math.random(); p.r = q < 0.7 ? 0.6 + Math.random() * 0.7 : 1.1 + Math.random() * 1.0; p.vy = 0.25 + p.r * 0.2; p.o = 0.35 + Math.random() * 0.45; }
       if (k === 'autumn') { p.r = 7 + Math.random() * 6; p.vy = 0.55 + Math.random() * 0.5; p.c = AUT[Math.floor(Math.random() * AUT.length)]; p.spin = (Math.random() - 0.5) * 0.06; }
       if (k === 'spring') { p.r = 4 + Math.random() * 3; p.vy = 0.4 + Math.random() * 0.4; p.c = PET[Math.floor(Math.random() * PET.length)]; p.spin = (Math.random() - 0.5) * 0.08; }
       if (k === 'summer') { p.y = Math.random() * H; p.r = 1.4 + Math.random() * 1.8; p.vx = (Math.random() - 0.5) * 0.3; p.vy = (Math.random() - 0.5) * 0.3; }

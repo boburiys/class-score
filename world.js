@@ -11,7 +11,7 @@ import { themeOf, kit } from './islands.js';
 
 const U = new THREE.Vector3(-1, 0, -1).normalize();   // "up the screen": the way the path climbs
 const V = new THREE.Vector3(1, 0, -1).normalize();    // sideways on screen
-const STEP_ALONG = 3.05, ZIG = 0.95, RISE = 0.42;
+const STEP_ALONG = 3.9, ZIG = 0.9, RISE = 0.5;
 const CAM_DIR = new THREE.Vector3(1, 0.92, 1).normalize();
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const easeOutBack = t => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -84,7 +84,7 @@ export function mount(el, opts) {
   function mat(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, ...o }); }
 
   function build() {
-    world.clear(); anims.length = 0; debris.length = 0; if (precip) { scene.remove(precip); precip.geometry.dispose(); precip = null; }
+    world.clear(); anims.length = 0; debris.length = 0; if (precip) { scene.remove(precip); precip.userData.dispose(); precip = null; }
     islands.length = 0; clouds.length = 0; pawnObjs.length = 0; glows.length = 0; lamps.length = 0; sheepObjs.length = 0;
     const dark = opts.dark, season = opts.season || 'summer', P = pal(season, dark);
     const IR = 1.45, mini = (v, u) => new THREE.Vector3().addScaledVector(V, v).addScaledVector(U, u);
@@ -134,10 +134,10 @@ export function mount(el, opts) {
       // stepping stones to the next island
       if (i < opts.units.length - 1) {
         const a = islandPos(i), b = islandPos(i + 1); const lit = u.steps.every(s => s.done);
-        for (let k = 1; k <= 3; k++) {
-          const f = 0.5 + (k - 2) * 0.075, p = a.clone().lerp(b, f); p.y = a.y + (b.y - a.y) * f + 0.05 + Math.sin(f * Math.PI) * 0.2;
+        for (let k = 1; k <= 4; k++) {
+          const f = 0.5 + (k - 2.5) * 0.09, p = a.clone().lerp(b, f); p.y = a.y + (b.y - a.y) * f + 0.05 + Math.sin(f * Math.PI) * 0.2;
           const sMesh = new THREE.Mesh(G.stone, lit ? mat(hsl(u.hue, 0.6, dark ? 0.5 : 0.62), { emissive: hsl(u.hue, 0.8, 0.5), emissiveIntensity: dark ? 0.4 : 0.05 }) : mat(P.stone, { flatShading: true }));
-          sMesh.scale.setScalar(0.62 - Math.abs(k - 2) * 0.08); sMesh.position.copy(p); sMesh.rotation.y = hash(i * 4 + k) * 1.2; sMesh.castShadow = sMesh.receiveShadow = true;
+          sMesh.scale.setScalar(0.6 - Math.abs(k - 2.5) * 0.06); sMesh.position.copy(p); sMesh.rotation.y = hash(i * 4 + k) * 1.2; sMesh.castShadow = sMesh.receiveShadow = true;
           sMesh.userData = { base: p.y, phase: hash(i * 7 + k) * 6.28 }; world.add(sMesh); clouds.push(sMesh);
         }
       }
@@ -189,7 +189,7 @@ export function mount(el, opts) {
   function pointOnPath(t) { const i = Math.floor(t), f = t - i; const L = opts.units.length - 1; const a = islandPos(Math.max(0, Math.min(L, i))), b = islandPos(Math.max(0, Math.min(L, i + 1))); return a.lerp(b, f); }
   function resize() {
     const w = el.clientWidth || 300, h = el.clientHeight || 300; renderer.setSize(w, h, false);
-    const half = opts.mode === 'island' ? 2.05 : 3.4; const asp = w / h;
+    const half = opts.mode === 'island' ? 2.05 : 3.75; const asp = w / h;
     const hw = Math.max(half * asp, opts.mode === 'island' ? 2.6 : 2.75); const hh = hw / asp;
     cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix(); dirty = true;
   }
