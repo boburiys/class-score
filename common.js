@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.22';
+  NL.version = '1.23';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -114,6 +114,7 @@
 
   /* ================= ICONS: one line set (24px, 2px stroke), same style as the tab bar. See DESIGN.md ================= */
   const IC = {
+    screens: '<rect x="2.5" y="4.5" width="13" height="10" rx="1.8"/><path d="M6 18.5h6M9 14.5v4"/><rect x="16.5" y="8" width="5" height="11" rx="1.4"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     plan: '<path d="M6 3.5h9l4 4v13H6z"/><path d="M14.5 3.5v4.5H19M9 12h7M9 16h5"/>',
     book: '<path d="M3.5 5h5.5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5h-6z"/><path d="M20.5 5H15a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5h6z"/>',
@@ -391,7 +392,7 @@
     const f = (id, W, H, map, scale) => `<filter id="${id}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
       <feImage href="${map}" x="0" y="0" width="${W}" height="${H}" result="m" preserveAspectRatio="none"/>
       <feDisplacementMap in="SourceGraphic" in2="m" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
-    svg.querySelector('defs').innerHTML = f('lg-bar', w, h, dispMap(w, h, h / 2, 18, 1), -36) + f('lg-lens', lensW, lensH, dispMap(lensW, lensH, lensH / 2, 16, 1), -44);
+    svg.querySelector('defs').innerHTML = f('lg-bar', w, h, dispMap(w, h, Math.min(w, h) / 2, 18, 1), -36) + f('lg-lens', lensW, lensH, dispMap(lensW, lensH, Math.min(lensW, lensH) / 2, 16, 1), -44);
     tabs.classList.add('lg-refract');
   }
   function liquidTabs(tabs) {
@@ -400,14 +401,17 @@
     const lens = tabs.querySelector('.lens');
     const items = () => [...tabs.querySelectorAll('a[data-t],button[data-t]')];
     let LW = 72; const LH = 56;
-    const fitLens = () => { const n = items().length || 1; LW = Math.min(72, Math.round((tabs.clientWidth - 10) / n) + 4); lens.style.width = LW + 'px'; };
+    // wide screens turn the bar into a vertical rail on the left (common.css); the lens then travels up and down
+    const vert = () => getComputedStyle(tabs).flexDirection === 'column';
+    const fitLens = () => { const n = items().length || 1; LW = vert() ? tabs.clientWidth - 10 : Math.min(72, Math.round((tabs.clientWidth - 10) / n) + 4); lens.style.width = LW + 'px'; };
     fitLens();
     let curX = null, curEl = null;
-    const center = el => el.offsetLeft + el.offsetWidth / 2;
-    const midY = () => tabs.clientHeight / 2;
-    const tf = (x, sx = 1, sy = 1) => `translate(${x - LW / 2}px,${midY() - LH / 2}px) scale(${sx},${sy})`;
+    const center = el => vert() ? el.offsetTop + el.offsetHeight / 2 : el.offsetLeft + el.offsetWidth / 2;
+    const span = () => vert() ? tabs.clientHeight : tabs.clientWidth;
+    const tf = (x, sx = 1, sy = 1) => vert() ? `translate(${tabs.clientWidth / 2 - LW / 2}px,${x - LH / 2}px) scale(${sy},${sx})`
+      : `translate(${x - LW / 2}px,${tabs.clientHeight / 2 - LH / 2}px) scale(${sx},${sy})`;
     function place(x) { lens.getAnimations().forEach(a => a.cancel()); lens.style.transform = tf(x); curX = x; tabs.classList.add('has-lens'); }
-    function nowX() { const m = new DOMMatrix(getComputedStyle(lens).transform); return m.m41 + LW / 2; }
+    function nowX() { const m = new DOMMatrix(getComputedStyle(lens).transform); return vert() ? m.m42 + LH / 2 : m.m41 + LW / 2; }
     function move(to, from) {
       if (from == null || still()) { place(to); return; }
       const dx = to - from, s = Math.sign(dx) || 1, dist = Math.min(1, Math.abs(dx) / 200), dur = 520 + dist * 160;
@@ -452,7 +456,7 @@
     const first = () => {
       if (canRefract()) refractFilters(tabs, LW, LH);
       const on = items().find(el => el.classList.contains('on'));
-      if (on && fromFrac != null && !isNaN(fromFrac) && curEl == null) { place(fromFrac * tabs.clientWidth); sync(true); fromFrac = null; }
+      if (on && fromFrac != null && !isNaN(fromFrac) && curEl == null) { place(fromFrac * span()); sync(true); fromFrac = null; }
       else { curEl = null; curX = null; sync(false); }
     };
     first(); (document.fonts && document.fonts.ready || Promise.resolve()).then(() => { if (curEl) place(center(curEl)); if (canRefract()) refractFilters(tabs, LW, LH); });
@@ -463,7 +467,7 @@
       const href = a.getAttribute('href') || ''; if (href.startsWith('#') || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       items().forEach(el => el.classList.toggle('on', el === a));
-      try { sessionStorage.setItem('nl.lensFrom', String(center(a) / tabs.clientWidth)); } catch (err) {}
+      try { sessionStorage.setItem('nl.lensFrom', String(center(a) / span())); } catch (err) {}
       setTimeout(() => { location.href = href; }, still() ? 0 : 430);
     });
   }

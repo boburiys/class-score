@@ -1247,3 +1247,83 @@ html.has-isl .cf-fc{bottom:calc(var(--safe-b,0px) + 150px)}
 .cf-cap{left:max(16px,calc(50vw - 420px))}
 
 .cf-top .cf-sea{margin-left:auto}
+
+/* =====================================================================
+   v1.23 TABLETS & DESKTOPS
+   ≥700px  (iPad portrait): sheets become centred cards, Scores gets room, More is a grid.
+   ≥1024px (iPad landscape, laptops): the glass tab bar turns into a rail on the left, pages widen,
+           the lesson and the live class split into two columns, the live pill moves to the corner.
+   Phones are untouched: every wrapper added for this (.lgrid, .lvgrid, .moregrid) is plain block flow below these widths.
+   ===================================================================== */
+@media (min-width:700px){
+  .scrim{align-items:center!important;padding:24px}
+  .sheet{border-radius:20px!important;max-width:520px!important;padding-bottom:18px!important;max-height:min(86vh,760px)!important}
+  .moregrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+  /* home hero is two tiles tall here: keep the main button at the bottom instead of a blank patch */
+  .bento .hero2{display:flex;flex-direction:column}
+  .bento .hero2>:last-child{margin-top:auto}
+  .bento .hero2 .hchips{margin-bottom:14px}
+  .moregrid .card{margin:0}
+  body:has(#tools) #app{max-width:760px!important}
+  body:has(#tools) .dock .in{max-width:760px!important}
+  body:has(#tools) .crit{width:52px;height:50px}
+  body:has(#tools) .row .nm{height:50px}
+  body:has(#tools) .row .nm span{font-size:16px}
+}
+@media (min-width:1024px){
+  :root{--rail:112px}
+  html:not(.live-on):not(.board-on) body{padding-left:var(--rail)}
+  /* the rail */
+  .dock{top:0!important;bottom:0!important;left:0!important;right:auto!important;width:var(--rail);display:flex;align-items:center;justify-content:center;
+    padding:0 0 0 14px!important;view-transition-name:dock}
+  .dock .in{max-width:none!important;margin:0!important;display:flex;align-items:center;height:100%}
+  .tabs{flex-direction:column;width:80px;max-width:none;padding:6px;border-radius:40px}
+  .tabs a,.tabs button{flex:none;width:100%;height:66px;min-height:66px!important;font-size:11.5px!important}
+  .tabs .lens{height:56px}
+  /* Scores: sort + quick mode sit at the bottom of the page column instead of on top of the tab bar */
+  .dock .tools{position:fixed;left:var(--rail);right:0;bottom:16px;max-width:1100px;margin:0 auto;padding:0 20px!important}
+  body:has(#tools) #app{max-width:1100px!important;padding-left:20px!important;padding-right:20px!important}
+  body:has(#tools) .dock .in{max-width:none!important}
+  body:has(#tools #sortSeg) #list{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-items:start}
+  body:has(#tools) #list .row{margin:0}
+  /* Next Level pages widen */
+  #app{max-width:1160px;padding-left:28px;padding-right:28px}
+  html.live-on #app{max-width:1240px}
+  .top h1{font-size:32px}
+  /* the live pill sits in the bottom-right corner, out of the reading column */
+  .isl{left:auto;right:24px;bottom:24px!important;transform:none}
+  .isl.gone{transform:translateY(24px) scale(.9)}
+  html.has-isl #app{padding-bottom:110px!important}
+  .dock:has(#tools:not(.hidden)) ~ .isl{bottom:84px!important}
+  html.has-isl body:has(#tools:not(.hidden)) #app{padding-bottom:150px!important}
+  /* lesson: book facts, groups and history on the left; the plan on the right */
+  .lgrid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:0 22px;align-items:start}
+  .lside{position:sticky;top:14px}
+  .lmain>h3:first-child{margin-top:4px}
+  .lside>h3,.lmain>h3{margin-top:18px}
+  .lside>.card:first-child{margin-top:0}
+  .lgrid .facts{grid-template-columns:auto 1fr}
+  /* live class: the big clock stays in view on the left, the timeline runs down the right */
+  .lvgrid{display:grid;grid-template-columns:minmax(340px,430px) 1fr;grid-template-areas:"hw tl" "now tl" "sub tl" ". tl";grid-template-rows:auto auto auto 1fr;gap:0 26px;align-items:start}
+  .lvgrid>.hwstrip{grid-area:hw}
+  .lvgrid>.live-now{grid-area:now;position:sticky;top:14px}
+  .lvgrid>.live-now .big{font-size:84px;letter-spacing:-3px}
+  .lvgrid>.live-now .st{font-size:28px}
+  .lvgrid>.tl{grid-area:tl}
+  .lvgrid>.sub{grid-area:sub;margin:0 2px 14px!important}
+  .live-act{max-width:760px;margin-left:auto!important}
+  /* grammar units in two newspaper columns (an open unit just makes its column longer, no holes) */
+  #glist{columns:2;column-gap:10px}
+  #glist .unit{margin:0 0 10px;break-inside:avoid}
+  .gnext{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gnext .strip{margin:0 0 10px}
+  .moregrid{grid-template-columns:repeat(3,1fr)}
+  /* bank: the stack centres in the space right of the rail */
+  .deck-stage{left:var(--rail)}
+  .sleeve,.spine{--w:min(46vw,480px)}
+  .deck-cap{text-align:center;padding-bottom:28px}
+}
+@media (min-width:1280px){
+  .deck-cap{left:0;right:auto;top:50%;bottom:auto;width:300px;transform:translateY(-50%);text-align:left;background:none;padding:0 0 0 40px}
+  .deck-cap b{font-size:30px;letter-spacing:-.6px}
+}

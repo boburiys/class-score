@@ -1233,14 +1233,14 @@ function renderLive(code, gid) {
   app.style.setProperty('--uh', hue(it.unit.n));
   const ri = rollInfo(gid), hw = lastHw(gid);
   app.innerHTML = `<div class="live-top"><a href="#/">‹ Home</a><span class="sp"></span>${ri ? `<button class="rollchip" id="lvRoll">${NL.ic('users')} ${ri.taken ? `${ri.here}/${ri.n} here` : 'Roll call'}</button>` : ''}<span class="lbl"><span class="dot"></span>LIVE · ${esc(g.name)}</span></div>
-    ${hw && hw.c !== code ? `<div class="strip prep hwstrip"><span>${NL.ic('bag')}</span><div><b>Check homework from ${label(item(hw.c) || { c: hw.c })}</b><div>${esc(hw.text)}</div></div></div>` : ''}
+    <div class="lvgrid">${hw && hw.c !== code ? `<div class="strip prep hwstrip"><span>${NL.ic('bag')}</span><div><b>Check homework from ${label(item(hw.c) || { c: hw.c })}</b><div>${esc(hw.text)}</div></div></div>` : ''}
     <div class="live-now" style="--uh:${hue(it.unit.n)}"><div class="k" id="lvK"></div><div class="st" id="lvSt"></div>
       <div class="row3"><div><div class="big" id="lvLeft"></div><div class="bl">min left in this step</div></div>
         <div><div class="sm" id="lvTot"></div><div class="bl">min left in class</div></div></div>
       <div class="nextup" id="lvNx"></div><i class="bar2" id="lvBar"></i></div>
     <div class="tl" id="tl" style="--uh:${hue(it.unit.n)}">${steps.map((s, i) => `<button class="blk${s.brk ? ' brk' : ''}" data-i="${i}" style="min-height:${Math.max(40, (s.end - s.m) * 3.2)}px">
       <span class="bm">${s.m}′</span><span class="bt">${esc(s.t)}</span><span class="tk">${NL.ic('check')}</span></button>`).join('')}<div class="nowl" id="nowl"><span></span></div></div>
-    <p class="sub" style="margin:-6px 2px 14px;display:flex;align-items:center;gap:8px"><span style="flex:1">Started ${clockOf(l.start, 0)} · ends about ${clockOf(l.start, CLASS_MIN)} · tap a step to tick it.</span><button class="chip ghost" id="lvNote" style="min-height:34px">${NL.ic('edit')} Note</button></p>
+    <p class="sub" style="margin:-6px 2px 14px;display:flex;align-items:center;gap:8px"><span style="flex:1">Started ${clockOf(l.start, 0)} · ends about ${clockOf(l.start, CLASS_MIN)} · tap a step to tick it.</span><button class="chip ghost" id="lvNote" style="min-height:34px">${NL.ic('edit')} Note</button></p></div>
     <div class="live-act"><a class="btn ghost" href="#/tools" aria-label="Class tools">${NL.ic('users')} Tools</a><a class="btn ghost" href="scores.html?g=${encodeURIComponent(gid)}&l=${code}">${NL.ic('check')} Score</a><button class="btn" id="lvEnd">${NL.ic('flag')} Finish class</button></div>`;
   const tl = $('#tl'), blks = [...tl.querySelectorAll('.blk')];
   const tick = () => {
@@ -1369,6 +1369,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.23', 'screens', 'Made for iPad and laptop too', 'On a bigger screen the tab bar becomes a glass rail on the left, and pages use the extra room. A lesson shows the book facts next to the plan. The live class keeps the big clock on the left while the timeline runs down the right. Grammar units sit in two columns, Scores shows students in two columns, and the live pill moves to the corner. Pop-ups open as cards in the middle of the screen. Phones look the same as before.'],
   ['1.22', 'layers', 'Twelve worlds and four seasons', 'Every island on the map is now its own little world: an airport, a park, a clock tower that shows the real time, a school, a lighthouse, a fair, a mountain road, a farm, a market, a camp, a football pitch and a city. Your five classes are stepping stones along the front. The village houses are new too, with porches, chimneys and garages. Snow, blossom, summer green or autumn leaves follow the season, and the button at the top of the map switches it. At night windows and lamps glow.'],
   ['1.21', 'flag', 'Walk into each unit', 'Course is now the island map, full screen. Tap an island and the clouds carry you into its village: one little house for every class, a windmill for the Review, sheep, birds and a pond. Tap a house to open the class. A 13th island is already being built for the next book.'],
   ['1.20', 'sound', 'Hear every word', 'Words, flash cards, the spelling game and Board mode can now say words and examples aloud, so the class can repeat after them. Students can tap a speaker next to each homework word too.'],
@@ -1860,6 +1861,7 @@ function renderLesson(code) {
     <div class="lh">${label(it)} ${esc(it.review ? '' : it.t)}</div>
     <div class="chips" style="margin-top:8px"><span class="ubadge">U${it.unit.n}</span>${it.cafe ? '<span class="tag cafe">Café Hub · video</span>' : ''}${it.review ? '<span class="tag rev">Review</span>' : ''}
       <span class="tag">${esc(db.settings.grade)} · ${esc(db.settings.subject)}</span><span class="tag">SB ${pages(it)}</span>${G()[code] ? `<a class="tag gtag" href="#/grammar/${code}">Grammar guide ›</a>` : ''}</div></div>
+    <div class="lgrid"><div class="lside">
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
     ${wordsFor(code).length ? `<a class="strip gram" href="#/words/${code}"><span>${NL.ic('book')}</span><div><b>Word wall · ${wordsFor(code).length} words</b><div>Show the vocabulary, flash it, or play the spelling game.</div></div><span class="go">›</span></a>` : ''}
@@ -1869,6 +1871,7 @@ function renderLesson(code) {
         const sg = (scoreDb().groups || []).find(x => x.id === g.id); const se = sg && sg.sessions.find(x => x.lesson === code || x.date === t.date); const av = se ? sessAvg(se) : null;
         return `<div class="hist"><span class="gd" style="background:${PAWN(g.id)}"></span><div><b>${esc(g.name)}</b><span>${pretty(t.date)}${av != null ? ` · class avg ${av.toFixed(1)}` : ''}${rf && rf.note ? ` · “${esc(rf.note)}”` : ''}</span></div>${rf && rf.mood ? `<i class="m-${rf.mood}" title="${rf.mood}"></i>` : ''}</div>`; }).filter(Boolean);
       return hist.length ? `<h3>How it went</h3><div class="card" style="padding:4px 14px">${hist.join('')}</div>` : ''; })()}
+    </div><div class="lmain">
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>
       ${p ? `<a class="chip ghost" href="#/print/${code}" style="text-transform:none;letter-spacing:0;margin-right:6px">${NL.ic('print')} Print</a>` : ''}
       <a class="chip ${p ? 'ghost' : ''}" href="#/edit/${code}" style="text-transform:none;letter-spacing:0">${p ? NL.ic('edit') + ' Edit' : NL.ic('plus') + ' Start plan'}</a></h3>
@@ -1888,7 +1891,7 @@ function renderLesson(code) {
     : `<div class="card muted">No plan yet for this class. Tap <b>Start plan</b>: the book goals and your usual class routine are filled in for you.</div>`}
     <div class="row2" style="margin-top:14px">
       ${prev ? `<a class="chip ghost" style="justify-content:center" href="#/lesson/${prev.c}">‹ ${label(prev)}</a>` : '<span></span>'}
-      ${next ? `<a class="chip ghost" style="justify-content:center" href="#/lesson/${next.c}">${label(next)} ›</a>` : '<span></span>'}</div>`;
+      ${next ? `<a class="chip ghost" style="justify-content:center" href="#/lesson/${next.c}">${label(next)} ›</a>` : '<span></span>'}</div></div></div>`;
   app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => {
     const g = gs.find(x => x.id === b.dataset.mk);
     sheet(`<h4>Mark ${label(it)} as taught</h4><p class="muted">${esc(g.name)}</p><label class="f">Date</label><input type="date" id="td" value="${today()}" max="${today()}">
@@ -2209,12 +2212,12 @@ function renderMore() {
   const au = NL.cfg();
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
-    <a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
+    <div class="moregrid"><a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/keys"><b>Keyboard shortcuts</b><div class="sub">On a laptop: press ? anywhere</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/tests"><b>Tests</b><div class="sub">Unit tests and quizzes: marks, average, who passed, histogram, CSV</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/report"><b>Weekly report</b><div class="sub">Classes, average, attendance and stars per group, as a picture to share</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
-    <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a></div>
     <h3>Appearance</h3>
     <div class="card"><div class="seg" id="themeSeg">${[['system', 'Auto'], ['light', 'Day'], ['dark', 'Night']].map(([k, l]) =>
       `<button data-th="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
