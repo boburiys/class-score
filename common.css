@@ -1327,3 +1327,21 @@ html.has-isl .cf-fc{bottom:calc(var(--safe-b,0px) + 150px)}
   .deck-cap{left:0;right:auto;top:50%;bottom:auto;width:300px;transform:translateY(-50%);text-align:left;background:none;padding:0 0 0 40px}
   .deck-cap b{font-size:30px;letter-spacing:-.6px}
 }
+
+/* ===== v1.24 LEVELS: level pill (Today / Course / Grammar), level sheet, More section ===== */
+.lvpick{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:800 15px/1 inherit;letter-spacing:-.2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.lvpick small{font-size:9px;font-weight:650;color:var(--muted);margin-top:2px;letter-spacing:0}
+.lvpick:active{transform:scale(.94)}
+.cf-top .lvpick{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.lvcards{display:grid;gap:10px;margin:6px 0 14px}
+.lvcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.lvcard.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.lvcard .lvn{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:850;font-size:18px;background:var(--ink);color:var(--bg)}
+.lvcard.on .lvn{background:var(--accent);color:#fff}
+.lvcard .lvt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lvcard .lvt b{font-size:16px}.lvcard .lvt span{font-size:13px;color:var(--muted)}
+.lvcard .lvm{font-size:12px!important}
+.lvcard .ic{width:22px;height:22px;color:var(--accent)}
+.lvgroups{margin-top:12px;display:grid;gap:8px}
+.lvgroups .srow b{font-weight:650}
+html.lvswap #app{opacity:0;transform:scale(.985);transition:opacity .25s,transform .25s}

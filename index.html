@@ -291,6 +291,11 @@ a.strip{text-decoration:none;color:inherit}
 <script src="bank.js"></script>
 <script src="grammar.js"></script>
 <script src="words.js"></script>
+<script src="curriculum2.js"></script>
+<script src="seed2.js"></script>
+<script src="grammar2.js"></script>
+<script src="words2.js"></script>
+<script src="level.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -298,7 +303,7 @@ a.strip{text-decoration:none;color:inherit}
    nextLevel = { version, settings:{grade,subject}, plans:{ code: plan }, progress:{ groupId:{ code:{date} } }, bank, routine }
    Groups and students live in Class Score's store ("classScore") — read here, edited in Scores.
    ========================================================= */
-const KEY = 'nextLevel', VERSION = 2;
+const KEY = LEVEL.key, VERSION = 2;
 const FIELDS = [
   ['topic', 'Lesson topic'], ['objectives', 'Learning objectives'],
   ['materials', 'Materials needed'], ['sm', "Students' materials (S.M.)"],
@@ -317,7 +322,7 @@ const $ = (s, el = document) => el.querySelector(s);
 function load() {
   const S = window.SEED || { plans: {}, routine: [], bank: '' };
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.version) return migrate(d, S); } catch (e) {}
-  return { version: VERSION, settings: { grade: 'F1', subject: 'English' }, plans: JSON.parse(JSON.stringify(S.plans)),
+  return { version: VERSION, settings: { grade: LEVEL.info.grade, subject: 'English' }, plans: JSON.parse(JSON.stringify(S.plans)),
            progress: {}, bank: S.bank, routine: S.routine };
 }
 function migrate(d, S) {
@@ -335,9 +340,32 @@ let db = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast("Couldn't save. Your phone may be out of storage."); } };
 save();
 
+/* ---------- LEVELS: Level 1 = Hub 1 (F1), Level 2 = Hub 2 (F2). Each level has its own plans and progress (level.js) ---------- */
+const lvBtnHTML = () => `<button class="lvpick" id="lvBtn" aria-label="Course level: Level ${LEVEL.id}. Change level">L${LEVEL.id}<small>${esc(LEVEL.info.short)}</small></button>`;
+function lvStats(id) {
+  const L = LEVEL.all[id]; let d = {}; try { d = id === LEVEL.id ? db : (JSON.parse(localStorage.getItem(L.key)) || {}); } catch (e) {}
+  const gs = (scoreDb().groups || []).filter(g => g.id !== 'demo-group' && LEVEL.of(g) === id);
+  const taughtN = Object.values(d.progress || {}).reduce((n, p) => n + Object.keys(p).length, 0);
+  return { gs, taughtN, plans: Object.keys(d.plans || {}).length };
+}
+function switchLevel(id) {
+  if (id === LEVEL.id) return; LEVEL.set(id); NL.haptic(); NL.sfx('soft');
+  document.documentElement.classList.add('lvswap'); setTimeout(() => { location.hash = '#/'; location.reload(); }, 260);
+}
+function levelSheet() {
+  sheet(`<h4>Course level</h4><p class="muted">Each level has its own book, plans and progress. Groups belong to one level.</p>
+    <div class="lvcards">${Object.entries(LEVEL.all).map(([id, L]) => { const st = lvStats(id);
+      return `<button class="lvcard ${id === LEVEL.id ? 'on' : ''}" data-lv="${id}"><span class="lvn">L${id}</span><span class="lvt"><b>Level ${id} · ${esc(L.grade)}</b><span>${esc(L.book)}</span>
+        <span class="lvm">${st.gs.length ? st.gs.map(g => esc(g.name)).join(', ') : 'No groups yet'} · ${st.taughtN} classes taught</span></span>${id === LEVEL.id ? NL.ic('check') : '›'}</button>`; }).join('')}</div>
+    <a class="btn ghost" href="#/more" data-close>Move groups between levels</a><button class="btn ghost" data-close>Close</button>`,
+  (el, close) => el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { close(); switchLevel(b.dataset.lv); }));
+}
+function bindLv() {}   // the L1/L2 pill works on every page through one click listener
+document.addEventListener('click', e => { if (e.target.closest('#lvBtn')) levelSheet(); });
+
 function scoreDb() { try { return JSON.parse(localStorage.getItem('classScore')) || { groups: [] }; } catch (e) { return { groups: [] }; } }
 function groups() {
-  const all = scoreDb().groups || [];
+  const all = (scoreDb().groups || []).filter(g => LEVEL.of(g) === LEVEL.id);
   const real = all.filter(g => g.id !== 'demo-group');
   return real.length ? real : all;
 }
@@ -1061,7 +1089,8 @@ function rollInfo(gid) { const sg = (scoreDb().groups || []).find(x => x.id === 
 
 /* ---------- BACKUP reminder + TOMORROW prep ---------- */
 function doBackup() {
-  const text = JSON.stringify({ app: 'next-level', saved: new Date().toISOString(), nextLevel: db, classScore: scoreDb() }, null, 1);
+  const lv = {}; Object.values(LEVEL.all).forEach(L => { try { const x = JSON.parse(localStorage.getItem(L.key)); if (x) lv[L.key] = x; } catch (e) {} }); lv[KEY] = db;
+  const text = JSON.stringify({ app: 'next-level', saved: new Date().toISOString(), level: LEVEL.id, nextLevel: db, levels: lv, classScore: scoreDb() }, null, 1);
   const blob = new Blob([text], { type: 'application/json' }); const name = `next-level-backup-${today()}.json`;
   const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
   try { localStorage.setItem('nl.lastBackup', today()); } catch (e) {}
@@ -1128,9 +1157,9 @@ function renderToday() {
   const rows = gs.map(g => { const t = taught(g.id); const ti = Object.entries(t).find(([, v]) => v.date === today());
     return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id, slot: nextSlot(g.id) }; });
   if (!gs.length) {
-    app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
+    app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>${lvBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
       <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a></div>`;
-    $('#themeBtn').onclick = rockerToggle; return;
+    $('#themeBtn').onclick = rockerToggle; bindLv(); return;
   }
   // the hero: the class running now, else the next group that has not been taught today
   const soon = rows.filter(r => !r.todayItem && r.nx && r.slot).sort((a, b) => a.slot.at - b.slot.at)[0];
@@ -1173,7 +1202,7 @@ function renderToday() {
       ${c && !r.todayItem ? `<button class="ib" data-done="${r.g.id}" data-c="${c.c}" aria-label="Mark taught">${NL.ic('flag')}</button>` : ''}
       <div class="gpr"><i style="width:${r.done / ITEMS.length * 100}%;background:${PAWN(r.g.id)}"></i></div></div>`; }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
-      ${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
+      ${lvBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div>
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div></div>
@@ -1276,7 +1305,7 @@ function renderLive(code, gid) {
 function hwLink(gid, c, text) { const g = groups().find(x => x.id === gid); const nx = schedOf(gid) ? slots(gid, addDays(new Date(), 1), 1)[0] : null;
   const d = { c, h: text, g: g ? g.name : '', ...(nx ? { d: nx.ds } : {}) };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return new URL('hw.html#' + b64, location.href).href; }
+  return new URL('hw.html?level=' + LEVEL.id + '#' + b64, location.href).href; }
 function shareHw(gid, c, text) { const url = hwLink(gid, c, text); const it = item(c);
   const msg = `Homework (${label(it)}): ${text}\nRules, words and a quick check: ${url}`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: msg }).catch(() => {});
@@ -1369,6 +1398,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.24', 'steps', 'Level 2: American Language Hub 2', 'Tap the L1 / L2 button on Today, Course or Grammar to switch books. Level 2 has its own course map, plans, progress, tests and words, so Level 1 stays exactly as it is. Unit 1 of Hub 2 is ready: plans for 1.1–1.4 and the Review in your planner style (agenda and assessment first, homework check after the break), the grammar guide, notebook rules and word lists. In More, choose which level each group is in.'],
   ['1.23', 'screens', 'Made for iPad and laptop too', 'On a bigger screen the tab bar becomes a glass rail on the left, and pages use the extra room. A lesson shows the book facts next to the plan. The live class keeps the big clock on the left while the timeline runs down the right. Grammar units sit in two columns, Scores shows students in two columns, and the live pill moves to the corner. Pop-ups open as cards in the middle of the screen. Phones look the same as before.'],
   ['1.22', 'layers', 'Twelve worlds and four seasons', 'Every island on the map is now its own little world: an airport, a park, a clock tower that shows the real time, a school, a lighthouse, a fair, a mountain road, a farm, a market, a camp, a football pitch and a city. Your five classes are stepping stones along the front. The village houses are new too, with porches, chimneys and garages. Snow, blossom, summer green or autumn leaves follow the season, and the button at the top of the map switches it. At night windows and lamps glow.'],
   ['1.21', 'flag', 'Walk into each unit', 'Course is now the island map, full screen. Tap an island and the clouds carry you into its village: one little house for every class, a windmill for the Review, sheep, birds and a pond. Tap a house to open the class. A 13th island is already being built for the next book.'],
@@ -1456,7 +1486,7 @@ function renderGrammar(code) {
     return rows ? `<details class="unit gunit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${q || String(u.n) === open ? 'open' : ''}>
       <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">${n} grammar points · Café Hub</span></span></summary>${rows}</details>` : '';
   }).join('');
-  app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1>${searchBtn()}</div>
+  app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1>${lvBtnHTML()}${searchBtn()}</div>
     ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
       return `<a class="strip gram" href="#/grammar/${c}"><span>${NL.ic('grammar')}</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
     <div class="gsearch"><input type="text" id="gq" placeholder="Search: past, questions, a/an…" value="${esc(q)}" autocomplete="off"></div>
@@ -1795,10 +1825,10 @@ function renderCourse() {
   const fc = gs.filter(g => forecast(g.id));
   document.documentElement.classList.add('course-on');
   app.innerHTML = `<div class="cfull"><div class="w3d map" id="w3d"></div>
-    <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1><button class="ibtn cf-sea" id="cfSea" aria-label="Season">${SEASON_IC[NL.season.current()]}</button>${searchBtn()}</div>
+    <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${lvBtnHTML()}<button class="ibtn cf-sea" id="cfSea" aria-label="Season">${SEASON_IC[NL.season.current()]}</button>${searchBtn()}</div>
     <div class="cf-cap"><b>${climbed} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island to go in</span></div>
     ${fc.length ? `<a class="cf-fc" href="#/week">${NL.ic('flag')}<span>${fc.map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}</div>`;
-  const off = mountWorld($('#w3d'), 'map', n => openUnit(n));
+  const off = mountWorld($('#w3d'), 'map', n => openUnit(n)); bindLv();
   $('#cfSea').onclick = e => { const order = ['winter', 'spring', 'summer', 'autumn'], nx = order[(order.indexOf(NL.season.current()) + 1) % 4];
     NL.setCfg({ season: nx }); NL.sfx('tap'); e.currentTarget.innerHTML = SEASON_IC[nx]; toast(nx[0].toUpperCase() + nx.slice(1)); if (worldInst) worldInst.update({ season: nx }); };
   pageCleanup = () => { off(); document.documentElement.classList.remove('course-on'); };
@@ -2218,6 +2248,10 @@ function renderMore() {
     <a class="card" style="display:block;text-decoration:none" href="#/report"><b>Weekly report</b><div class="sub">Classes, average, attendance and stars per group, as a picture to share</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a></div>
+    <h3>Course level</h3>
+    <div class="card"><div class="seg" id="lvSeg">${Object.entries(LEVEL.all).map(([id, L]) => `<button data-lv="${id}" class="${id === LEVEL.id ? 'on' : ''}">Level ${id} · ${esc(L.short)}</button>`).join('')}</div>
+      ${(() => { const all = (scoreDb().groups || []).filter(g => g.id !== 'demo-group'); return all.length ? `<div class="lvgroups">${all.map(g => `<div class="srow"><b>${esc(g.name)}</b><div class="seg sm" data-g="${esc(g.id)}">${Object.keys(LEVEL.all).map(id => `<button data-v="${id}" class="${LEVEL.of(g) === id ? 'on' : ''}">L${id}</button>`).join('')}</div></div>`).join('')}</div>` : ''; })()}
+      <div class="hint">Level 1 = ${esc(LEVEL.all['1'].book)}, Level 2 = ${esc(LEVEL.all['2'].book)}. Each level keeps its own plans, progress and tests. Move a group when it starts the next book: its scores stay with it.</div></div>
     <h3>Appearance</h3>
     <div class="card"><div class="seg" id="themeSeg">${[['system', 'Auto'], ['light', 'Day'], ['dark', 'Night']].map(([k, l]) =>
       `<button data-th="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -2269,7 +2303,12 @@ function renderMore() {
     btn.disabled = false; btn.textContent = 'Choose pictures';
   };
   $('#covClear').onclick = () => ask('Remove all covers?', 'The books go back to colours. Your pictures in Photos are not touched.', 'Remove', async () => { await Covers.clear(); toast('Covers removed'); renderMore(); }, true);
-  $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || 'F1'; save(); };
+  $('#sg').onchange = e => { db.settings.grade = e.target.value.trim() || LEVEL.info.grade; save(); };
+  $('#lvSeg').querySelectorAll('button').forEach(b => b.onclick = () => switchLevel(b.dataset.lv));
+  app.querySelectorAll('.lvgroups .seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const sd = scoreDb(), g = (sd.groups || []).find(x => x.id === sg.dataset.g); if (!g) return;
+    g.level = b.dataset.v; localStorage.setItem('classScore', JSON.stringify(sd)); NL.haptic();
+    sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); toast(`${g.name} is now in Level ${b.dataset.v}`); }));
   $('#ss').onchange = e => { db.settings.subject = e.target.value.trim() || 'English'; save(); };
   $('#exp').onclick = doBackup;
   $('#imp').onclick = () => $('#impF').click();
@@ -2287,7 +2326,8 @@ function renderMore() {
     try {
       const d = JSON.parse(await f.text()); if (!d.nextLevel) throw 0;
       ask('Restore this backup?', `Saved ${d.saved ? pretty(d.saved.slice(0, 10)) : '?'}. It replaces all plans${d.classScore ? ' and scores' : ''} on this phone.`, 'Restore', () => {
-        db = d.nextLevel; save(); if (d.classScore) localStorage.setItem('classScore', JSON.stringify(d.classScore)); toast('Restored'); route(); }, true);
+        if (d.levels) Object.entries(d.levels).forEach(([k, v]) => { if (k !== KEY) localStorage.setItem(k, JSON.stringify(v)); });
+        db = d.levels ? (d.levels[KEY] || db) : (d.level && d.level !== LEVEL.id ? db : d.nextLevel); if (!d.levels && d.level && d.level !== LEVEL.id) localStorage.setItem(LEVEL.all[d.level].key, JSON.stringify(d.nextLevel)); save(); if (d.classScore) localStorage.setItem('classScore', JSON.stringify(d.classScore)); toast('Restored'); route(); }, true);
     } catch (err) { toast('That file is not a Next Level backup'); }
   };
 }

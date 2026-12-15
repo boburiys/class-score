@@ -166,6 +166,8 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
 
 <script src="common.js"></script>
 <script src="curriculum.js"></script>
+<script src="curriculum2.js"></script>
+<script src="level.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -187,7 +189,7 @@ const prettyDate = (s, opt) => parseDate(s).toLocaleDateString(undefined, opt ||
 
 function blankRecord() { return { H: 0, HA: 0, P: 0, NT: 0, M: 0, absent: false, late: false, note: '' }; }
 function makeGroup(name, names) {
-  return { id: uid(), name, students: names.map(n => ({ id: uid(), name: n, active: true })), sessions: [] };
+  return { id: uid(), name, level: (window.LEVEL ? LEVEL.id : '1'), students: names.map(n => ({ id: uid(), name: n, active: true })), sessions: [] };
 }
 function seedData() {
   const demo = makeGroup('Demo Group', DEMO_NAMES);
@@ -650,7 +652,7 @@ function profileSheet(sid) {
       ${lineChart(me.series)}
       <h5>By criterion <span class="muted">(class average in grey)</span></h5>
       <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / 2 * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>
-      ${(() => { let T = []; try { T = (JSON.parse(localStorage.getItem('nextLevel')) || {}).tests || []; } catch (e) {}
+      ${(() => { let T = []; try { T = (JSON.parse(localStorage.getItem(window.LEVEL ? LEVEL.key : 'nextLevel')) || {}).tests || []; } catch (e) {}
         T = T.filter(t => t.gid === g.id && t.marks && t.marks[sid] != null).sort((a, b) => b.date.localeCompare(a.date));
         return T.length ? `<h5>Tests</h5><div class="pnotes">${T.map(t => { const m = t.marks[sid]; const p = typeof m === 'number' ? Math.round(m / t.max * 100) : null;
           return `<div style="display:flex;justify-content:space-between;align-items:center"><span style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);font-weight:600">${esc(t.name)}</span><b style="color:${p == null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--accent)'}">${m === 'a' ? 'absent' : `${m}/${t.max} · ${p}%`}</b></div>`; }).join('')}</div>` : ''; })()}
@@ -678,7 +680,7 @@ function parentReports(sids, period = 'month') {
   const ranges = { month: [ym(now) + '-01', ym(now) + '-31'], last: (() => { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); return [ym(d) + '-01', ym(d) + '-31']; })(), all: ['0000-01-01', '9999-12-31'] };
   const [from, to] = ranges[period];
   const rs = rangeStats(g, from, to); const cls = critAvg(g, from, to);
-  const nl = (() => { try { return JSON.parse(localStorage.getItem('nextLevel')) || {}; } catch (e) { return {}; } })();
+  const nl = (() => { try { return JSON.parse(localStorage.getItem(window.LEVEL ? LEVEL.key : 'nextLevel')) || {}; } catch (e) { return {}; } })();
   const lessons = Object.entries((nl.progress || {})[g.id] || {}).filter(([, v]) => v.date >= from && v.date <= to).sort((a, b) => a[1].date.localeCompare(b[1].date)).map(([c]) => c);
   const ttl = c => { for (const u of (window.CURRICULUM || { units: [] }).units) { const l = u.lessons.find(x => x.c === c); if (l) return l.t; if (c === `${u.n}R`) return `Unit ${u.n} review`; } return ''; };
   const tests = (nl.tests || []).filter(t => t.gid === g.id && t.date >= from && t.date <= to);

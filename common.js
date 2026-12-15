@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.23';
+  NL.version = '1.24';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -596,7 +596,7 @@
   const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('days', mode); const st = t.objectStore('days'); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
   NL.snaps = {
     async take(key) { try { const k = key || new Date().toISOString().slice(0, 10);
-      const data = { at: Date.now(), nextLevel: localStorage.getItem('nextLevel'), classScore: localStorage.getItem('classScore') };
+      const data = { at: Date.now(), nextLevel: localStorage.getItem('nextLevel'), nextLevel2: localStorage.getItem('nextLevel.2'), classScore: localStorage.getItem('classScore') };
       if (!data.nextLevel && !data.classScore) return;
       await tx('readwrite', st => st.put(data, k));
       const keys = (await this.list()).map(x => x.key).filter(x => /^\d{4}-/.test(x)).sort(); while (keys.length > 14) { const old = keys.shift(); await tx('readwrite', st => st.delete(old)); }
@@ -604,7 +604,7 @@
     async list() { try { const d = await idb(); return await new Promise(res => { const out = []; const c = d.transaction('days').objectStore('days').openCursor();
       c.onsuccess = () => { const cur = c.result; if (cur) { out.push({ key: cur.key, ...cur.value }); cur.continue(); } else res(out.sort((a, b) => b.at - a.at)); }; c.onerror = () => res([]); }); } catch (e) { return []; } },
     async restore(key) { const all = await this.list(); const s = all.find(x => x.key === key); if (!s) return false;
-      await this.take('before-restore'); if (s.nextLevel) localStorage.setItem('nextLevel', s.nextLevel); if (s.classScore) localStorage.setItem('classScore', s.classScore); return true; },
+      await this.take('before-restore'); if (s.nextLevel) localStorage.setItem('nextLevel', s.nextLevel); if (s.nextLevel2) localStorage.setItem('nextLevel.2', s.nextLevel2); if (s.classScore) localStorage.setItem('classScore', s.classScore); return true; },
     daily() { const k = new Date().toISOString().slice(0, 10); if (localStorage.getItem('nl.snapDay') === k) return; setTimeout(() => this.take().then(() => localStorage.setItem('nl.snapDay', k)), 2500); },
   };
   const boot = () => { liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); NL.island.start(); NL.snaps.daily(); };
