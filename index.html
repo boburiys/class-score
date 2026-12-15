@@ -322,7 +322,7 @@ const $ = (s, el = document) => el.querySelector(s);
 function load() {
   const S = window.SEED || { plans: {}, routine: [], bank: '' };
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.version) return migrate(d, S); } catch (e) {}
-  return { version: VERSION, settings: { grade: LEVEL.info.grade, subject: 'English' }, plans: JSON.parse(JSON.stringify(S.plans)),
+  return { version: VERSION, settings: { grade: LEVEL.info.grade, subject: 'English' }, plans: JSON.parse(JSON.stringify(S.plans)), seeded: Object.keys(S.plans),
            progress: {}, bank: S.bank, routine: S.routine };
 }
 function migrate(d, S) {
@@ -334,6 +334,9 @@ function migrate(d, S) {
     }
     d.version = 2;
   }
+  // new seed plans (e.g. more Hub 2 units) arrive once: added only if that lesson was never seeded, never overwriting
+  const seeded = d.seeded || (d.seeded = [...new Set([...Object.keys(d.plans || {}), ...Object.keys(S.plans).filter(c => LEVEL.id === '1' || /^1[.R]/.test(c))])]);   // the first seed: Hub 1 all, Hub 2 Unit 1
+  for (const [c, sp] of Object.entries(S.plans)) if (!seeded.includes(c)) { seeded.push(c); if (!d.plans[c]) d.plans[c] = JSON.parse(JSON.stringify(sp)); }
   return d;
 }
 let db = load();
@@ -1398,6 +1401,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.25', 'grammar', 'The whole of Hub 2 is ready', 'Level 2 now has all 12 units: 60 plans (every lesson, Café Hub and Review) in your planner pattern, a grammar guide for all 48 lessons with Uzbek / Russian traps, notebook rules, word walls, worksheets, board mode and student homework pages. If you already opened Level 2, the new units are added and nothing you edited changes.'],
   ['1.24', 'steps', 'Level 2: American Language Hub 2', 'Tap the L1 / L2 button on Today, Course or Grammar to switch books. Level 2 has its own course map, plans, progress, tests and words, so Level 1 stays exactly as it is. Unit 1 of Hub 2 is ready: plans for 1.1–1.4 and the Review in your planner style (agenda and assessment first, homework check after the break), the grammar guide, notebook rules and word lists. In More, choose which level each group is in.'],
   ['1.23', 'screens', 'Made for iPad and laptop too', 'On a bigger screen the tab bar becomes a glass rail on the left, and pages use the extra room. A lesson shows the book facts next to the plan. The live class keeps the big clock on the left while the timeline runs down the right. Grammar units sit in two columns, Scores shows students in two columns, and the live pill moves to the corner. Pop-ups open as cards in the middle of the screen. Phones look the same as before.'],
   ['1.22', 'layers', 'Twelve worlds and four seasons', 'Every island on the map is now its own little world: an airport, a park, a clock tower that shows the real time, a school, a lighthouse, a fair, a mountain road, a farm, a market, a camp, a football pitch and a city. Your five classes are stepping stones along the front. The village houses are new too, with porches, chimneys and garages. Snow, blossom, summer green or autumn leaves follow the season, and the button at the top of the map switches it. At night windows and lamps glow.'],
