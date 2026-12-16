@@ -256,6 +256,12 @@ export function mount(el, opts) {
     ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(houses, true)[0];
     if (hit) { let o = hit.object; while (o && !o.userData.c) o = o.parent; if (o) pick(o); return; }
     const sh = ray.intersectObjects(sheep, true)[0]; if (sh) { let o = sh.object; while (o && !o.userData.head) o = o.parent; if (o) { o.userData.hop = performance.now(); opts.onBaa && opts.onBaa(); } } });
+  // laptops: two-finger swipe (either direction) or the mouse wheel turns the island
+  cv.addEventListener('wheel', e => {
+    if (e.ctrlKey || leaving) return; e.preventDefault();
+    const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 16 : 1);
+    spin -= d * 0.004; spinV = 0; fast();
+  }, { passive: false });
   function pick(h) { if (!h || leaving) return; h.userData.bounce = performance.now(); fast();
     // walk in: the camera dives to the door, then the lesson page opens
     const p = new THREE.Vector3(); h.getWorldPosition(p); p.y += 0.45;

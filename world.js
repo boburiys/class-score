@@ -219,6 +219,15 @@ export function mount(el, opts) {
     } else if (opts.mode === 'map') { aim = Math.max(0, Math.min(opts.units.length - 1, Math.round(pathT + pathV * 6))); }
   });
   function bounce(o) { o.userData.bounce = performance.now(); wake(); }
+  // laptops: two-finger trackpad swipe / mouse wheel climbs the path too, then settles on the nearest island
+  let wheelEnd = 0;
+  if (opts.mode === 'map') cv.addEventListener('wheel', e => {
+    if (e.ctrlKey) return; e.preventDefault();
+    const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
+    const per = el.clientHeight / 4.6;
+    pathT = aim = Math.max(-0.3, Math.min(opts.units.length - 0.7, pathT - px / per)); pathV = 0; dirty = true; wake();
+    clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { aim = Math.max(0, Math.min(opts.units.length - 1, Math.round(pathT))); wake(); }, 160);
+  }, { passive: false });
 
   // ---------- loop ----------
   let lastPathT = 0, swipe = 0;

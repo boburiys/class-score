@@ -1401,6 +1401,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.26', 'music', '9 new music tracks + trackpad scrolling', 'Settings → Sound & music now has 10 tracks: Morning Piano, Lo-fi Study, Acoustic Sun, Soft Strings, Marimba Garden, Café Jazz, Focus, Music Box and Flute Breeze, plus the seasonal one. They are recorded with real instruments and loop smoothly; each one works offline after it has played once. On a laptop, a two-finger swipe now climbs the Course islands and turns a unit\'s island.'],
   ['1.25', 'grammar', 'The whole of Hub 2 is ready', 'Level 2 now has all 12 units: 60 plans (every lesson, Café Hub and Review) in your planner pattern, a grammar guide for all 48 lessons with Uzbek / Russian traps, notebook rules, word walls, worksheets, board mode and student homework pages. If you already opened Level 2, the new units are added and nothing you edited changes.'],
   ['1.24', 'steps', 'Level 2: American Language Hub 2', 'Tap the L1 / L2 button on Today, Course or Grammar to switch books. Level 2 has its own course map, plans, progress, tests and words, so Level 1 stays exactly as it is. Unit 1 of Hub 2 is ready: plans for 1.1–1.4 and the Review in your planner style (agenda and assessment first, homework check after the break), the grammar guide, notebook rules and word lists. In More, choose which level each group is in.'],
   ['1.23', 'screens', 'Made for iPad and laptop too', 'On a bigger screen the tab bar becomes a glass rail on the left, and pages use the extra room. A lesson shows the book facts next to the plan. The live class keeps the big clock on the left while the timeline runs down the right. Grammar units sit in two columns, Scores shows students in two columns, and the live pill moves to the corner. Pop-ups open as cards in the middle of the screen. Phones look the same as before.'],
@@ -1830,7 +1831,7 @@ function renderCourse() {
   document.documentElement.classList.add('course-on');
   app.innerHTML = `<div class="cfull"><div class="w3d map" id="w3d"></div>
     <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${lvBtnHTML()}<button class="ibtn cf-sea" id="cfSea" aria-label="Season">${SEASON_IC[NL.season.current()]}</button>${searchBtn()}</div>
-    <div class="cf-cap"><b>${climbed} of ${ITEMS.length} steps climbed</b><span>Drag to climb · tap an island to go in</span></div>
+    <div class="cf-cap"><b>${climbed} of ${ITEMS.length} steps climbed</b><span>${matchMedia("(pointer: fine)").matches ? "Scroll or drag" : "Drag"} to climb · tap an island to go in</span></div>
     ${fc.length ? `<a class="cf-fc" href="#/week">${NL.ic('flag')}<span>${fc.map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}</div>`;
   const off = mountWorld($('#w3d'), 'map', n => openUnit(n)); bindLv();
   $('#cfSea').onclick = e => { const order = ['winter', 'spring', 'summer', 'autumn'], nx = order[(order.indexOf(NL.season.current()) + 1) % 4];
@@ -1849,7 +1850,7 @@ function renderUnit(n) {
     <div class="uf-top"><button class="bd-x" id="ufBack" aria-label="Back to the map">‹</button>
       <div class="uf-t"><span>Unit ${u.n}</span><b>${esc(u.t)}</b><small>${done} of ${its.length} classes taught · SB p.${u.lessons[0].p}–${u.review}</small></div>
       <button class="bd-x" id="ufList" aria-label="List of classes">${NL.ic('steps')}</button></div>
-    <div class="uf-hint">Tap a house to go in · drag to turn the island</div></div>`;
+    <div class="uf-hint">${matchMedia("(pointer: fine)").matches ? "Click a house to go in · scroll or drag to turn the island" : "Tap a house to go in · drag to turn the island"}</div></div>`;
   let dead = false;
   const back = () => { if (villageInst) villageInst.leave(() => gate.close(() => { location.hash = '#/course'; })); else location.hash = '#/course'; };
   $('#ufBack').onclick = back;
@@ -2264,10 +2265,11 @@ function renderMore() {
     <div class="card">
       <div class="srow"><b>Background music</b><div class="seg sm" id="musSeg"><button data-v="1" class="${au.music ? 'on' : ''}">On</button><button data-v="0" class="${au.music ? '' : 'on'}">Off</button></div></div>
       <input class="range" type="range" id="mvol" min="0" max="1" step="0.05" value="${au.mvol}" aria-label="Music volume">
+      <div class="trk-list" id="trkList" role="radiogroup" aria-label="Music track">${NL.TRACKS.map(([id, n, m], i) => `<button role="radio" data-t="${id}" class="trk${(au.track || '') === id ? ' on' : ''}" aria-checked="${(au.track || '') === id}"><span class="trk-n">${i}</span><span class="trk-x"><b>${esc(n)}</b><span>${esc(m)}</span></span><span class="trk-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>`).join('')}</div>
       <div class="srow" style="margin-top:12px"><b>Tap sounds</b><div class="seg sm" id="sfxSeg"><button data-v="1" class="${au.sfx ? 'on' : ''}">On</button><button data-v="0" class="${au.sfx ? '' : 'on'}">Off</button></div></div>
       <input class="range" type="range" id="svol" min="0" max="1" step="0.05" value="${au.svol}" aria-label="Tap sound volume">
       <div class="srow" style="margin-top:12px"><b>Haptics</b><div class="seg sm" id="hapSeg"><button data-v="1" class="${au.haptics !== false ? 'on' : ''}">On</button><button data-v="0" class="${au.haptics !== false ? '' : 'on'}">Off</button></div></div>
-      <div class="hint">Calm lo-fi made live by the app, so it works offline. Its mood follows the season. The ♪ button on Today turns it on or off quickly.</div></div>
+      <div class="hint">Tap a track to hear it. "Seasons" is made live by the app and follows the season; the others are recorded and are saved for offline use after the first play. The ♪ button on Today turns music on or off quickly.</div></div>
     <h3>Season effects</h3>
     <div class="card"><div class="seg" id="seaSeg">${[['auto', 'Auto'], ['winter', 'Winter'], ['autumn', 'Autumn'], ['spring', 'Spring'], ['summer', 'Summer'], ['off', 'Off']].map(([k, l]) =>
       `<button data-v="${k}" class="${au.season === k ? 'on' : ''}" aria-label="${k}">${l}</button>`).join('')}</div>
@@ -2295,6 +2297,11 @@ function renderMore() {
   seg('seaSeg', v => NL.setCfg({ season: v }));
   seg('hapSeg', v => { NL.setCfg({ haptics: v === '1' }); NL.haptic(); });
   $('#mvol').oninput = e => NL.setCfg({ mvol: +e.target.value });
+  app.querySelectorAll('#trkList .trk').forEach(b => b.onclick = () => {
+    app.querySelectorAll('#trkList .trk').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    NL.setCfg({ track: b.dataset.t, music: true });
+    app.querySelectorAll('#musSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === '1'));
+  });
   $('#svol').oninput = e => NL.setCfg({ svol: +e.target.value });
   $('#svol').onchange = () => NL.sfx('tap');
   Covers.load().then(u => { const el = $('#covInfo'); if (el && u.length) el.textContent = `${u.length} covers saved on this device (not uploaded). Books get them in order; choose again to replace.`; });

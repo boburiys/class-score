@@ -3,21 +3,23 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.25';
+  NL.version = '1.26';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
   let ac = null, master = null, sfxBus = null, musicBus = null;
   /* settings: { music, mvol, sfx, svol, season }  — one localStorage key shared by both pages */
-  const DEF = { music: false, mvol: 0.45, sfx: true, svol: 0.7, season: 'auto', haptics: true };
+  const DEF = { music: false, mvol: 0.45, sfx: true, svol: 0.7, season: 'auto', haptics: true, track: '' };
   NL.cfg = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('nl.audio') || '{}'); } catch (e) {} return { ...DEF, ...c }; };
   NL.setCfg = patch => { const c = { ...NL.cfg(), ...patch }; try { localStorage.setItem('nl.audio', JSON.stringify(c)); } catch (e) {} applyCfg(c); return c; };
   NL.soundOn = () => NL.cfg().sfx;
+  document.documentElement.classList.toggle('mus-on', !!NL.cfg().music);
   function applyCfg(c) {
     if (sfxBus) sfxBus.gain.value = c.svol;
-    if (musicBus) musicBus.gain.setTargetAtTime(c.music ? c.mvol * 0.55 : 0, ac.currentTime, 0.25);
-    if (c.music) NL.music.start(); else NL.music.stop();
+    if (musicBus) musicBus.gain.setTargetAtTime(c.music ? c.mvol * (c.track ? 0.9 : 0.55) : 0, ac.currentTime, 0.25);
+    if (c.music) { if (NL.music.playing() && NL.music.track() !== (c.track || '')) NL.music.stop(); NL.music.start(); } else NL.music.stop();
     NL.season.set(c.season);
+    document.documentElement.classList.toggle('mus-on', !!c.music);
     document.querySelectorAll('.mbtn').forEach(b => { b.classList.toggle('playing', !!c.music); b.setAttribute('aria-pressed', !!c.music); });
   }
   function ctx() {
@@ -266,23 +268,54 @@
       mNext += BEAT / 2; mStep++;
     }
   }
-  NL.music = {
-    playing: () => !!mTimer,
-    start() {
-      if (!ctx() || mTimer) return;
+  /* recorded loops (real instruments, rendered from MIDI with a SoundFont): decoded once, looped sample-exact */
+  NL.TRACKS = [
+    ['', 'Seasons', 'Live, follows the season'], ['morning-piano', 'Morning Piano', 'Gentle solo piano'],
+    ['lofi-study', 'Lo-fi Study', 'Electric piano, soft beat'], ['acoustic-sun', 'Acoustic Sun', 'Fingerpicked guitar'],
+    ['soft-strings', 'Soft Strings', 'Strings and harp'], ['marimba-garden', 'Marimba Garden', 'Light and bright'],
+    ['cafe-jazz', 'Café Jazz', 'Piano trio with brushes'], ['focus-pads', 'Focus', 'Slow pads for quiet work'],
+    ['music-box', 'Music Box', 'Twinkly and calm'], ['flute-breeze', 'Flute Breeze', 'Flute and guitar']];
+  const bufs = {}; let src = null, srcGain = null, curTrack = null, want = 0;
+  const loadBuf = id => bufs[id] || (bufs[id] = fetch('music/' + id + '.m4a').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(a => new Promise((ok, no) => ac.decodeAudioData(a, ok, no))).catch(e => { delete bufs[id]; throw e; }));
+  function playTrack(id) {
+    const my = ++want;
+    loadBuf(id).then(b => {
+      if (my !== want || curTrack !== id) return;
+      srcGain = ac.createGain(); srcGain.gain.setValueAtTime(0.0001, ac.currentTime); srcGain.gain.exponentialRampToValueAtTime(1, ac.currentTime + 1.5); srcGain.connect(musicBus);
+      src = ac.createBufferSource(); src.buffer = b; src.loop = true; src.connect(srcGain); src.start();
+    }).catch(() => { if (my === want) { curTrack = ''; startSynth(); } });   // offline and never loaded: fall back to the live music
+  }
+  function stopTrack() {
+    want++; if (!src) return; const s0 = src, g0 = srcGain; src = srcGain = null;
+    try { g0.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15); s0.stop(ac.currentTime + 0.8); } catch (e) {}
+  }
+  function startSynth() {
       if (!echo) {
         mFilter = ac.createBiquadFilter(); mFilter.type = 'lowpass'; mFilter.frequency.value = 1400; mFilter.Q.value = 0.3; mFilter.connect(musicBus);
         echo = ac.createGain(); const d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
         d.delayTime.value = BEAT * 0.75; fb.gain.value = 0.32; lp.type = 'lowpass'; lp.frequency.value = 2200;
         echo.connect(musicBus); echo.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(musicBus);
       }
-      musicBus.gain.setTargetAtTime(NL.cfg().mvol * 0.55, ac.currentTime, 0.6);
       mNext = ac.currentTime + 0.1; mStep = 0; mTimer = setInterval(schedule, 100); schedule();
+  }
+  NL.music = {
+    playing: () => curTrack !== null,
+    track: () => curTrack,
+    start() {
+      if (!ctx() || curTrack !== null) return;
+      const id = NL.cfg().track || '';
+      curTrack = id;
+      musicBus.gain.setTargetAtTime(NL.cfg().mvol * (id ? 0.9 : 0.55), ac.currentTime, 0.6);
+      if (id) playTrack(id); else startSynth();
     },
     stop() {
-      if (!mTimer) return; clearInterval(mTimer); mTimer = null;
+      if (curTrack === null) return; curTrack = null;
+      if (mTimer) { clearInterval(mTimer); mTimer = null; }
+      stopTrack();
       if (musicBus) musicBus.gain.setTargetAtTime(0, ac.currentTime, 0.2);
     },
+    preload(id) { if (id && ctx()) loadBuf(id).catch(() => {}); },
   };
   // browsers only allow audio after a tap: start the music on the first touch if it's switched on
   addEventListener('pointerdown', function first() { if (NL.cfg().music) NL.music.start(); removeEventListener('pointerdown', first, true); }, true);
