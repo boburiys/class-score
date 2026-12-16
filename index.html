@@ -256,6 +256,11 @@ a.strip{text-decoration:none;color:inherit}
 .page .split{display:flex;flex-direction:column}
 .page .split hr{border:0;border-top:1.6px solid #6b6b6b;margin:6px -2px}
 .page .pgrow{flex:1}
+.page .red{color:#d32f45}
+.page .brk{color:#1b2340;border:1.8px solid #d32f45;border-radius:3px;padding:0 5px;margin-left:2px;white-space:nowrap}
+.page.nbk .hw{line-height:1.38}
+.page .nbl{margin:.2em 0 0;padding-left:1.5em;white-space:normal;list-style:decimal}.page .nbl li{font-size:inherit!important;line-height:inherit!important;margin:.08em 0!important;padding:0 0 0 .2em!important;border:0!important;background:none!important;display:list-item!important;min-height:0!important}.page .nbl li::marker{color:#1b2340;font-weight:400}.page .nbl li::before,.page .nbl li::after{display:none!important}
+.page .lb+.red{font-size:1.05em}
 .page .foot{font:600 11px 'Quicksand',sans-serif;color:#9a9a9a;text-align:right;margin-top:-4px}
 .page .clist{list-style:none;margin:6px 0 0;padding:0}
 .page .clist li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed #c9c9c9;align-items:baseline}
@@ -306,6 +311,7 @@ a.strip{text-decoration:none;color:inherit}
 <script src="level.js"></script>
 <script src="profiles.js"></script>
 <script src="planners.js"></script>
+<script src="planstyles.js"></script>
 <script src="gbook.js"></script>
 <script src="kit.js"></script>
 <script src="defs.js"></script>
@@ -1425,6 +1431,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.30', 'print', 'Daily plans in the new paper style', 'Print / PDF now looks like the plans teachers write by hand: a numbered lesson structure under *Agenda + Assessment, the break marked in red, the unit and title in red ink, closure in red. Pick New or Classic under Style. Want your own look? Tap Upload my own paper plan as a style, send it, and all your plans come back in your style.'],
   ['1.29', 'layers', 'Pre-TOEFL 1 and 2, grammar books, stick-figure avatars', 'Two new levels: Pre-TOEFL 1 (American Language Hub 3) and Pre-TOEFL 2 (Hub 4), each with a course map, 60 daily plans, grammar, words and fun definitions. Pick them from the level button. Foundation grammar pages now have a section from the grammar book: rules, tables, watch-outs, more examples and a Find the mistake quiz, which also shows in student slides. Every teacher now has a fun stick-figure picture (change it in More → Users). Taps sound softer and cleaner on phone speakers.'],
   ['1.28', 'layers', 'A Tools tab, student slides and wrap-ups', 'Everything for class now lives in the new Tools tab: board and slides, word walls, worksheets, planners, timers, tests and users. Board mode has two parts: Board for teachers and Slides for students (one lesson or a whole unit). The new Wrap-up page shows a lesson or a unit on one page. Scores keeps the normal bottom bar, with its own tabs at the top. The level button now says Foundation 1 or 2, and your initial on Home switches teachers. Words have a new Meanings mode: a picture and a fun, simple definition for every word. Guess the word, then tap to see it.'],
   ['1.27', 'steps', 'Hub 1 plans for every unit, planners and users', 'Level 1 now has 60 ready plans (every lesson, Café Hub and Review, Units 1–12) in your planner pattern; plans you made or edited are never changed. New: Weekly and Monthly planners (More → Planners) that fill themselves in from your timetable and lesson plans; type over anything, customize the sections, print or save as PDF in the same hand-drawn style. Upload a photo of your own paper template and tap Request this style to send it. Users: colleagues can share this device, each with their own groups, plans and scores, with an optional PIN (More → Users).'],
@@ -2119,30 +2126,23 @@ const DOODLES = `<svg viewBox="0 0 430 112" fill="none" stroke="#6b6b6b" stroke-
   <g transform="translate(244,16)"><path d="M4 40L74 6 58 74 38 54z"/><path d="M74 6L38 54v22l10-16"/><path d="M30 80c-6 6-2 12-8 18" stroke-dasharray="3 5"/></g>
   <g transform="translate(330,14)"><rect x="10" y="4" width="78" height="56" rx="5"/><rect x="18" y="12" width="62" height="40" rx="2"/>
     <path d="M30 20h22v14H30zM56 24h16M56 30h12M28 42h44"/><path d="M2 66h94l-8 14H10z"/><path d="M14 72h70M40 76h18"/></g></svg>`;
+/* The daily sheet comes in styles. 'notebook' (default since v1.30) follows the paper plans teachers fill in by hand:
+   a numbered lesson structure under "*Agenda + Assessment", the break marked in red, closure in red ink, no extra boxes.
+   'classic' is the v1.x sheet. Teachers can send their own paper plan (Upload my style); it comes back as a style in
+   planstyles.js, keyed by the code their device made, and is picked automatically when it arrives. */
+const planStyleCode = () => { let c = localStorage.getItem('nl.styleCode'); if (!c) { c = 'st-' + Math.random().toString(36).slice(2, 7); localStorage.setItem('nl.styleCode', c); } return c; };
+const planStyles = () => { const L = [['notebook', 'New'], ['classic', 'Classic']]; const mine = (window.PLAN_STYLES || {})[planStyleCode()]; if (mine) L.unshift([planStyleCode(), mine.name || 'Mine']); return L; };
+const planStyle = () => { const v = localStorage.getItem('nl.planStyle'), ok = planStyles().map(x => x[0]); if (v && ok.includes(v)) return v; return ok[0]; };
+const RED = s => `<span class="red">${s}</span>`;
 function paperPages(code, opts) {
   const it = item(code), p = db.plans[code] || {};
   const e = v => esc((v || '').trim());
   const steps = (p.structure || '').split('\n').map(x => x.trim()).filter(Boolean);
-  const structure = esc(steps.join(' → ')) + ((p.hw || '').trim() ? `\n\nHW: ${e(p.hw)}` : '');
   const date = opts.date ? shortDate(opts.date) : '';
   const foot = `Next Level · ${label(it)} ${esc(it.review ? '' : it.t)} · ${esc(C.book)} ${pages(it)}`;
-  const page1 = `<div class="page">
-    <div class="ph"><div class="brand"><b>Lesson</b><span>Daily Planner</span></div><div class="doodles">${DOODLES}</div></div>
-    <div class="r3"><div class="bx inl"><span class="lb">date:</span><span class="hw fl">${esc(date)}</span></div>
-      <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
-      <div class="bx inl"><span class="lb">subject:</span><span class="hw fl">${e(p.subject)}</span></div></div>
-    <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${e(p.topic)}</span></div>
-    <div class="bx fit" style="height:96px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
-    <div class="r2" style="height:188px">
-      <div class="bx fit"><div class="hw"><span class="lb">materials needed:</span>${e(p.materials)}${(p.sm || '').trim() ? `\n<span class="lb">S.M.:</span>${e(p.sm)}` : ''}</div></div>
-      <div class="bx split"><div class="fit pgrow" style="min-height:0"><div class="hw"><span class="lb">hook/intro:</span>${e(p.hook)}</div></div><hr>
-        <div class="fit" style="height:72px"><div class="hw"><span class="lb">mid-lesson:</span>${e(p.mid)}</div></div></div></div>
-    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${structure}</div></div>
-    <div class="r2" style="height:156px;grid-template-columns:1.4fr 1fr">
-      <div class="bx fit"><div class="hw"><span class="lb">grammar wrap-up:</span>${e(p.grammar)}</div></div>
-      <div class="bx fit"><div class="hw"><span class="lb">next class prep:</span>${e(p.nextPrep) || esc(autoPrep(code))}</div></div></div>
-    <div class="bx fit" style="height:72px"><div class="hw"><span class="lb">closure:</span>${e(p.closure)}</div></div>
-    <div class="foot">${foot}</div></div>`;
+  const style = opts.style || planStyle(), custom = (window.PLAN_STYLES || {})[style];
+  const ctx = { it, p, e, esc, date, foot, steps, code, unit: label(it), DOODLES, RED };
+  const page1 = custom && custom.render ? custom.render(ctx) : style === 'classic' ? classicPage(ctx) : notebookPage(ctx);
   const st = p.steps || [];
   const page2 = !opts.cheat ? '' : `<div class="page">
     <div class="ph"><div class="brand"><b style="font-size:54px">Lesson</b><span>Cheat Card</span></div><div class="doodles" style="transform:scale(.8);transform-origin:right bottom">${DOODLES}</div></div>
@@ -2154,6 +2154,63 @@ function paperPages(code, opts) {
     <div class="bx fit" style="height:210px"><div class="hw"><span class="lb">after class: what worked, what to change</span>\n${e(p.after)}</div></div>
     <div class="foot">${foot} · page 2</div></div>`;
   return [page1, page2].filter(Boolean);
+}
+const paperHead = c => `<div class="ph"><div class="brand"><b>Lesson</b><span>Daily Planner</span></div><div class="doodles">${c.DOODLES}</div></div>`;
+/* paper plans list short steps: drop the bracketed detail and keep the first sentence (whole words, no "…") */
+function shortStep(x) {
+  let t = x.replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim();
+  if (t.length > 120) { const m = t.slice(40).search(/\.\s|;\s|\s→\s/); if (m > -1 && 40 + m <= 150) t = t.slice(0, 40 + m); }
+  if (t.length > 150) { const cut = t.lastIndexOf(', ', 150); if (cut > 60) t = t.slice(0, cut); }
+  return t.replace(/[\s,;:→-]+$/, '');
+}
+function notebookPage(c) {
+  const { it, p, e, esc } = c;
+  // topic: the grammar first, then the unit title in red ink (as on the paper plans)
+  let topic = (p.topic || '').trim(), title = it.review ? '' : (it.t || '');
+  if (title && topic.toLowerCase().startsWith(title.toLowerCase())) { topic = topic.slice(title.length).replace(/\s*\([^()]*\)/g, '').replace(/^[\s:,.–-]+/, '').trim(); if (!topic) topic = (it.g || '').trim(); }
+  let topicHtml;
+  if (!it.review && !it.cafe && (it.g || '').trim() && title) topic = it.g.trim();
+  const at = title ? topic.toLowerCase().indexOf(title.toLowerCase()) : -1;
+  if (at > -1) topicHtml = esc(topic.slice(0, at)) + RED(esc(topic.slice(at, at + title.length))) + esc(topic.slice(at + title.length));
+  else topicHtml = `${esc(topic)}${topic && title ? '. ' : ''}${title ? RED(esc(title)) : ''}`;
+  const steps = c.steps.filter(x => !/^agenda\b/i.test(x)).map(shortStep).map(x => esc(x).replace(/(after (a )?(short )?break)/i, '<span class="brk">$1</span>'));
+  const hw = (p.hw || '').trim().split(/(?<=\.)\s+/).slice(0, 2).join(' ').replace(/\s*\([^()]*\)/g, '');
+  const k = steps.findIndex(x => /^HW\b/.test(x)); if (k > -1 && hw) steps.splice(k, 1);
+  return `<div class="page nbk">
+    ${paperHead(c)}
+    <div class="r3"><div class="bx inl"><span class="lb">date:</span><span class="hw fl">${esc(c.date)}</span></div>
+      <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
+      <div class="bx inl"><span class="lb">subject:</span><span class="hw fl">${e(p.subject) || 'English'}, ${RED('Unit ' + esc(c.unit))}</span></div></div>
+    <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${topicHtml}</span></div>
+    <div class="bx fit" style="height:100px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
+    <div class="r2" style="height:196px">
+      <div class="bx fit"><div class="hw"><span class="lb">materials needed:</span>${e(p.materials)}${(p.sm || '').trim() ? `\n<span class="lb">S.M.:</span>${e(p.sm)}` : ''}</div></div>
+      <div class="bx split"><div class="fit pgrow" style="min-height:0"><div class="hw"><span class="lb">hook/intro:</span>${e(p.hook)}</div></div><hr>
+        <div class="fit" style="height:74px"><div class="hw">${e(p.mid)}</div></div></div></div>
+    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${RED('*Agenda + Assessment')}<ol class="nbl">${steps.map(x => `<li>${x}</li>`).join('')}${hw ? `<li>HW: ${esc(hw)}</li>` : ''}</ol></div></div>
+    <div class="bx fit" style="height:120px"><div class="hw"><span class="lb">closure:</span>${RED(e(p.closure) || 'Next class hook if available, homework explanation and confirmation, review today’s class, some extra task.')}</div></div>
+    <div class="foot">${c.foot}</div></div>`;
+}
+function classicPage(c) {
+  const { p, e, esc } = c;
+  const structure = esc(c.steps.join(' → ')) + ((p.hw || '').trim() ? `\n\nHW: ${e(p.hw)}` : '');
+  return `<div class="page">
+    ${paperHead(c)}
+    <div class="r3"><div class="bx inl"><span class="lb">date:</span><span class="hw fl">${esc(c.date)}</span></div>
+      <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
+      <div class="bx inl"><span class="lb">subject:</span><span class="hw fl">${e(p.subject)}</span></div></div>
+    <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${e(p.topic)}</span></div>
+    <div class="bx fit" style="height:96px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
+    <div class="r2" style="height:188px">
+      <div class="bx fit"><div class="hw"><span class="lb">materials needed:</span>${e(p.materials)}${(p.sm || '').trim() ? `\n<span class="lb">S.M.:</span>${e(p.sm)}` : ''}</div></div>
+      <div class="bx split"><div class="fit pgrow" style="min-height:0"><div class="hw"><span class="lb">hook/intro:</span>${e(p.hook)}</div></div><hr>
+        <div class="fit" style="height:72px"><div class="hw"><span class="lb">mid-lesson:</span>${e(p.mid)}</div></div></div></div>
+    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${structure}</div></div>
+    <div class="r2" style="height:156px;grid-template-columns:1.4fr 1fr">
+      <div class="bx fit"><div class="hw"><span class="lb">grammar wrap-up:</span>${e(p.grammar)}</div></div>
+      <div class="bx fit"><div class="hw"><span class="lb">next class prep:</span>${e(p.nextPrep) || esc(autoPrep(c.code))}</div></div></div>
+    <div class="bx fit" style="height:72px"><div class="hw"><span class="lb">closure:</span>${e(p.closure)}</div></div>
+    <div class="foot">${c.foot}</div></div>`;
 }
 function fitPaper(root) {   // shrink the "handwriting" until every box fits, like writing smaller on paper
   root.querySelectorAll('.fit').forEach(box => {
@@ -2236,6 +2293,8 @@ function renderPrint(code) {
       <div class="lh" style="font-size:20px">Print / PDF</div>
       <div class="row2" style="margin-top:8px"><div><label class="f" style="margin-top:4px">Date on the sheet</label><input type="date" id="pDate" value="${printOpts.date}"></div>
         <div><label class="f" style="margin-top:4px">Extra page</label><button class="chip ${printOpts.cheat ? '' : 'ghost'}" id="pCheat" style="width:100%;justify-content:center;min-height:44px">${printOpts.cheat ? '✓ ' : '＋ '}Cheat card</button></div></div>
+      <label class="f" style="margin-top:8px">Style</label><div class="seg" id="pSty">${planStyles().map(([k, n]) => `<button class="${k === planStyle() ? 'on' : ''}" data-s="${k}">${esc(n)}</button>`).join('')}</div>
+      <button class="chip ghost" id="pUp" style="margin-top:8px;width:100%;justify-content:center;min-height:40px">${NL.ic('up')} Upload my own paper plan as a style</button>
       <div class="row2" style="margin-top:10px"><button class="btn" id="pPdf">${NL.ic('down')} Download PDF</button><button class="btn ghost" id="pPrint">${NL.ic('print')} Print</button></div></div>
     <div class="pv" id="pv"></div>`;
   const draw = () => {
@@ -2251,6 +2310,8 @@ function renderPrint(code) {
   window.onresize = scale;
   $('#pDate').onchange = e => { printOpts.date = e.target.value; draw(); };
   $('#pCheat').onclick = () => { printOpts.cheat = !printOpts.cheat; renderPrint(code); };
+  $('#pSty').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { localStorage.setItem('nl.planStyle', b.dataset.s); NL.sfx('tick'); renderPrint(code); });
+  $('#pUp').onclick = () => styleUpload();
   $('#pPrint').onclick = () => { document.title = `Lesson ${label(it)} – ${it.t}`; window.print(); setTimeout(() => { document.title = 'Next Level'; }, 1000); };
   $('#pPdf').onclick = async () => {
     const btn = $('#pPdf'); btn.disabled = true; btn.textContent = '⏳ Making PDF…';

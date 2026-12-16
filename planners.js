@@ -126,12 +126,12 @@ function renderPlanner(arg) {
 async function plRequest(kind) {
   const t = (await PLT.all())[kind]; if (!t) return;
   const who = (USERS.active().name || '').trim();
-  const msg = `Next Level: please make my ${kind} planner look like this template, for all units${who ? ` (${who}, ${LEVEL.info.short})` : ` (${LEVEL.info.short})`}.`;
+  const msg = `Next Level: please make my ${kind} planner look like this template, for all units${who ? ` (${who}, ${LEVEL.info.short})` : ` (${LEVEL.info.short})`}.${kind === 'daily' ? ` Style code: ${planStyleCode()}` : ''}`;
   const file = new File([t.blob], t.name || `${kind}-template`, { type: t.type || 'application/octet-stream' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: msg }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   try { await navigator.clipboard.writeText(msg); } catch (e) {}
-  sheet(`<h4>Send it on Telegram</h4><p class="muted">The template was downloaded${navigator.clipboard ? ' and this message was copied' : ''}. Send both to the person who looks after your Next Level, and every unit's ${kind} planner will be rebuilt in this style.</p>
+  sheet(`<h4>Send it on Telegram</h4><p class="muted">The template was downloaded${navigator.clipboard ? ' and this message was copied' : ''}. Send both to the person who looks after your Next Level, and every unit's ${kind} planner will be rebuilt in this style.${kind === 'daily' ? ' When it is ready it shows up under Print → Style on its own.' : ''}</p>
     <div class="card" style="font-size:14px">${esc(msg)}</div><button class="btn" data-close>OK</button>`);
 }
 /* uploaded templates: IndexedDB, one store per user */
@@ -267,4 +267,14 @@ function plPrint(kind, off) {
     } catch (e) { console.warn(e); toast('Could not make the PDF. Try Print → Save as PDF'); }
     btn.disabled = false; btn.innerHTML = `${NL.ic('down')} Download PDF`;
   };
+}
+
+/* Print → "Upload my own paper plan": pick a photo/PDF of a filled-in paper plan, keep it, and send it as a style request */
+function styleUpload() {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*,application/pdf';
+  f.onchange = async () => { const file = f.files[0]; if (!file) return; if (file.size > 15e6) { toast('That file is over 15 MB'); return; }
+    await PLT.put('daily', { name: file.name, type: file.type, blob: file, at: Date.now() }); NL.sfx('pop');
+    sheet(`<h4>Send it as your style?</h4><p class="muted">Your paper plan is saved on this device. Send it, and all your daily plans will be rebuilt to look like it. The new style appears under Style when it is ready (code ${planStyleCode()}).</p>
+      <button class="btn" id="suGo">${NL.ic('chat')} Send it</button><button class="btn ghost" data-close>Later</button>`, (el, close) => { $('#suGo', el).onclick = () => { close(); setTimeout(() => plRequest('daily'), 250); }; }); };
+  f.click();
 }
