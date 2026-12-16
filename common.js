@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.28';
+  NL.version = '1.29';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -26,7 +26,12 @@
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
       ac = new A(); master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
-      sfxBus = ac.createGain(); sfxBus.gain.value = NL.cfg().svol; sfxBus.connect(master);
+      /* phone speakers can't play deep notes: cut the lows, round off the highs and limit peaks so taps never crackle */
+      sfxBus = ac.createGain(); sfxBus.gain.value = NL.cfg().svol;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; hp.Q.value = 0.6;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.5;
+      const lim = ac.createDynamicsCompressor(); lim.threshold.value = -18; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = 0.002; lim.release.value = 0.12;
+      sfxBus.connect(hp).connect(lp).connect(lim).connect(master);
       musicBus = ac.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
     }
     if (ac.state === 'suspended') ac.resume();
@@ -52,21 +57,32 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(bp).connect(g).connect(sfxBus); s.start(t); s.stop(t + dur + 0.02);
   }
+  /* soft, rounded "glass" notes: a sine with a quiet octave, a gentle attack and a natural decay. No noise, no deep thumps. */
+  function bell(f, vol, dur = 0.12, delay = 0, bend = 1) {
+    const c = ctx(); if (!c) return; const t = c.currentTime + delay;
+    [[f, 1], [f * 2, 0.18]].forEach(([fr, a]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(fr, t); if (bend !== 1) o.frequency.linearRampToValueAtTime(fr * bend, t + Math.min(dur, 0.12));
+      const d = a < 1 ? dur * 0.5 : dur;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.012);
+      g.gain.setTargetAtTime(0, t + 0.012, d / 4);
+      o.connect(g).connect(sfxBus); o.start(t); o.stop(t + d + 0.05); });
+  }
   const SFX = {
-    tap()   { tone(1500, 900, 0.05, 'sine', 0.07); noise(0.03, 0.025, 3200, 2400); },
-    soft()  { tone(900, 600, 0.05, 'sine', 0.05); },
-    liquid(){ tone(240, 640, 0.15, 'sine', 0.13); tone(520, 940, 0.08, 'sine', 0.05, 0.1); noise(0.2, 0.03, 700, 2600); },
-    pop()   { tone(170, 440, 0.1, 'sine', 0.15); tone(1250, 1250, 0.04, 'triangle', 0.03, 0.02); },
-    tick(i) { tone(620 + i * 85, 620 + i * 85, 0.035, 'triangle', 0.05); },
-    untick(i) { tone(1300 - i * 85, 1300 - i * 85, 0.035, 'triangle', 0.04); },
-    clunk() { tone(140, 60, 0.13, 'sine', 0.22); noise(0.05, 0.06, 1400, 700); },
-    night() { tone(55, 55, 0.7, 'sine', 0.06, 0.03); tone(1760, 2640, 0.4, 'sine', 0.025, 0.05); },
-    day()   { tone(880, 1320, 0.28, 'triangle', 0.035, 0.04); tone(1320, 1760, 0.22, 'sine', 0.02, 0.1); },
-    done()  { [660, 880, 1320].forEach((f, i) => tone(f, f, 0.38, 'sine', 0.07, i * 0.07)); },
-    detent() { tone(2400, 1800, 0.018, 'sine', 0.025); },
-    paper() { noise(0.22, 0.05, 1800, 5200); tone(420, 300, 0.08, 'sine', 0.03, 0.05); },
-    open()  { tone(300, 520, 0.12, 'sine', 0.06); noise(0.14, 0.02, 500, 1800); },
-    chime() { [784, 1175].forEach((f, i) => tone(f, f, 0.9, 'sine', 0.08, i * 0.16)); tone(2350, 2350, 0.5, 'sine', 0.015, 0.16); },
+    tap()   { bell(1180, 0.045, 0.07); },
+    soft()  { bell(880, 0.035, 0.07); },
+    liquid(){ bell(660, 0.05, 0.14, 0, 1.12); bell(990, 0.03, 0.12, 0.06); },
+    pop()   { bell(740, 0.07, 0.12, 0, 1.15); bell(1480, 0.025, 0.08, 0.035); },
+    tick(i) { bell(660 + i * 70, 0.03, 0.05); },
+    untick(i) { bell(1250 - i * 70, 0.025, 0.05); },
+    clunk() { bell(520, 0.07, 0.12, 0, 0.92); },
+    night() { bell(587, 0.04, 0.5, 0.02); bell(880, 0.025, 0.6, 0.12); },
+    day()   { bell(880, 0.04, 0.3, 0.02); bell(1320, 0.03, 0.3, 0.1); },
+    done()  { [784, 988, 1319].forEach((f, i) => bell(f, 0.06, 0.4, i * 0.08)); },
+    detent() { bell(1760, 0.018, 0.03); },
+    paper() { bell(1050, 0.03, 0.09); bell(1400, 0.02, 0.08, 0.05); },
+    open()  { bell(587, 0.045, 0.14, 0, 1.2); bell(880, 0.03, 0.14, 0.06); },
+    chime() { [784, 1175].forEach((f, i) => bell(f, 0.07, 0.9, i * 0.16)); },
   };
   NL.sfx = (name, arg) => { if (!NL.soundOn() || !SFX[name]) return; try { SFX[name](arg); } catch (e) {} };
 
@@ -629,7 +645,7 @@
   const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('days', mode); const st = t.objectStore('days'); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
   NL.snaps = {
     async take(key) { try { const k = key || new Date().toISOString().slice(0, 10);
-      const data = { at: Date.now(), nextLevel: localStorage.getItem('nextLevel'), nextLevel2: localStorage.getItem('nextLevel.2'), classScore: localStorage.getItem('classScore') };
+      const data = { at: Date.now(), nextLevel: localStorage.getItem('nextLevel'), nextLevel2: localStorage.getItem('nextLevel.2'), nextLevel3: localStorage.getItem('nextLevel.3'), nextLevel4: localStorage.getItem('nextLevel.4'), classScore: localStorage.getItem('classScore') };
       if (!data.nextLevel && !data.classScore) return;
       await tx('readwrite', st => st.put(data, k));
       const keys = (await this.list()).map(x => x.key).filter(x => /^\d{4}-/.test(x)).sort(); while (keys.length > 14) { const old = keys.shift(); await tx('readwrite', st => st.delete(old)); }
@@ -637,7 +653,7 @@
     async list() { try { const d = await idb(); return await new Promise(res => { const out = []; const c = d.transaction('days').objectStore('days').openCursor();
       c.onsuccess = () => { const cur = c.result; if (cur) { out.push({ key: cur.key, ...cur.value }); cur.continue(); } else res(out.sort((a, b) => b.at - a.at)); }; c.onerror = () => res([]); }); } catch (e) { return []; } },
     async restore(key) { const all = await this.list(); const s = all.find(x => x.key === key); if (!s) return false;
-      await this.take('before-restore'); if (s.nextLevel) localStorage.setItem('nextLevel', s.nextLevel); if (s.nextLevel2) localStorage.setItem('nextLevel.2', s.nextLevel2); if (s.classScore) localStorage.setItem('classScore', s.classScore); return true; },
+      await this.take('before-restore'); if (s.nextLevel) localStorage.setItem('nextLevel', s.nextLevel); if (s.nextLevel2) localStorage.setItem('nextLevel.2', s.nextLevel2); if (s.nextLevel3) localStorage.setItem('nextLevel.3', s.nextLevel3); if (s.nextLevel4) localStorage.setItem('nextLevel.4', s.nextLevel4); if (s.classScore) localStorage.setItem('classScore', s.classScore); return true; },
     daily() { const k = new Date().toISOString().slice(0, 10); if (localStorage.getItem('nl.snapDay') === k) return; setTimeout(() => this.take().then(() => localStorage.setItem('nl.snapDay', k)), 2500); },
   };
   const boot = () => { liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); NL.island.start(); NL.snaps.daily(); };

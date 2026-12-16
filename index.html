@@ -101,7 +101,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted
 .steps li:first-child{border-top:0}
 .steps .m{width:34px;flex:none;font-weight:800;color:var(--soft);text-align:right}
 .steps li.brk{color:var(--amber)}
-input[type=text],input[type=date],textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;outline:none}
+input[type=text],input[type=date],input[type=password],textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;outline:none}
 input:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:90px;resize:vertical;line-height:1.4}
 label.f{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:12px 2px 5px}
@@ -295,9 +295,18 @@ a.strip{text-decoration:none;color:inherit}
 <script src="seed2.js"></script>
 <script src="grammar2.js"></script>
 <script src="words2.js"></script>
+<script src="curriculum3.js"></script>
+<script src="seed3.js"></script>
+<script src="grammar3.js"></script>
+<script src="words3.js"></script>
+<script src="curriculum4.js"></script>
+<script src="seed4.js"></script>
+<script src="grammar4.js"></script>
+<script src="words4.js"></script>
 <script src="level.js"></script>
 <script src="profiles.js"></script>
 <script src="planners.js"></script>
+<script src="gbook.js"></script>
 <script src="kit.js"></script>
 <script src="defs.js"></script>
 <script src="defs2.js"></script>
@@ -350,7 +359,7 @@ save();
 
 /* ---------- LEVELS: Level 1 = Hub 1 (F1), Level 2 = Hub 2 (F2). Each level has its own plans and progress (level.js) ---------- */
 const lvBtnHTML = () => `<button class="lvpick" id="lvBtn" aria-label="Course level: ${esc(LEVEL.info.name)}. Change level"><span class="lvdot"></span>${esc(LEVEL.info.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>`;
-const userBtnHTML = () => { const u = USERS.active(); return `<button class="ubtn" id="uBtn" style="background:${USERS.color(u.id)}" aria-label="Teacher: ${esc(u.name || 'Me')}. Switch user">${esc(USERS.initial(u.name ? u : { name: 'Me' }))}</button>`; };
+const userBtnHTML = () => { const u = USERS.active(); return `<button class="ubtn" id="uBtn" style="background:${USERS.color(u.id)}" aria-label="Teacher: ${esc(u.name || 'Me')}. Switch user">${USERS.avatar(u)}</button>`; };
 function lvStats(id) {
   const L = LEVEL.all[id]; let d = {}; try { d = id === LEVEL.id ? db : (JSON.parse(localStorage.getItem(L.key)) || {}); } catch (e) {}
   const gs = (scoreDb().groups || []).filter(g => g.id !== 'demo-group' && LEVEL.of(g) === id);
@@ -364,7 +373,7 @@ function switchLevel(id) {
 function levelSheet() {
   sheet(`<h4>Course level</h4><p class="muted">Each level has its own book, plans and progress. Groups belong to one level.</p>
     <div class="lvcards">${Object.entries(LEVEL.all).map(([id, L]) => { const st = lvStats(id);
-      return `<button class="lvcard ${id === LEVEL.id ? 'on' : ''}" data-lv="${id}"><span class="lvn">L${id}</span><span class="lvt"><b>Level ${id} · ${esc(L.grade)}</b><span>${esc(L.book)}</span>
+      return `<button class="lvcard ${id === LEVEL.id ? 'on' : ''}" data-lv="${id}"><span class="lvn">${esc(L.grade)}</span><span class="lvt"><b>${esc(L.name)}</b><span>${esc(L.book)}</span>
         <span class="lvm">${st.gs.length ? st.gs.map(g => esc(g.name)).join(', ') : 'No groups yet'} · ${st.taughtN} classes taught</span></span>${id === LEVEL.id ? NL.ic('check') : '›'}</button>`; }).join('')}</div>
     <a class="btn ghost" href="#/more" data-close>Move groups between levels</a><button class="btn ghost" data-close>Close</button>`,
   (el, close) => el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { close(); switchLevel(b.dataset.lv); }));
@@ -374,7 +383,7 @@ document.addEventListener('click', e => { if (e.target.closest('#lvBtn')) levelS
 document.addEventListener('click', e => { if (e.target.closest('#uBtn')) usersSheet(); });
 function usersSheet() {
   const me = USERS.active();
-  sheet(`<h4>Who is teaching?</h4><div class="card usr" style="padding:8px">${USERS.all().map(u => `<button class="usr-r${u.id === me.id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${esc(USERS.initial(u.name ? u : { name: 'Me' }))}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === me.id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span></button>`).join('')}</div>
+  sheet(`<h4>Who is teaching?</h4><div class="card usr" style="padding:8px">${USERS.all().map(u => `<button class="usr-r${u.id === me.id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${USERS.avatar(u)}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === me.id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span></button>`).join('')}</div>
     <a class="btn ghost" href="#/more" data-close>${NL.ic('users')} Add or edit teachers</a><button class="btn ghost" data-close>Close</button>`, (el, close) => {
     el.querySelectorAll('.usr-r').forEach(b => b.onclick = () => { close(); setTimeout(() => userSheet(b.dataset.u), 240); }); });
 }
@@ -1416,6 +1425,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.29', 'layers', 'Pre-TOEFL 1 and 2, grammar books, stick-figure avatars', 'Two new levels: Pre-TOEFL 1 (American Language Hub 3) and Pre-TOEFL 2 (Hub 4), each with a course map, 60 daily plans, grammar, words and fun definitions. Pick them from the level button. Foundation grammar pages now have a section from the grammar book: rules, tables, watch-outs, more examples and a Find the mistake quiz, which also shows in student slides. Every teacher now has a fun stick-figure picture (change it in More → Users). Taps sound softer and cleaner on phone speakers.'],
   ['1.28', 'layers', 'A Tools tab, student slides and wrap-ups', 'Everything for class now lives in the new Tools tab: board and slides, word walls, worksheets, planners, timers, tests and users. Board mode has two parts: Board for teachers and Slides for students (one lesson or a whole unit). The new Wrap-up page shows a lesson or a unit on one page. Scores keeps the normal bottom bar, with its own tabs at the top. The level button now says Foundation 1 or 2, and your initial on Home switches teachers. Words have a new Meanings mode: a picture and a fun, simple definition for every word. Guess the word, then tap to see it.'],
   ['1.27', 'steps', 'Hub 1 plans for every unit, planners and users', 'Level 1 now has 60 ready plans (every lesson, Café Hub and Review, Units 1–12) in your planner pattern; plans you made or edited are never changed. New: Weekly and Monthly planners (More → Planners) that fill themselves in from your timetable and lesson plans; type over anything, customize the sections, print or save as PDF in the same hand-drawn style. Upload a photo of your own paper template and tap Request this style to send it. Users: colleagues can share this device, each with their own groups, plans and scores, with an optional PIN (More → Users).'],
   ['1.26', 'music', '9 new music tracks + trackpad scrolling', 'Settings → Sound & music now has 10 tracks: Morning Piano, Lo-fi Study, Acoustic Sun, Soft Strings, Marimba Garden, Café Jazz, Focus, Music Box and Flute Breeze, plus the seasonal one. They are recorded with real instruments and loop smoothly; each one works offline after it has played once. On a laptop, a two-finger swipe now climbs the Course islands and turns a unit\'s island.'],
@@ -1823,8 +1833,9 @@ function renderGrammarTopic(code) {
     ${sec(NL.ic('warn'), 'Watch out: typical mistakes', traps)}
     ${sec(NL.ic('teach'), 'How to teach it', e.teach && e.teach.length ? `<ol class="flow">${e.teach.map(x => `<li>${gfmt(x)}</li>`).join('')}</ol>` : '')}
     ${sec(NL.ic('help'), 'Check they understood', list(e.ccq))}
-    ${sec(NL.ic('ruler'), 'How deep to go (F1)', scope)}
+    ${sec(NL.ic('ruler'), `How deep to go (${esc(LEVEL.info.grade)})`, scope)}
     ${e.tip ? `<div class="strip prep gtip"><span>${NL.ic('bulb')}</span><div><b>Tip</b><div>${gfmt(e.tip)}</div></div></div>` : ''}
+    ${gbookHTML(code)}
     </div>
     <div class="anav2 gnav">${prev ? `<a class="chip ghost" href="#/grammar/${prev}"><b>‹ ${prev}</b><span>${esc(G()[prev].t)}</span></a>` : '<span></span>'}
       ${next ? `<a class="chip ghost nx" href="#/grammar/${next}"><span>${esc(G()[next].t)}</span><b>${next} ›</b></a>` : ''}</div>`;
@@ -1834,6 +1845,20 @@ function renderGrammarTopic(code) {
     try { await navigator.clipboard.writeText(txt); toast('Rules copied'); }
     catch (err) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Rules copied'); }
   };
+}
+
+/* "From the grammar book" (Foundation grammar books): rule, tables, watch-outs, more examples, a find-the-mistake quiz, a class idea */
+function gbookHTML(code) {
+  const B = (window.GRAMMAR_BOOK || {})[code]; if (!B) return '';
+  const tbl = t => `<div class="gtable">${t.title ? `<div class="gbt">${esc(t.title)}</div>` : ''}<table>${(t.head || []).some(Boolean) ? `<tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}${(t.rows || []).map(r => `<tr>${r.map((c, i) => `<td${i ? '' : ' class="k"'}>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>${(t.notes || []).length ? `<div class="gbn">${t.notes.map(esc).join(' · ')}</div>` : ''}</div>`;
+  return `<section class="gbook"><h3 class="gbh">${NL.ic('book')} From the grammar book <span>${esc(B.t || '')}</span></h3>
+    ${B.rule ? `<p class="gbr">${esc(B.rule)}</p>` : ''}
+    ${(B.tables || []).map(tbl).join('')}
+    ${(B.watch || []).length ? `<div class="gbw"><b>${NL.ic('warn')} Watch out</b><ul>${B.watch.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${(B.ex || []).length ? `<details class="gbd"><summary>More examples (${B.ex.length})</summary><ul class="gl">${B.ex.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+    ${(B.quiz || []).length ? `<div class="gbq"><b>${NL.ic('target')} Find and fix the mistake</b><span>Each sentence has one mistake. Students find it and say the correct sentence.</span><ol>${B.quiz.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+    ${B.idea && B.idea.t ? `<div class="strip prep gtip"><span>${NL.ic('star')}</span><div><b>Class idea: ${esc(B.idea.t)}</b><div>${esc(B.idea.d || '')}</div></div></div>` : ''}
+  </section>`;
 }
 
 /* ---------- COURSE ---------- */
@@ -2263,16 +2288,17 @@ function userSheet(id) {
       toast('Switching…'); try { await USERS.switchTo(id); } catch (e) { toast("Couldn't switch. Nothing was changed."); } };
     sheet(`<h4>Switch to ${esc(u.name || 'Me')}?</h4><p class="muted">Your data is saved and waits for you here. Switch back any time from More → Users.</p>
       ${u.pin ? '<label class="f">PIN</label><input type="password" inputmode="numeric" id="upP" maxlength="8" autocomplete="off">' : ''}
-      <button class="btn" id="upGo">${NL.ic('users')} Switch</button><button class="btn ghost danger" id="upDel">${NL.ic('trash')} Remove ${esc(u.name || 'this user')}</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
-      $('#upGo', el).onclick = () => go(el); const p = $('#upP', el); if (p) { setTimeout(() => p.focus(), 250); p.onkeydown = e => { if (e.key === 'Enter') go(el); }; }
-      $('#upDel', el).onclick = () => { close(); setTimeout(() => ask(`Remove ${esc(u.name || 'this user')}?`, 'All of their groups, plans, scores and planners on this device are deleted. This cannot be undone. (Ask them to download a backup first.)', 'Remove', async () => { await USERS.remove(id); toast('Removed'); renderMore(); }, true), 260); }; });
+      <button class="btn" id="upGo">${NL.ic('users')} Switch</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
+      $('#upGo', el).onclick = () => go(el); const p = $('#upP', el); if (p) { setTimeout(() => p.focus(), 250); p.onkeydown = e => { if (e.key === 'Enter') go(el); }; } });
     return;
   }
   sheet(`<h4>You</h4><label class="f">Name</label><input type="text" id="upN" value="${esc(u.name || '')}" maxlength="40" placeholder="Your name">
+    <label class="f">Your picture</label><div class="avpick" id="upAv">${USERS.poses.map((nm, n) => `<button type="button" class="usr-a${n === USERS.pose(u) ? ' on' : ''}" data-av="${n}" style="background:${USERS.color(u.id)}" aria-label="${nm}">${USERS.avatar(u, n)}</button>`).join('')}</div>
     <label class="f">PIN (optional)</label><input type="password" inputmode="numeric" id="upPin" maxlength="8" placeholder="${u.pin ? 'PIN is on · type a new one' : '4 digits'}" autocomplete="new-password">
     <button class="btn" id="upOk">${NL.ic('save')} Save</button>${u.pin ? '<button class="btn ghost" id="upNoPin">Turn the PIN off</button>' : ''}<button class="btn ghost" data-close>Cancel</button>
     <p class="hint">The PIN is asked when someone switches to you on this device. It keeps colleagues out of your part of the app; it is not strong security.</p>`, (el, close) => {
-    $('#upOk', el).onclick = async () => { USERS.rename(id, $('#upN', el).value); const pin = $('#upPin', el).value.trim();
+    let av = USERS.pose(u); el.querySelectorAll('#upAv [data-av]').forEach(b => b.onclick = () => { av = +b.dataset.av; el.querySelectorAll('#upAv .on').forEach(x => x.classList.remove('on')); b.classList.add('on'); });
+    $('#upOk', el).onclick = async () => { USERS.rename(id, $('#upN', el).value); USERS.setAvatar(id, av); const ub = $('#uBtn'); if (ub) ub.innerHTML = USERS.avatar(USERS.active()); const pin = $('#upPin', el).value.trim();
       if (pin) { if (!/^\d{4,8}$/.test(pin)) { toast('PIN: 4 to 8 digits'); return; } await USERS.setPin(id, pin); }
       close(); toast('Saved'); renderMore(); };
     const np = $('#upNoPin', el); if (np) np.onclick = async () => { await USERS.setPin(id, ''); close(); toast('PIN off'); renderMore(); }; });
@@ -2289,13 +2315,13 @@ function renderMore() {
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a></div>
     <h3>Users</h3>
-    <div class="card usr">${USERS.all().map(u => `<button class="usr-r${u.id === USERS.active().id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${esc(USERS.initial(u.name ? u : { name: 'Me' }))}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === USERS.active().id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span>${u.id === USERS.active().id ? `<span class="usr-k">${NL.ic('edit')}</span>` : `<span class="usr-k">${NL.ic('users')}</span>`}</button>`).join('')}
+    <div class="card usr">${USERS.all().map(u => `<button class="usr-r${u.id === USERS.active().id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${USERS.avatar(u)}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === USERS.active().id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span>${u.id === USERS.active().id ? `<span class="usr-k">${NL.ic('edit')}</span>` : `<span class="usr-k">${NL.ic('users')}</span>`}</button>`).join('')}
       <button class="btn ghost" id="usrAdd">${NL.ic('plus')} Add a teacher</button>
       <div class="hint">Share this device with colleagues: each teacher gets their own groups, plans, scores and planners. A PIN keeps your part private. On their own phone or laptop, colleagues just open the same link.</div></div>
     <h3>Course level</h3>
-    <div class="card"><div class="seg" id="lvSeg">${Object.entries(LEVEL.all).map(([id, L]) => `<button data-lv="${id}" class="${id === LEVEL.id ? 'on' : ''}">Level ${id} · ${esc(L.short)}</button>`).join('')}</div>
-      ${(() => { const all = (scoreDb().groups || []).filter(g => g.id !== 'demo-group'); return all.length ? `<div class="lvgroups">${all.map(g => `<div class="srow"><b>${esc(g.name)}</b><div class="seg sm" data-g="${esc(g.id)}">${Object.keys(LEVEL.all).map(id => `<button data-v="${id}" class="${LEVEL.of(g) === id ? 'on' : ''}">L${id}</button>`).join('')}</div></div>`).join('')}</div>` : ''; })()}
-      <div class="hint">Level 1 = ${esc(LEVEL.all['1'].book)}, Level 2 = ${esc(LEVEL.all['2'].book)}. Each level keeps its own plans, progress and tests. Move a group when it starts the next book: its scores stay with it.</div></div>
+    <div class="card"><div class="seg" id="lvSeg">${Object.entries(LEVEL.all).map(([id, L]) => `<button data-lv="${id}" class="${id === LEVEL.id ? 'on' : ''}">${esc(L.name)}</button>`).join('')}</div>
+      ${(() => { const all = (scoreDb().groups || []).filter(g => g.id !== 'demo-group'); return all.length ? `<div class="lvgroups">${all.map(g => `<div class="srow"><b>${esc(g.name)}</b><div class="seg sm" data-g="${esc(g.id)}">${Object.keys(LEVEL.all).map(id => `<button data-v="${id}" class="${LEVEL.of(g) === id ? 'on' : ''}">${esc(LEVEL.all[id].grade)}</button>`).join('')}</div></div>`).join('')}</div>` : ''; })()}
+      <div class="hint">${Object.values(LEVEL.all).map(L => `${esc(L.name)} = ${esc(L.book)}`).join(' · ')}. Each level keeps its own plans, progress and tests. Move a group when it starts the next book: its scores stay with it.</div></div>
     <h3>Appearance</h3>
     <div class="card"><div class="seg" id="themeSeg">${[['system', 'Auto'], ['light', 'Day'], ['dark', 'Night']].map(([k, l]) =>
       `<button data-th="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div>

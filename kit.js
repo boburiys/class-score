@@ -100,6 +100,8 @@ function lessonSlides(c) {
     const ex = e.cafe ? e.phrases : e.ex; if (ex && ex.length) add('ex', `<div class="bd-k">${e.cafe ? 'Useful phrases' : 'Examples'}</div><ul class="bd-ex">${ex.map(x => `<li>${gfmt(x)}</li>`).join('')}</ul>`);
   }
   if (R.length) add('rules', `<div class="bd-k">Copy into your notebook</div><ol class="bd-rules">${R.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol>`);
+  const BQ = (((window.GRAMMAR_BOOK || {})[c] || {}).quiz || []).slice(0, 4);
+  BQ.forEach((q, k) => add('big', `<div class="bd-k">Find the mistake · ${k + 1}/${BQ.length}</div><p class="bd-g">${esc(q)}</p><div class="bd-hint">Say the correct sentence</div>`));
   const act = kitAct(p); if (act) add('big', `<div class="bd-k">Your task</div><p class="bd-g">${esc(act[0].toUpperCase() + act.slice(1))}</p>`);
   if ((p.hw || '').trim()) add('big', `<div class="bd-k">Homework</div><p class="bd-g">${esc(p.hw)}</p>`);
   const nx = kitNext(p);
