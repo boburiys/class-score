@@ -270,11 +270,20 @@ function plPrint(kind, off) {
 }
 
 /* Print → "Upload my own paper plan": pick a photo/PDF of a filled-in paper plan, keep it, and send it as a style request */
+/* straight to the style inbox (a small relay that keeps the keys); if it is not reachable, the share sheet is used */
+const STYLE_INBOX = '';
+async function styleSend(file) {
+  if (!STYLE_INBOX || !navigator.onLine) return false;
+  const fd = new FormData(); fd.append('code', planStyleCode()); fd.append('level', LEVEL.info.short || ''); fd.append('file', file, file.name || 'plan.jpg');
+  try { const r = await fetch(STYLE_INBOX + '/upload', { method: 'POST', body: fd }); return r.ok && (await r.json()).ok; } catch (e) { return false; }
+}
 function styleUpload() {
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*,application/pdf';
   f.onchange = async () => { const file = f.files[0]; if (!file) return; if (file.size > 15e6) { toast('That file is over 15 MB'); return; }
     await PLT.put('daily', { name: file.name, type: file.type, blob: file, at: Date.now() }); NL.sfx('pop');
     sheet(`<h4>Send it as your style?</h4><p class="muted">Your paper plan is saved on this device. Send it, and all your daily plans will be rebuilt to look like it. The new style appears under Style when it is ready (code ${planStyleCode()}).</p>
-      <button class="btn" id="suGo">${NL.ic('chat')} Send it</button><button class="btn ghost" data-close>Later</button>`, (el, close) => { $('#suGo', el).onclick = () => { close(); setTimeout(() => plRequest('daily'), 250); }; }); };
+      <button class="btn" id="suGo">${NL.ic('chat')} Send it</button><button class="btn ghost" data-close>Later</button>`, (el, close) => { $('#suGo', el).onclick = async () => { const b = $('#suGo', el); b.disabled = true; b.textContent = 'Sending…';
+        if (await styleSend(file)) { close(); NL.sfx('done'); toast('Sent! Your style will appear under Style when it is ready'); return; }
+        close(); setTimeout(() => plRequest('daily'), 250); }; }); };
   f.click();
 }

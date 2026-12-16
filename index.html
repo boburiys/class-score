@@ -313,6 +313,7 @@ a.strip{text-decoration:none;color:inherit}
 <script src="planners.js"></script>
 <script src="planstyles.js"></script>
 <script src="gbook.js"></script>
+<script src="studio.js"></script>
 <script src="kit.js"></script>
 <script src="defs.js"></script>
 <script src="defs2.js"></script>
@@ -536,11 +537,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'course', unit: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'tools', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'course', unit: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioIndex(app) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -549,7 +550,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1431,6 +1432,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.32', 'star', 'Grammar Studio', 'A new visual grammar page. The first one joins F2 1.1 and 1.2: the helper “jumps” to make questions, a how-often meter, a Build-it game for the class, F1 review, real-life use, tricks, a 58-minute lesson and the board plan. Find it at the top of Grammar.'],
   ['1.31', 'print', 'Fuller daily sheets', 'Smaller margins, every step of the lesson written out in full, and two new lines under the structure: key grammar and new words.'],
   ['1.30', 'print', 'Daily plans in the new paper style', 'Print / PDF now looks like the plans teachers write by hand: a numbered lesson structure under *Agenda + Assessment, the break marked in red, the unit and title in red ink, closure in red. Pick New or Classic under Style. Want your own look? Tap Upload my own paper plan as a style, send it, and all your plans come back in your style.'],
   ['1.29', 'layers', 'Pre-TOEFL 1 and 2, grammar books, stick-figure avatars', 'Two new levels: Pre-TOEFL 1 (American Language Hub 3) and Pre-TOEFL 2 (Hub 4), each with a course map, 60 daily plans, grammar, words and fun definitions. Pick them from the level button. Foundation grammar pages now have a section from the grammar book: rules, tables, watch-outs, more examples and a Find the mistake quiz, which also shows in student slides. Every teacher now has a fun stick-figure picture (change it in More → Users). Taps sound softer and cleaner on phone speakers.'],
@@ -1529,12 +1531,20 @@ function renderGrammar(code) {
   app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1>${lvBtnHTML()}${searchBtn()}</div>
     ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
       return `<a class="strip gram" href="#/grammar/${c}"><span>${NL.ic('grammar')}</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
+    ${!q ? studioCard() : ''}
     <div class="gsearch"><input type="text" id="gq" placeholder="Search: past, questions, a/an…" value="${esc(q)}" autocomplete="off"></div>
     <div id="glist">${units || '<p class="muted" style="margin:16px 4px">Nothing found.</p>'}</div>
     <p class="sub" style="margin:14px 4px">${esc(window.GRAMMAR_NOTE || '')}</p>`;
   app.querySelectorAll('details.gunit').forEach(d => d.addEventListener('toggle', () => { if (d.open && !q) sessionStorage.setItem('nl.gopen', d.dataset.u); }));
   const inp = $('#gq'); let t;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { sessionStorage.setItem('nl.gq', inp.value); const pos = inp.selectionStart; renderGrammar(); const n = $('#gq'); n.focus(); n.setSelectionRange(pos, pos); }, 150); };
+}
+/* Grammar Studio entry: the page for this level if there is one, otherwise the Studio shelf */
+function studioCard(code) {
+  const mine = (window.studioFor ? studioFor(LEVEL.id) : []).filter(([, p]) => !code || p.codes.includes(code));
+  if (code && !mine.length) return '';
+  const [id, p] = mine[0] || [];
+  return `<a class="gstudio" href="#/studio${id ? '/' + id : ''}" style="--uh:${hue(p ? p.unit : 1)}">${NL.ic('star')}<div><b>${p ? 'Grammar Studio · ' + esc(p.t) : 'Grammar Studio'}</b><span>${p ? esc(p.codes.join(' + ')) + ' as one visual lesson' + (p.draft ? ' · draft' : '') : 'Visual lessons that join grammar points'}</span></div><span class="go">›</span></a>`;
 }
 /* ---------- INSIGHTS (#/insights): the last 8 weeks across groups — scores, attendance, habits, who needs help, how classes felt ---------- */
 function renderInsights() {
@@ -1831,6 +1841,7 @@ function renderGrammarTopic(code) {
       <div class="chips" style="margin-top:8px"><span class="ubadge">${code}</span>${e.cafe ? '<span class="tag cafe">Café Hub · functional language</span>' : ''}
         <span class="tag">SB ${pages(it)}</span><a class="tag" href="#/lesson/${code}" style="text-decoration:none">Lesson plan ›</a></div>
       <div class="row2"><a class="btn boardbtn" href="#/board/${code}">${NL.ic('teach')}<span class="bbl">Board<small>for teachers</small></span></a><a class="btn boardbtn" style="background:#7c4ddf;color:#fff" href="#/slides/${code}">${NL.ic('screens')}<span class="bbl">Slides<small>for students</small></span></a></div><div class="row2"><a class="btn ghost boardbtn2" href="#/wrap/${code}">${NL.ic('plan')} Wrap-up</a><a class="btn ghost boardbtn2" href="#/sheet/${code}">${NL.ic('print')} Worksheet</a></div></div>
+    ${studioCard(code)}
     <div class="gist">${gfmt(e.gist)}</div>
     ${rules.length ? `<section class="nb"><div class="nbh"><span>${NL.ic('plan')}</span><b>Rules for students</b><button class="chip ghost" id="nbCopy">Copy</button></div>
       <ol>${rules.map(r => `<li>${gfmt(r)}</li>`).join('')}</ol></section>` : ''}
@@ -1944,6 +1955,7 @@ function renderLesson(code) {
     <div class="lgrid"><div class="lside">
     <div class="card"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     ${gs.length ? `<h3>Groups</h3><div class="card" style="padding:6px 14px">${groupRows}</div>` : ''}
+    ${studioCard(code)}
     ${wordsFor(code).length ? `<a class="strip gram" href="#/words/${code}"><span>${NL.ic('book')}</span><div><b>Word wall · ${wordsFor(code).length} words</b><div>Show the vocabulary, flash it, or play the spelling game.</div></div><span class="go">›</span></a>` : ''}
     ${(G()[code] && !G()[code].cafe) || it.review ? `<a class="strip gram" href="#/sheet/${code}"><span>${NL.ic('print')}</span><div><b>Worksheet + answer key</b><div>A printable practice page made from ${it.review ? 'the whole unit' : 'this grammar point'}.</div></div><span class="go">›</span></a>` : ''}
     ${it.review ? `<a class="strip gram" href="#/tests"><span>${NL.ic('ruler')}</span><div><b>Unit ${it.unit.n} test</b><div>Enter the marks in Tests: average, who passed, who needs help.</div></div><span class="go">›</span></a>` : ''}
