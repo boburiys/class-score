@@ -258,7 +258,7 @@ a.strip{text-decoration:none;color:inherit}
 .page .pgrow{flex:1}
 .page .red{color:#d32f45}
 .page .brk{color:#1b2340;border:1.8px solid #d32f45;border-radius:3px;padding:0 5px;margin-left:2px;white-space:nowrap}
-.page.nbk .hw{line-height:1.38}
+.page.nbk{padding:18px 22px 16px;gap:7px}.page.nbk .bx{padding:7px 10px}.page.nbk .ph{margin-bottom:2px}.page.nbk .hw{line-height:1.3}.page .nbx{margin-top:.35em;padding-top:.3em;border-top:1px dashed #c9c9c9;white-space:normal}
 .page .nbl{margin:.2em 0 0;padding-left:1.5em;white-space:normal;list-style:decimal}.page .nbl li{font-size:inherit!important;line-height:inherit!important;margin:.08em 0!important;padding:0 0 0 .2em!important;border:0!important;background:none!important;display:list-item!important;min-height:0!important}.page .nbl li::marker{color:#1b2340;font-weight:400}.page .nbl li::before,.page .nbl li::after{display:none!important}
 .page .lb+.red{font-size:1.05em}
 .page .foot{font:600 11px 'Quicksand',sans-serif;color:#9a9a9a;text-align:right;margin-top:-4px}
@@ -1431,6 +1431,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.31', 'print', 'Fuller daily sheets', 'Smaller margins, every step of the lesson written out in full, and two new lines under the structure: key grammar and new words.'],
   ['1.30', 'print', 'Daily plans in the new paper style', 'Print / PDF now looks like the plans teachers write by hand: a numbered lesson structure under *Agenda + Assessment, the break marked in red, the unit and title in red ink, closure in red. Pick New or Classic under Style. Want your own look? Tap Upload my own paper plan as a style, send it, and all your plans come back in your style.'],
   ['1.29', 'layers', 'Pre-TOEFL 1 and 2, grammar books, stick-figure avatars', 'Two new levels: Pre-TOEFL 1 (American Language Hub 3) and Pre-TOEFL 2 (Hub 4), each with a course map, 60 daily plans, grammar, words and fun definitions. Pick them from the level button. Foundation grammar pages now have a section from the grammar book: rules, tables, watch-outs, more examples and a Find the mistake quiz, which also shows in student slides. Every teacher now has a fun stick-figure picture (change it in More → Users). Taps sound softer and cleaner on phone speakers.'],
   ['1.28', 'layers', 'A Tools tab, student slides and wrap-ups', 'Everything for class now lives in the new Tools tab: board and slides, word walls, worksheets, planners, timers, tests and users. Board mode has two parts: Board for teachers and Slides for students (one lesson or a whole unit). The new Wrap-up page shows a lesson or a unit on one page. Scores keeps the normal bottom bar, with its own tabs at the top. The level button now says Foundation 1 or 2, and your initial on Home switches teachers. Words have a new Meanings mode: a picture and a fun, simple definition for every word. Guess the word, then tap to see it.'],
@@ -2164,7 +2165,7 @@ function shortStep(x) {
   return t.replace(/[\s,;:→-]+$/, '');
 }
 function notebookPage(c) {
-  const { it, p, e, esc } = c;
+  const { it, p, e, esc, code } = c;
   // topic: the grammar first, then the unit title in red ink (as on the paper plans)
   let topic = (p.topic || '').trim(), title = it.review ? '' : (it.t || '');
   if (title && topic.toLowerCase().startsWith(title.toLowerCase())) { topic = topic.slice(title.length).replace(/\s*\([^()]*\)/g, '').replace(/^[\s:,.–-]+/, '').trim(); if (!topic) topic = (it.g || '').trim(); }
@@ -2173,8 +2174,8 @@ function notebookPage(c) {
   const at = title ? topic.toLowerCase().indexOf(title.toLowerCase()) : -1;
   if (at > -1) topicHtml = esc(topic.slice(0, at)) + RED(esc(topic.slice(at, at + title.length))) + esc(topic.slice(at + title.length));
   else topicHtml = `${esc(topic)}${topic && title ? '. ' : ''}${title ? RED(esc(title)) : ''}`;
-  const steps = c.steps.filter(x => !/^agenda\b/i.test(x)).map(shortStep).map(x => esc(x).replace(/(after (a )?(short )?break)/i, '<span class="brk">$1</span>'));
-  const hw = (p.hw || '').trim().split(/(?<=\.)\s+/).slice(0, 2).join(' ').replace(/\s*\([^()]*\)/g, '');
+  const steps = c.steps.filter(x => !/^agenda\b/i.test(x)).map(x => esc(x).replace(/(after (a )?(short )?break)/i, '<span class="brk">$1</span>'));
+  const hw = (p.hw || '').trim();
   const k = steps.findIndex(x => /^HW\b/.test(x)); if (k > -1 && hw) steps.splice(k, 1);
   return `<div class="page nbk">
     ${paperHead(c)}
@@ -2182,13 +2183,13 @@ function notebookPage(c) {
       <div class="bx inl"><span class="lb">grade:</span><span class="hw fl">${e(p.grade)}</span></div>
       <div class="bx inl"><span class="lb">subject:</span><span class="hw fl">${e(p.subject) || 'English'}, ${RED('Unit ' + esc(c.unit))}</span></div></div>
     <div class="bx inl"><span class="lb">lesson topic:</span><span class="hw fl">${topicHtml}</span></div>
-    <div class="bx fit" style="height:100px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
-    <div class="r2" style="height:196px">
+    <div class="bx fit" style="height:90px"><div class="hw"><span class="lb">learning objective/s:</span>${e(p.objectives)}</div></div>
+    <div class="r2" style="height:180px">
       <div class="bx fit"><div class="hw"><span class="lb">materials needed:</span>${e(p.materials)}${(p.sm || '').trim() ? `\n<span class="lb">S.M.:</span>${e(p.sm)}` : ''}</div></div>
       <div class="bx split"><div class="fit pgrow" style="min-height:0"><div class="hw"><span class="lb">hook/intro:</span>${e(p.hook)}</div></div><hr>
         <div class="fit" style="height:74px"><div class="hw">${e(p.mid)}</div></div></div></div>
-    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${RED('*Agenda + Assessment')}<ol class="nbl">${steps.map(x => `<li>${x}</li>`).join('')}${hw ? `<li>HW: ${esc(hw)}</li>` : ''}</ol></div></div>
-    <div class="bx fit" style="height:120px"><div class="hw"><span class="lb">closure:</span>${RED(e(p.closure) || 'Next class hook if available, homework explanation and confirmation, review today’s class, some extra task.')}</div></div>
+    <div class="bx fit pgrow" style="min-height:0"><div class="hw"><span class="lb">lesson structure:</span>${RED('*Agenda + Assessment')}<ol class="nbl">${steps.map(x => `<li>${x}</li>`).join('')}${hw ? `<li>HW: ${esc(hw)}</li>` : ''}</ol>${(p.grammar || '').trim() ? `<div class="nbx"><span class="lb">key grammar:</span>${e(p.grammar).replace(/\n/g, ' · ')}</div>` : ''}${wordsFor(code).length ? `<div class="nbx"><span class="lb">new words:</span>${esc(wordsFor(code).join(', '))}</div>` : ''}</div></div>
+    <div class="bx fit" style="height:100px"><div class="hw"><span class="lb">closure:</span>${RED(e(p.closure) || 'Next class hook if available, homework explanation and confirmation, review today’s class, some extra task.')}</div></div>
     <div class="foot">${c.foot}</div></div>`;
 }
 function classicPage(c) {
