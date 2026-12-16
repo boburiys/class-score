@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.26';
+  NL.version = '1.27';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -625,7 +625,7 @@
     return { start, paint, read, now };
   })();
   /* ---------- time machine: one automatic snapshot of all data per day, last 14 kept, in IndexedDB ---------- */
-  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('nl-snap', 1); r.onupgradeneeded = () => r.result.createObjectStore('days'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open(window.USERS ? USERS.dbName('nl-snap') : 'nl-snap', 1); r.onupgradeneeded = () => r.result.createObjectStore('days'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('days', mode); const st = t.objectStore('days'); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
   NL.snaps = {
     async take(key) { try { const k = key || new Date().toISOString().slice(0, 10);

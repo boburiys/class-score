@@ -296,6 +296,8 @@ a.strip{text-decoration:none;color:inherit}
 <script src="grammar2.js"></script>
 <script src="words2.js"></script>
 <script src="level.js"></script>
+<script src="profiles.js"></script>
+<script src="planners.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -335,7 +337,7 @@ function migrate(d, S) {
     d.version = 2;
   }
   // new seed plans (e.g. more Hub 2 units) arrive once: added only if that lesson was never seeded, never overwriting
-  const seeded = d.seeded || (d.seeded = [...new Set([...Object.keys(d.plans || {}), ...Object.keys(S.plans).filter(c => LEVEL.id === '1' || /^1[.R]/.test(c))])]);   // the first seed: Hub 1 all, Hub 2 Unit 1
+  const seeded = d.seeded || (d.seeded = [...new Set([...Object.keys(d.plans || {}), ...Object.keys(S.plans).filter(c => /^1[.R]/.test(c))])]);   // the first seed was Unit 1 of each book
   for (const [c, sp] of Object.entries(S.plans)) if (!seeded.includes(c)) { seeded.push(c); if (!d.plans[c]) d.plans[c] = JSON.parse(JSON.stringify(sp)); }
   return d;
 }
@@ -508,11 +510,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', course: 'course', unit: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', insights: 'today', sheet: 'grammar', keys: 'more', month: 'today', words: 'today', board: 'grammar', quiz: 'today', tests: 'more', live: 'today', week: 'today', tools: 'today', report: 'today', planner: 'more', course: 'course', unit: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'bank', grammar: 'grammar' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -521,7 +523,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), sheet: 2, quiz: 2, board: 2, edit: 2, print: 2 }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -988,6 +990,8 @@ function searchIndex() {
   act('Team quiz battle', 'Grammar quiz for teams', '#/quiz', 'star', 'game quiz questions competition');
   act('Timer', 'Big classroom countdown', '#/tools/timer', 'clock', 'countdown stopwatch');
   act('Timetable', 'This week, class days', '#/week', 'cal', 'schedule calendar week days');
+  act('Weekly planner', 'Goals, lessons, materials, homework', '#/planner/week/0', 'plan', 'planner weekly plan week');
+  act('Monthly planner', 'Units, tests, holidays for the month', '#/planner/month/0', 'layers', 'planner monthly plan month');
   act('Tests', 'Unit tests and marks', '#/tests', 'ruler', 'exam marks grades gradebook');
   act('Weekly report', 'A picture to share', '#/report', 'up', 'parents admin share summary');
   act(isDark() ? 'Day mode' : 'Night mode', 'Switch the theme', '!theme', isDark() ? 'sun' : 'moon', 'dark light theme');
@@ -1036,7 +1040,7 @@ function openSearch() {
   draw(); setTimeout(() => inp.focus(), 30);
 }
 /* laptop shortcuts: g then a letter to jump, n = next lesson, ? = list, Esc = back */
-const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course', '#/course'], ['g g', 'Grammar', '#/grammar'], ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'],
+const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course', '#/course'], ['g g', 'Grammar', '#/grammar'], ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'], ['g p', 'Planners', '#/planner'],
   ['g t', 'Class tools', '#/tools'], ['g q', 'Team quiz', '#/quiz'], ['g v', 'Words', '#/words'], ['g e', 'Tests', '#/tests'], ['g r', 'Weekly report', '#/report'], ['g s', 'Scores', 'scores.html']];
 function keysSheet() { sheet(`<h4>Keyboard shortcuts</h4><div class="kbd">${[['/', 'Search'], ['⌘ K', 'Search'], ['n', 'Next lesson to teach'], ['Esc', 'Back'], ...KEYS.map(k => [k[0], k[1]]), ['?', 'This list']].map(([k, l]) => `<div><span>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span>${l}</div>`).join('')}</div>
   <p class="hint">Board mode and Words also take ← → and Space.</p><button class="btn ghost" data-close>Close</button>`); }
@@ -1148,7 +1152,7 @@ function insights() {
 }
 
 /* ---------- TODAY: bento home ---------- */
-const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+const greeting = () => { const h = new Date().getHours(), n = (USERS.active().name || '').trim().split(/\s+/)[0]; return (h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (n ? ', ' + esc(n) : ''); };
 function pickHook(code) {   // a hook from the Bank that fits the lesson's day (changes daily, not on every render)
   const B = window.BANK || []; if (!B.length) return null;
   const used = db.bankUsed || {}; const fresh = B.filter(a => !used[a.id] || (Date.now() - parseDate(used[a.id])) > 14 * 864e5);
@@ -1401,6 +1405,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.27', 'steps', 'Hub 1 plans for every unit, planners and users', 'Level 1 now has 60 ready plans (every lesson, Café Hub and Review, Units 1–12) in your planner pattern; plans you made or edited are never changed. New: Weekly and Monthly planners (More → Planners) that fill themselves in from your timetable and lesson plans; type over anything, customize the sections, print or save as PDF in the same hand-drawn style. Upload a photo of your own paper template and tap Request this style to send it. Users: colleagues can share this device, each with their own groups, plans and scores, with an optional PIN (More → Users).'],
   ['1.26', 'music', '9 new music tracks + trackpad scrolling', 'Settings → Sound & music now has 10 tracks: Morning Piano, Lo-fi Study, Acoustic Sun, Soft Strings, Marimba Garden, Café Jazz, Focus, Music Box and Flute Breeze, plus the seasonal one. They are recorded with real instruments and loop smoothly; each one works offline after it has played once. On a laptop, a two-finger swipe now climbs the Course islands and turns a unit\'s island.'],
   ['1.25', 'grammar', 'The whole of Hub 2 is ready', 'Level 2 now has all 12 units: 60 plans (every lesson, Café Hub and Review) in your planner pattern, a grammar guide for all 48 lessons with Uzbek / Russian traps, notebook rules, word walls, worksheets, board mode and student homework pages. If you already opened Level 2, the new units are added and nothing you edited changes.'],
   ['1.24', 'steps', 'Level 2: American Language Hub 2', 'Tap the L1 / L2 button on Today, Course or Grammar to switch books. Level 2 has its own course map, plans, progress, tests and words, so Level 1 stays exactly as it is. Unit 1 of Hub 2 is ready: plans for 1.1–1.4 and the Review in your planner style (agenda and assessment first, homework check after the break), the grammar guide, notebook rules and word lists. In More, choose which level each group is in.'],
@@ -2243,6 +2248,28 @@ function renderPrint(code) {
 }
 
 /* ---------- MORE ---------- */
+function userSheet(id) {
+  const u = USERS.all().find(x => x.id === id); if (!u) return; const me = id === USERS.active().id;
+  if (!me) {
+    const go = async el => { const pin = el && $('#upP', el) ? $('#upP', el).value : '';
+      if (!(await USERS.checkPin(id, pin))) { toast('Wrong PIN'); return; }
+      toast('Switching…'); try { await USERS.switchTo(id); } catch (e) { toast("Couldn't switch. Nothing was changed."); } };
+    sheet(`<h4>Switch to ${esc(u.name || 'Me')}?</h4><p class="muted">Your data is saved and waits for you here. Switch back any time from More → Users.</p>
+      ${u.pin ? '<label class="f">PIN</label><input type="password" inputmode="numeric" id="upP" maxlength="8" autocomplete="off">' : ''}
+      <button class="btn" id="upGo">${NL.ic('users')} Switch</button><button class="btn ghost danger" id="upDel">${NL.ic('trash')} Remove ${esc(u.name || 'this user')}</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
+      $('#upGo', el).onclick = () => go(el); const p = $('#upP', el); if (p) { setTimeout(() => p.focus(), 250); p.onkeydown = e => { if (e.key === 'Enter') go(el); }; }
+      $('#upDel', el).onclick = () => { close(); setTimeout(() => ask(`Remove ${esc(u.name || 'this user')}?`, 'All of their groups, plans, scores and planners on this device are deleted. This cannot be undone. (Ask them to download a backup first.)', 'Remove', async () => { await USERS.remove(id); toast('Removed'); renderMore(); }, true), 260); }; });
+    return;
+  }
+  sheet(`<h4>You</h4><label class="f">Name</label><input type="text" id="upN" value="${esc(u.name || '')}" maxlength="40" placeholder="Your name">
+    <label class="f">PIN (optional)</label><input type="password" inputmode="numeric" id="upPin" maxlength="8" placeholder="${u.pin ? 'PIN is on · type a new one' : '4 digits'}" autocomplete="new-password">
+    <button class="btn" id="upOk">${NL.ic('save')} Save</button>${u.pin ? '<button class="btn ghost" id="upNoPin">Turn the PIN off</button>' : ''}<button class="btn ghost" data-close>Cancel</button>
+    <p class="hint">The PIN is asked when someone switches to you on this device. It keeps colleagues out of your part of the app; it is not strong security.</p>`, (el, close) => {
+    $('#upOk', el).onclick = async () => { USERS.rename(id, $('#upN', el).value); const pin = $('#upPin', el).value.trim();
+      if (pin) { if (!/^\d{4,8}$/.test(pin)) { toast('PIN: 4 to 8 digits'); return; } await USERS.setPin(id, pin); }
+      close(); toast('Saved'); renderMore(); };
+    const np = $('#upNoPin', el); if (np) np.onclick = async () => { await USERS.setPin(id, ''); close(); toast('PIN off'); renderMore(); }; });
+}
 function renderMore() {
   const au = NL.cfg();
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
@@ -2251,8 +2278,13 @@ function renderMore() {
     <a class="card" style="display:block;text-decoration:none" href="#/keys"><b>Keyboard shortcuts</b><div class="sub">On a laptop: press ? anywhere</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/tests"><b>Tests</b><div class="sub">Unit tests and quizzes: marks, average, who passed, histogram, CSV</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/report"><b>Weekly report</b><div class="sub">Classes, average, attendance and stars per group, as a picture to share</div></a>
+    <a class="card" style="display:block;text-decoration:none" href="#/planner"><b>Planners</b><div class="sub">Weekly and monthly planners that fill themselves in, your own paper templates</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a></div>
+    <h3>Users</h3>
+    <div class="card usr">${USERS.all().map(u => `<button class="usr-r${u.id === USERS.active().id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${esc(USERS.initial(u.name ? u : { name: 'Me' }))}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === USERS.active().id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span>${u.id === USERS.active().id ? `<span class="usr-k">${NL.ic('edit')}</span>` : `<span class="usr-k">${NL.ic('users')}</span>`}</button>`).join('')}
+      <button class="btn ghost" id="usrAdd">${NL.ic('plus')} Add a teacher</button>
+      <div class="hint">Share this device with colleagues: each teacher gets their own groups, plans, scores and planners. A PIN keeps your part private. On their own phone or laptop, colleagues just open the same link.</div></div>
     <h3>Course level</h3>
     <div class="card"><div class="seg" id="lvSeg">${Object.entries(LEVEL.all).map(([id, L]) => `<button data-lv="${id}" class="${id === LEVEL.id ? 'on' : ''}">Level ${id} · ${esc(L.short)}</button>`).join('')}</div>
       ${(() => { const all = (scoreDb().groups || []).filter(g => g.id !== 'demo-group'); return all.length ? `<div class="lvgroups">${all.map(g => `<div class="srow"><b>${esc(g.name)}</b><div class="seg sm" data-g="${esc(g.id)}">${Object.keys(LEVEL.all).map(id => `<button data-v="${id}" class="${LEVEL.of(g) === id ? 'on' : ''}">L${id}</button>`).join('')}</div></div>`).join('')}</div>` : ''; })()}
@@ -2288,6 +2320,13 @@ function renderMore() {
     <button class="linkbtn" id="wnB">${NL.ic('star')} What's new in ${NL.version}</button>
     <p class="sub" style="text-align:center;margin-top:8px">Next Level ${NL.version} · ${esc(C.book)}</p>`;
   $('#wnB').onclick = () => whatsNew(true);
+  app.querySelectorAll('.usr-r').forEach(b => b.onclick = () => userSheet(b.dataset.u));
+  $('#usrAdd').onclick = () => sheet(`<h4>Add a teacher</h4><p class="muted">They start with an empty app: their own groups, plans and settings. Yours stay safe.</p>
+    <label class="f">Name</label><input type="text" id="unN" placeholder="e.g. Kobuljon" maxlength="40"><button class="btn" id="unOk">${NL.ic('plus')} Add</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
+    if (!USERS.active().name) $('#unN', el).insertAdjacentHTML('beforebegin', `<label class="f">Your name (so you can tell who is who)</label><input type="text" id="unMe" maxlength="40">`);
+    $('#unOk', el).onclick = () => { const n = $('#unN', el).value.trim(); if (!n) { $('#unN', el).focus(); return; }
+      const me = $('#unMe', el); if (me && me.value.trim()) USERS.rename(USERS.active().id, me.value);
+      USERS.add(n); close(); NL.sfx('pop'); toast(`${n} added. Tap their name to switch.`); renderMore(); }; });
   app.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
     setTheme(b.dataset.th); app.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); });
   const seg = (id, fn) => app.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
@@ -2350,7 +2389,7 @@ let pageCleanup = null;
 /* ---------- BOOK COVERS: the teacher's own pictures, kept on this device only (IndexedDB), never uploaded ---------- */
 const Covers = (() => {
   let urls = null;
-  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('nl-covers', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open(USERS.dbName('nl-covers'), 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('c', mode); const out = fn(t.objectStore('c')); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); };
   async function load() {
     if (urls) return urls;
