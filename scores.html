@@ -144,10 +144,14 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
 .toast{position:fixed;left:50%;top:calc(var(--safe-t) + 12px);transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);
   padding:9px 14px;border-radius:12px;font-size:13px;z-index:60;animation:fade .15s}
 .confetti{position:fixed;width:8px;height:12px;border-radius:2px;z-index:70;pointer-events:none}
+.stabs-w{position:sticky;top:0;z-index:15;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--bg);max-width:760px;margin:0 auto}
+.stabs{display:flex}.stabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700}
+.stabs .ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <link rel="stylesheet" href="common.css">
 </head>
 <body>
+<div class="stabs-w"><div class="seg stabs" id="stabs" role="tablist"><button data-t="today" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13.5 7 3.5 3.5"/></svg>Today</button><button data-t="history" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg>History</button><button data-t="stats" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="11" width="4.5" height="9" rx="1"/><rect x="9.75" y="4" width="4.5" height="16" rx="1"/><rect x="15" y="8" width="4.5" height="12" rx="1"/></svg>Stats</button><button data-t="settings" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="9" cy="16.5" r="2.3"/></svg>Settings</button></div></div>
 <div id="app"></div>
 <div class="dock"><div class="in">
   <div class="tools" id="tools">
@@ -156,11 +160,12 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
     <button class="tgl" id="quickBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5.5 13.5H12l-1 7.5 7.5-10.5H12z"/></svg> Quick mode</button>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-t="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13.5 7 3.5 3.5"/></svg>Today</button>
-    <button data-t="history"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg>History</button>
+    <a href="index.html#/course" data-t="course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h5.5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5h-6z"/><path d="M20.5 5H15a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5h6z"/></svg>Course</a>
+    <a href="index.html#/grammar" data-t="grammar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 18.5 7.6 5.5h1.3l4.8 13M4.6 14h7.3"/><circle cx="17.6" cy="15.6" r="2.9"/><path d="M20.5 12.2v6.3"/></svg>Grammar</a>
+    <a href="index.html#/toolbox" data-t="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/></svg>Tools</a>
     <a href="index.html" data-t="home" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>Home</a>
-    <button data-t="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="11" width="4.5" height="9" rx="1"/><rect x="9.75" y="4" width="4.5" height="16" rx="1"/><rect x="15" y="8" width="4.5" height="12" rx="1"/></svg>Stats</button>
-    <button data-t="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="9" cy="16.5" r="2.3"/></svg>Settings</button>
+    <a href="scores.html" data-t="scores" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5"/></svg>Scores</a>
+    <a href="index.html#/more" data-t="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="9" cy="16.5" r="2.3"/></svg>More</a>
   </nav>
 </div></div>
 
@@ -393,7 +398,7 @@ function download(name, text, type) {
    ========================================================= */
 const app = $('#app');
 function render() {
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === ui.tab));
+  document.querySelectorAll('#stabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === ui.tab); b.setAttribute('aria-selected', b.dataset.t === ui.tab); });
   $('#tools').classList.toggle('hidden', ui.tab !== 'today' || !group());
   document.querySelectorAll('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.sort));
   $('#quickBtn').classList.toggle('on', ui.quick);
@@ -925,7 +930,7 @@ function renderSettings() {
 /* =========================================================
    DOCK + BOOT
    ========================================================= */
-document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => {
+document.querySelectorAll('#stabs button[data-t]').forEach(b => b.onclick = () => {
   if (b.dataset.t === 'today') ui.date = today();
   ui.tab = b.dataset.t; render(); window.scrollTo(0, 0);
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); setTimeout(() => app.classList.remove('enter'), 700);

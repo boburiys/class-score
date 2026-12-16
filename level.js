@@ -3,8 +3,8 @@
 // Loaded after the data files: points window.CURRICULUM / SEED / GRAMMAR / WORDS at the active level's data.
 (() => {
   const LV = {
-    '1': { key: 'nextLevel', book: 'American Language Hub 1', short: 'Hub 1', grade: 'F1' },
-    '2': { key: 'nextLevel.2', book: 'American Language Hub 2', short: 'Hub 2', grade: 'F2' },
+    '1': { key: 'nextLevel', book: 'American Language Hub 1', short: 'Hub 1', grade: 'F1', name: 'Foundation 1' },
+    '2': { key: 'nextLevel.2', book: 'American Language Hub 2', short: 'Hub 2', grade: 'F2', name: 'Foundation 2' },
   };
   let cur = '1';
   try { const q = new URLSearchParams(location.search).get('level'); cur = (q && LV[q]) ? q : (localStorage.getItem('nl.level') || '1'); } catch (e) {}
