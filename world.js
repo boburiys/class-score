@@ -114,6 +114,15 @@ export function mount(el, opts) {
         lampAt: (v, uu) => lampAt(mini(v, uu), i) };
       th.build(ctx, kit(ctx));
       const lp = th.lamp === undefined ? [-1.0, -0.4] : th.lamp; if (lp) ctx.lampAt(lp[0], lp[1]);
+      if (season === 'winter') {   // a snowman on every island
+        const sm = new THREE.Group(), snow = mat(dark ? 0xc8d4ec : 0xffffff, { roughness: 0.85, flatShading: true });
+        [[0.13, 0.11], [0.095, 0.3], [0.07, 0.45]].forEach(([r, y]) => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), snow); b.position.y = y; b.castShadow = true; sm.add(b); });
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.08, 6), mat(0xff7a2a)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.45, 0.1); sm.add(nose);
+        [-0.025, 0.025].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 4), mat(0x1a1a1a)); e.position.set(x, 0.48, 0.062); sm.add(e); });
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 10), mat(0x2a2a2e)); hat.position.y = 0.55; sm.add(hat); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.012, 12), mat(0x2a2a2e)); brim.position.y = 0.515; sm.add(brim);
+        const sc = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 14), mat(hsl(u.hue, 0.7, 0.55))); sc.rotation.x = Math.PI / 2; sc.position.y = 0.38; sm.add(sc);
+        const sp = th.snowman || [1.02, -0.5], p = mini(sp[0], sp[1]); sm.position.set(p.x, 0, p.z); sm.rotation.y = Math.PI / 4; sm.scale.setScalar(0.8); g.add(sm);
+      }
       g.userData.houses = u.steps.map((st, k) => {
         const h = 0.05 + k * 0.025 + (st.done ? 0.03 : 0), vv = -0.72 + k * 0.36, uu = -0.98 + 0.3 * (vv / 0.72) ** 2;
         const m = st.done
@@ -173,11 +182,23 @@ export function mount(el, opts) {
 
   function applyTheme() {
     const dark = opts.dark;
-    const bg = new THREE.Color(opts.bg || (dark ? '#12110f' : '#f4f2ed'));
-    scene.background = bg; scene.fog = new THREE.Fog(bg, 40, 72);   // only the far islands melt into the page
+    const winter = (opts.season || 'summer') === 'winter';
+    if (winter) {   // a cold sky instead of the warm page: blue at the top, pale near the islands
+      const top = dark ? '#0b1424' : '#bcd3ea', low = dark ? '#1b2842' : '#eaf2fa';
+      const cvs = document.createElement('canvas'); cvs.width = 2; cvs.height = 256; const cx = cvs.getContext('2d'); const gr = cx.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, top); gr.addColorStop(1, low); cx.fillStyle = gr; cx.fillRect(0, 0, 2, 256);
+      const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace; if (scene.background && scene.background.isTexture) scene.background.dispose();
+      scene.background = tex; scene.fog = new THREE.Fog(new THREE.Color(low), 40, 72); el.style.setProperty('--w3d-top', top); el.style.setProperty('--w3d-low', low); el.classList.add('winter');
+    } else {
+      const bg = new THREE.Color(opts.bg || (dark ? '#12110f' : '#f4f2ed'));
+      scene.background = bg; scene.fog = new THREE.Fog(bg, 40, 72);   // only the far islands melt into the page
+      el.style.removeProperty('--w3d-top'); el.style.removeProperty('--w3d-low'); el.classList.remove('winter');
+    }
     hemi.color.set(dark ? 0x9aa6c8 : 0xfff4e8); hemi.groundColor.set(dark ? 0x2a2620 : 0xc4b096); hemi.intensity = dark ? 0.7 : 0.55;
+    if (winter) { hemi.color.set(dark ? 0x8fa6d8 : 0xe2ecff); hemi.groundColor.set(dark ? 0x26324a : 0x9fb2c8); hemi.intensity = dark ? 0.8 : 0.75; }
     key.color.set(dark ? 0xb8c6ff : 0xffe2c2); key.intensity = dark ? 1.7 : 2.9;
     rim.intensity = dark ? 1.1 : 0.35; rim.color.set(dark ? 0xff9a7c : 0xbfd4ff);
+    if (winter) { key.color.set(dark ? 0xa8b8ff : 0xfff0dc); key.intensity = dark ? 1.6 : 2.5; rim.color.set(dark ? 0x9ab8ff : 0xa8c8ff); rim.intensity = dark ? 1.2 : 0.6; }
     renderer.toneMappingExposure = dark ? 1.0 : 0.95;
     scene.environmentIntensity = dark ? 0.25 : 0.42;
     theme = { dark };

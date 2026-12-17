@@ -499,7 +499,8 @@ a.btn{text-decoration:none}
 .w3d-cap{position:absolute;left:14px;top:12px;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:1px}
 .w3d-cap b{font-size:15px;letter-spacing:-.2px}
 .w3d-cap span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:650}
-.w3d::after{content:"";position:absolute;left:0;right:0;top:0;height:74px;z-index:2;pointer-events:none;background:linear-gradient(var(--bg) 20%,transparent)}
+.w3d::after{content:"";position:absolute;left:0;right:0;top:0;height:74px;z-index:2;pointer-events:none;background:linear-gradient(var(--w3d-top,var(--bg)) 20%,transparent)}
+.w3d.winter{background:linear-gradient(var(--w3d-top),var(--w3d-low))}
 .w3d,.w3d *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* ================= v0.4 FLOW ================= */
@@ -1591,3 +1592,6 @@ button.hc{border:0;font:inherit;cursor:pointer}
 .w3d-full{position:absolute;right:12px;top:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:color-mix(in oklab,var(--card) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--text);font-size:12.5px;font-weight:650;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .w3d-full svg{width:15px;height:15px}
 .w3d-full:active{transform:scale(.96)}
+
+/* course header: hint wraps instead of running off a phone screen */
+.cf-cap{right:16px}.cf-cap span{line-height:1.35}

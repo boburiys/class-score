@@ -2072,7 +2072,7 @@ function renderCourse() {
   const fc = gs.filter(g => forecast(g.id));
   document.documentElement.classList.add('course-on');
   app.innerHTML = `<div class="cfull"><div class="w3d map" id="w3d"></div>
-    <div class="cf-top"><h1>Course<small>${esc(C.book)} · ${esc(db.settings.grade)}</small></h1>${lvBtnHTML()}<button class="ibtn cf-sea" id="cfSea" aria-label="Season">${SEASON_IC[NL.season.current()]}</button>${searchBtn()}</div>
+    <div class="cf-top"><h1>Course<small>${esc(LEVEL.info.short || C.book)} · ${esc(db.settings.grade)}</small></h1>${lvBtnHTML()}<button class="ibtn cf-sea" id="cfSea" aria-label="Season">${SEASON_IC[NL.season.current()]}</button>${searchBtn()}</div>
     <div class="cf-cap"><b>${climbed} of ${ITEMS.length} steps climbed</b><span>${matchMedia("(pointer: fine)").matches ? "Scroll or drag" : "Drag"} to climb · tap an island to go in</span></div>
     ${fc.length ? `<a class="cf-fc" href="#/week">${NL.ic('flag')}<span>${fc.map(g => `<b>${esc(g.name)}</b> finishes about ${forecast(g.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`).join('<br>')}</span></a>` : ''}</div>`;
   const off = mountWorld($('#w3d'), 'map', n => openUnit(n)); bindLv();

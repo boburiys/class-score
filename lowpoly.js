@@ -84,7 +84,8 @@ export function makeGround(mat, { R, dark, seed = 0, grass, segs = 22, lips = 26
   const D = R * 1.05 * cliff, prof = [[0.985, 0], [0.97, 0.06], [0.93, 0.2], [0.86, 0.36], [0.72, 0.52], [0.55, 0.68], [0.36, 0.82], [0.17, 0.93], [0.02, 1]];
   const lg = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * R, -capH - y * D)), segs);
   const lp = lg.attributes.position, cols = [];
-  const cTop = dark ? hsl(24, 0.3, 0.2) : hsl(24, 0.42, 0.36), cMid = dark ? hsl(18, 0.2, 0.22) : hsl(20, 0.3, 0.42), cBot = dark ? hsl(300, 0.12, 0.16) : hsl(320, 0.14, 0.3);
+  const frost = season === 'winter';
+  const cTop = frost ? (dark ? hsl(215, 0.2, 0.42) : hsl(210, 0.35, 0.86)) : dark ? hsl(24, 0.3, 0.2) : hsl(24, 0.42, 0.36), cMid = dark ? hsl(18, 0.2, 0.22) : hsl(20, 0.3, 0.42), cBot = dark ? hsl(300, 0.12, 0.16) : hsl(320, 0.14, 0.3);
   for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), z = lp.getZ(i), y = lp.getY(i), r = Math.hypot(x, z), f = Math.min(1, (-y - capH) / D);
     if (r > 0.001) { const a = Math.atan2(z, x), col = Math.round((a + Math.PI) / (2 * Math.PI) * segs) % segs, row = Math.round(f * 8);
       const j = 1 + (hash(col * 13 + row * 7 + seed * 31) - 0.5) * 0.34 * Math.sqrt(f) + (col % 2 ? 0.04 : -0.03) * f;
@@ -98,6 +99,11 @@ export function makeGround(mat, { R, dark, seed = 0, grass, segs = 22, lips = 26
   const lipM = season === 'winter' ? mat(dark ? 0x8fa3c0 : 0xd6ecfa, { flatShading: true, roughness: 0.3 }) : mat(gr.clone().offsetHSL(0, 0, -0.07), { flatShading: true }); geos();
   for (let k = 0; k < lips; k++) { const a = k / lips * Math.PI * 2 + hash(k + seed) * 0.2, r = R * shore(a, seed) * 0.985;
     const m = M(mat, G.lip, lipM, false); m.position.set(Math.cos(a) * r, -capH * 0.85, Math.sin(a) * r); m.scale.setScalar((0.6 + hash(k + 3 + seed) * 0.6) * Math.max(0.42, s)); g.add(m); }
+  if (frost) {   // icicles hanging from the rim
+    const ice = mat(dark ? 0x9fb6d8 : 0xcfe8fb, { roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9, flatShading: true });
+    for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2 + hash(k * 7 + seed) * 0.15, r = R * shore(a, seed) * 0.95, L = 0.07 + hash(k * 3 + seed) * 0.16;
+      const ic = new THREE.Mesh(new THREE.ConeGeometry(0.022 + hash(k + seed) * 0.012, L, 5), ice); ic.rotation.x = Math.PI; ic.position.set(Math.cos(a) * r, -capH - 0.04 - L / 2, Math.sin(a) * r); g.add(ic); }
+  }
   // small rocks floating under the island
   const rk = mat(cMid, { flatShading: true, roughness: 0.95 }); g.userData.debris = [];
   for (let k = 0; k < debris; k++) { const d = M(mat, G.pebble, rk); const a = hash(seed * 3 + k) * 6.283, r = R * (0.25 + hash(seed + k * 5) * 0.4);
@@ -181,11 +187,11 @@ export function makePrecip({ season, dark, w = 12, h = 9, n = 260 }) {
   if (season === 'summer' || !season) return null;
   const pr = Math.min(2, devicePixelRatio || 1), grp = new THREE.Group(); grp.renderOrder = 3;
   const layers = season === 'winter'
-    ? [{ k: 0.62, size: 1.5, op: 0.7, fall: 0.32, sway: 0.1 }, { k: 0.3, size: 2.3, op: 0.85, fall: 0.45, sway: 0.14 }, { k: 0.08, size: 3.2, op: 0.9, fall: 0.6, sway: 0.18 }]
+    ? [{ k: 0.55, size: 2.0, op: 0.8, fall: 0.3, sway: 0.1 }, { k: 0.32, size: 3.2, op: 0.92, fall: 0.42, sway: 0.14 }, { k: 0.13, size: 4.8, op: 0.95, fall: 0.58, sway: 0.2 }]
     : [{ k: season === 'autumn' ? 0.45 : 0.8, size: season === 'autumn' ? 7.5 : 5.5, op: 0.95, fall: 0.75, sway: 0.45 }];
   const cols = season === 'winter' ? [0xffffff] : season === 'autumn' ? [0xd9480f, 0xf08c00, 0xe8590c, 0xc92a2a, 0xc99700] : [0xf9a8d4, 0xfbcfe8, 0xffffff, 0xf472b6];
   const steps = layers.map(L => {
-    const m = Math.round(n * L.k * (season === 'winter' ? 1.6 : 1)), pos = new Float32Array(m * 3), col = new Float32Array(m * 3), ph = new Float32Array(m);
+    const m = Math.round(n * L.k * (season === 'winter' ? 2.2 : 1)), pos = new Float32Array(m * 3), col = new Float32Array(m * 3), ph = new Float32Array(m);
     for (let i = 0; i < m; i++) { pos[i * 3] = (Math.random() - 0.5) * w; pos[i * 3 + 1] = Math.random() * h - h * 0.35; pos[i * 3 + 2] = (Math.random() - 0.5) * w; ph[i] = Math.random() * 6.283;
       const c = new THREE.Color(cols[i % cols.length]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
