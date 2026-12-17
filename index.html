@@ -320,6 +320,7 @@ a.strip{text-decoration:none;color:inherit}
 <script src="studio3.js"></script>
 <script src="studio4.js"></script>
 <script src="kit.js"></script>
+<script src="deck.js"></script>
 <script src="defs.js"></script>
 <script src="defs2.js"></script>
 <script>
@@ -600,7 +601,7 @@ function route() {
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab() }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -609,7 +610,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1583,22 +1584,24 @@ const CHANGES = [
   ['0.5', 'home', 'Bento Home', 'Your next class, this week, class average, students to watch, a hook idea.'],
   ['0.4', 'clock', 'Live pill', 'While a class runs, a small island shows the step and minutes left on every screen.'],
 ];
-const WN_STORY = '1.33';   // the release the What's new card is about; small releases don't show it again
+const WN_STORY = '1.37';   // the release the What's new card is about; small releases don't show it again
 function whatsNew(force) {
   let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
   const v = parseFloat(WN_STORY); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
   // one big story per release: no small fixes here
-  const pages = Object.keys(window.STUDIO || {}).length, lvls = Object.keys(LEVEL.all).length;
+  const ids = Object.keys(window.STUDIO || {}), mine = window.studioFor ? studioFor(LEVEL.id) : [];
+  const n = window.deckFor ? ids.reduce((a, id) => a + deckFor(id).slides.length, 0) : 0;
+  const here = mine.find(([, p]) => p.codes.includes(kitCode())) || mine[0];
   if (window.studioCSS) studioCSS();
-  sheet(`<div class="sdi wnx"><div class="shero" style="--uh:${hue(3)}"><span class="kk">Next Level ${NL.version} · New</span><h2>Grammar Studio</h2>
-      <p>Grammar you can see. Every unit, every level, ready for the board.</p><div class="sjm" id="sjm"></div></div>
-    <div class="wnx-n"><div><b class="num">${pages}</b><span>visual lessons</span></div><div><b class="num">${lvls}</b><span>levels</span></div><div><b class="num">1</b><span>game on every page</span></div></div>
-    <div class="wnx-l"><p>${NL.ic('layers')}<span>Two light lessons share a page. Big topics get their own.</span></p>
-      <p>${NL.ic('star')}<span>A new <b>Studio</b> tab, where Course used to be.</span></p>
-      <p>${NL.ic('steps')}<span>Course is on <b>Home</b> now: tap <b>Course</b> next to your level.</span></p></div></div>
-    <button class="btn" id="wnGo">Open Grammar Studio</button><button class="btn ghost" data-close>Later</button>`, (el, close) => {
+  sheet(`<div class="sdi wnx"><div class="shero" style="--uh:${hue(3)}"><span class="kk">Next Level ${NL.version} · New</span><h2>Class slides</h2>
+      <p>Every Grammar Studio topic is now a slide deck for the screen. Tap through it with the class.</p><div class="sjm" id="sjm"></div></div>
+    <div class="wnx-n"><div><b class="num">${ids.length}</b><span>decks</span></div><div><b class="num">${n}</b><span>slides</span></div><div><b class="num">10–20</b><span>per topic</span></div></div>
+    <div class="wnx-l"><p>${NL.ic('teach')}<span><b>Teacher notes</b> on every slide: what to say, the answers, the timing.</span></p>
+      <p>${NL.ic('down')}<span><b>PDF</b> of any deck, with or without notes, to share with colleagues.</span></p>
+      <p>${NL.ic('screens')}<span>Open a Studio page and tap <b>Slides</b>.</span></p></div></div>
+    <button class="btn" id="wnGo">Open today’s slides</button><button class="btn ghost" data-close>Later</button>`, (el, close) => {
     const off = window.studioIndexMount ? studioIndexMount(el) : () => {};
-    $('#wnGo', el).onclick = () => { off(); close(); location.hash = '#/studio'; };
+    $('#wnGo', el).onclick = () => { off(); close(); location.hash = here ? '#/deck/' + here[0] : '#/studio'; };
   });
   try { localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
   return true;

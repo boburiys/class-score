@@ -9,11 +9,12 @@ function kitCode() {
 function renderToolbox() {
   const c = kitCode(), it = item(c), u = it.unit, me = USERS.active();
   const tile = (href, ic, t, sub, cls = '') => `<a class="kt ${cls}" href="${href}"><span class="kt-i">${NL.ic(ic)}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</a>`;
-  const hasG = !!G()[c];
+  const hasG = !!G()[c], sp = window.studioOf && window.deckFor && studioOf(LEVEL.id, c);
   app.innerHTML = `<div class="top"><h1>Tools<small>Everything for class in one place</small></h1>${userBtnHTML()}</div>
     <button class="kt-for" id="ktFor" style="--uh:${hue(u.n)}"><span class="kt-code">${esc(label(it))}</span><span class="kt-ft"><b>${esc(it.review ? `Unit ${u.n} Review` : it.t)}</b><span>Unit ${u.n} · ${esc(u.t)} · tap to choose another lesson</span></span>${NL.ic('edit')}</button>
     <h3>Board + slides</h3>
     <div class="ktg">
+      ${sp ? tile(`#/deck/${sp[0]}`, 'screens', 'Grammar slides', `${esc(sp[1].t)}: ${deckFor(sp[0]).slides.length} slides with teacher notes and PDF`, 'k-slides') : ''}
       ${hasG ? tile(`#/board/${c}`, 'teach', 'Board · for teachers', 'Grammar on the big screen: form, find the mistake, examples', 'k-board') : ''}
       ${tile(`#/slides/${c}`, 'screens', 'Slides · for students', `Today's lesson as slides: goal, words, grammar, tasks, homework`, 'k-slides')}
       ${tile(`#/slides/u${u.n}`, 'layers', `Unit ${u.n} slides`, 'The whole unit for students: every lesson, words, can-do list', 'k-slides')}

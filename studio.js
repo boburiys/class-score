@@ -355,6 +355,9 @@
     const col = b => ({ k: b.t, l: (b.board || [...(b.rules || []).map(r => r.ex.split(' · ')[0]), ...(b.cases || []).map(c => c.st[c.st.length - 1])]).slice(0, 3) });
     return { cols: bl.length ? bl.map(col) : (P.map || []).map(m => ({ k: m.k, l: [m.ex] })), c: plain(P.mnemo || (bl[0] && bl[0].mnemo) || P.goal) }; };
 
+  // shared with deck.js (the slide decks)
+  window.SDX = { esc, fmt, gmark, plain, toks, hueOf, D, gOf, lessonOf, autoTraps, autoCcq, autoHw, autoPlan, ROLE, GRADE, BELOW };
+
   /* ---------- the page ---------- */
   window.renderStudio = (app, id) => {
     css();
@@ -407,7 +410,7 @@
         <h1>${esc(P.t)}</h1><p>${esc(P.sub)}</p>
         <div class="chips">${P.heavy ? '<span class="draft">Big topic · its own page</span>' : P.codes.length > 1 ? `<span class="draft">${P.codes.length} lessons · one page</span>` : ''}<span>${P.grade} · Unit ${P.unit}${u ? ' ' + esc(u.t) : ''}</span>${ls[0] ? `<span>SB p.${ls[0].p}–${(ls[ls.length - 1] || ls[0]).p + 1}</span>` : ''}<span data-t>${P.mins} min</span>
           ${here ? P.codes.map(c => `<a data-t href="#/lesson/${c}">Plan ${c} ›</a>`).join('') : ''}</div>
-        <div class="hrow"><button id="sdStu">${ic(stu ? 'teach' : 'screens')} ${stu ? 'Back to teacher view' : 'Student view (for the screen)'}</button></div></div>
+        <div class="hrow"><a href="#/deck/${id}">${ic('screens')} Slides · ${window.deckFor ? window.deckFor(id).slides.length : ''}</a><button class="gh" id="sdStu">${ic(stu ? 'teach' : 'screens')} ${stu ? 'Back to teacher view' : 'Student view (for the screen)'}</button></div></div>
       <div class="goal"><small>Today’s goal</small>${esc(P.goal)}</div>
       ${P.brief ? `<div class="brief" data-t><span class="k">${ic('bulb')} If you read only this</span><ol>${P.brief.map(x => `<li>${fmt(x)}</li>`).join('')}</ol></div>` : ''}
       <nav class="toc">${S.map(([k, t, tch]) => `<a href="#sd-${k}" data-k="${k}"${tch ? ' data-t' : ''}>${esc(t)}</a>`).join('')}</nav>
