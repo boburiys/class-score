@@ -1587,3 +1587,7 @@ button.hc{border:0;font:inherit;cursor:pointer}
 .act-fig { margin: 0 0 14px; padding: 10px 10px 6px; border-radius: 16px; background: color-mix(in oklab, hsl(var(--h) 70% 60%) 7%, var(--card)); border: 1px solid color-mix(in oklab, hsl(var(--h) 60% 50%) 18%, transparent); }
 .act-fig .bfig { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; font-family: inherit; }
 .act-fig figcaption { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+/* Home island card: jump to the full level map */
+.w3d-full{position:absolute;right:12px;top:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:color-mix(in oklab,var(--card) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--text);font-size:12.5px;font-weight:650;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.w3d-full svg{width:15px;height:15px}
+.w3d-full:active{transform:scale(.96)}
