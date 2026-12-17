@@ -40,13 +40,16 @@ const plFirst = s => { const t = (s || '').trim(), i = t.indexOf('. '); return i
 
 /** every class between two dates for a group: taught, planned, cancelled or not marked */
 function plClasses(gid, a, b) {
-  const t = taught(gid), sc = schedOf(gid), proj = projection(gid, 400), td = today(), out = [];
+  const t = taught(gid), sc = schedOf(gid), proj = projection(gid, 400), td = today(), out = [], pace = window.pacePlan ? pacePlan(gid) : null;
   for (let d = new Date(a); d <= b; d = addDays(d, 1)) {
     const ds = dateStr(d);
     const done = Object.entries(t).filter(([, v]) => v.date === ds).map(([c]) => item(c)).filter(Boolean);
     if (done.length) { done.forEach(it => out.push({ d: new Date(d), ds, it, kind: 'done' })); continue; }
     if (!sc || !sc.days.includes(d.getDay())) continue;
     if (isOff(gid, ds)) { out.push({ d: new Date(d), ds, kind: 'off' }); continue; }
+    const pp = pace && pace.slots.find(x => x.ds === ds);
+    if (pp && ds >= td) { const its = pp.entries.flatMap(o => o.e.its), pages = pp.entries.filter(o => o.e.page).map(o => ({ id: o.e.page, part: o.part }));
+      out.push({ d: new Date(d), ds, it: its[0], its, pages, spare: pp.spare, cont: pp.entries.length && pp.entries.every(o => o.part === 2), kind: 'plan' }); continue; }
     const p = proj.find(x => x.ds === ds);
     out.push({ d: new Date(d), ds, it: p && p.it, kind: ds < td ? 'missed' : 'plan' });
   }
@@ -56,21 +59,28 @@ function plClasses(gid, a, b) {
   }
   return out;
 }
-const plLessons = cls => { const seen = new Set(); return cls.filter(c => c.it && !seen.has(c.it.c) && seen.add(c.it.c)).map(c => c.it); };
+const plLessons = cls => { const seen = new Set(); return cls.flatMap(c => c.its || (c.it ? [c.it] : [])).filter(it => !seen.has(it.c) && seen.add(it.c)); };
+const plLbl = c => c.its && c.its.length ? c.its.map(i => label(i).replace(' Review', 'R')).join('+') + (c.cont ? ' ctd' : '') : c.it ? label(c.it).replace(' Review', 'R') : c.spare ? 'spare' : '';
+const plPage = c => (c.pages || []).map(x => { const P = (window.STUDIO || {})[x.id]; return P ? `Grammar Studio: ${P.t}${x.part === 2 ? ' (part 2)' : P.heavy ? ' (part 1)' : ''}` : ''; }).filter(Boolean).join('\n');
 const plName = it => `${label(it)}${it.review ? '' : ' ' + it.t}`;
 const plDay = c => c.d ? c.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'This week';
 const plAssess = it => { const p = db.plans[it.c] || {}; const m = /assessed today \(([^)]*)\)/.exec(p.structure || ''); return m ? m[1] : it.review ? 'mini test' : ''; };
 
+const plPaceLine = gid => { const P = window.pacePlan && pacePlan(gid); if (!P || !P.S) return '';
+  const f = d => parseDate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const n = P.slots.reduce((a, x) => a + x.entries.filter(o => o.part === 1).reduce((b, o) => b + o.e.its.length, 0), 0);
+  return `Pace: ${n} lessons in ${P.S} classes, book done by ${f(P.T.aim)} (term ends ${f(P.T.end)}).\n`; };
 function plAuto(kind, gid, key) {
   if (kind === 'week') {
     const ws = parseDate(key), cls = plClasses(gid, ws, addDays(ws, 6)), L = plLessons(cls);
     if (!L.length) return { days: {} };
     const units = [...new Set(L.map(it => it.unit.n))].map(n => C.units.find(u => u.n === n));
     const days = {}; cls.forEach(c => { const k = c.ds || 'x' + (c.it ? c.it.c : ''); const p = c.it ? db.plans[c.it.c] || {} : {};
-      days[k] = c.kind === 'off' ? 'No class (day off)' : !c.it ? (c.kind === 'missed' ? 'Not marked taught' : 'Book finished')
-        : `${plName(c.it)} · ${c.it.o}${c.kind === 'done' ? ' ✓' : ''}${(p.hook || '').trim() ? `\nHook: ${plHook(p.hook)}` : ''}${(p.hw || '').trim() ? `\nHW: ${plFirst(p.hw)}` : ''}`; });
+      days[k] = c.kind === 'off' ? 'No class (day off)' : c.spare ? 'Spare class: revision, tests, speaking and catch-up' : !c.it ? (c.kind === 'missed' ? 'Not marked taught' : 'Book finished')
+        : c.its && c.its.length > 1 ? `${c.its.map(plName).join(' + ')}${c.cont ? ' (continued)' : ''}${plPage(c) ? '\n' + plPage(c) : ''}`
+        : `${plName(c.it)} · ${c.it.o}${c.cont ? ' (continued)' : ''}${c.kind === 'done' ? ' ✓' : ''}${plPage(c) ? '\n' + plPage(c) : ''}${(p.hook || '').trim() ? `\nHook: ${plHook(p.hook)}` : ''}${(p.hw || '').trim() ? `\nHW: ${plFirst(p.hw)}` : ''}`; });
     return {
-      goals: `Unit${units.length > 1 ? 's' : ''} ${units.map(u => `${u.n} ${u.t}`).join(', ')}.\n` + L.map(it => `• ${it.o}${it.review ? '' : ` (${label(it)})`}`).join('\n'),
+      goals: plPaceLine(gid) + `Unit${units.length > 1 ? 's' : ''} ${units.map(u => `${u.n} ${u.t}`).join(', ')}.\n` + L.map(it => `• ${it.o}${it.review ? '' : ` (${label(it)})`}`).join('\n'),
       days,
       focus: L.filter(it => !it.review).map(it => `${label(it)}: ${it.g}${it.v ? ' · ' + it.v : ''}${it.pr ? ' · pron: ' + it.pr : ''}`).join('\n'),
       materials: [...new Set(L.flatMap(it => ((db.plans[it.c] || {}).materials || '').split(/,\s*|\s\+\s/).map(x => x.trim()).filter(x => x && !/^lesson prep$|^markers$/i.test(x))))].join(' · ') || 'lesson prep, markers, audio',
@@ -81,13 +91,13 @@ function plAuto(kind, gid, key) {
   }
   const m0 = parseDate(key + '-01'), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
   const cls = plClasses(gid, m0, m1), L = plLessons(cls), units = [...new Set(L.map(it => it.unit.n))].map(n => C.units.find(u => u.n === n));
-  const wk = {}; cls.filter(c => c.it && c.d).forEach(c => { const w = dateStr(weekStart(c.d)); (wk[w] = wk[w] || []).push(label(c.it)); });
+  const wk = {}; cls.filter(c => (c.it || c.spare) && c.d).forEach(c => { const w = dateStr(weekStart(c.d)); (wk[w] = wk[w] || []).push(plLbl(c)); });
   const hol = []; for (let d = new Date(m0); d <= m1; d = addDays(d, 1)) { const h = holidayOf(dateStr(d)); if (h) hol.push(`${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}: ${h}`); }
   const offs = cls.filter(c => c.kind === 'off').map(c => `${plDay(c)}: no class`);
   return {
-    goals: L.length ? `Teach ${L.length} lesson${L.length > 1 ? 's' : ''}${units.length ? ` in Unit${units.length > 1 ? 's' : ''} ${units.map(u => u.n).join(', ')}` : ''}.\n` + units.map(u => `• Unit ${u.n} ${u.t}: ${u.lessons.filter(l => !l.cafe).map(l => l.g).join('; ')}`).join('\n') : '',
+    goals: plPaceLine(gid) + (L.length ? `Teach ${L.length} lesson${L.length > 1 ? 's' : ''}${units.length ? ` in Unit${units.length > 1 ? 's' : ''} ${units.map(u => u.n).join(', ')}` : ''}.\n` + units.map(u => `• Unit ${u.n} ${u.t}: ${u.lessons.filter(l => !l.cafe).map(l => l.g).join('; ')}`).join('\n') : ''),
     weeks: Object.entries(wk).map(([w, cs]) => `Week of ${parseDate(w).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${cs.join(', ')}`).join('\n'),
-    tests: L.filter(it => it.review).map(it => { const c = cls.find(x => x.it === it); return `${plDay(c)}: Unit ${it.unit.n} Review + mini test`; }).join('\n'),
+    tests: L.filter(it => it.review).map(it => { const c = cls.find(x => (x.its || [x.it]).includes(it)); return `${c ? plDay(c) : 'This month'}: Unit ${it.unit.n} Review + mini test`; }).join('\n'),
     events: [...hol, ...offs].join('\n'),
     writing: L.filter(it => it.cafe).map(it => `${label(it)}: ${it.unit.writing.t} (p.${it.unit.writing.p})`).join('\n'),
     speaking: L.filter(it => /Speaking Hub/.test(it.s || '')).map(it => `${label(it)}: ${(it.s.split('·').find(x => /Speaking Hub/.test(x)) || '').replace('Speaking Hub:', '').trim()}`).join('\n'),
@@ -104,7 +114,7 @@ function renderPlanner(arg) {
   const gs = groups();
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Planners<small>Daily · weekly · monthly</small></h1></div>
     <div class="plhub">
-      <a class="plcard" href="#/course"><span class="pli">${NL.ic('plan')}</span><b>Daily</b><span>One plan per lesson. Open a lesson, then Print.</span></a>
+      ${(() => { const nx = gs.length ? nextFor(gs[0].id) : null; return `<a class="plcard" href="${nx ? '#/print/' + nx.c : '#/course'}"><span class="pli">${NL.ic('plan')}</span><b>Daily</b><span>${nx ? `Next class: ${esc(label(nx))} ${esc(nx.review ? '' : nx.t)}, ready to print.` : 'One plan per lesson. Open a lesson, then Print.'}</span></a>`; })()}
       <a class="plcard" href="#/planner/week/0"><span class="pli">${NL.ic('cal')}</span><b>Weekly</b><span>This week's lessons, goals, materials and homework.</span></a>
       <a class="plcard" href="#/planner/month/0"><span class="pli">${NL.ic('layers')}</span><b>Monthly</b><span>Units, tests, holidays and writing tasks for the month.</span></a></div>
     ${!gs.length ? '<p class="muted">Add a group first (Scores), then your planners fill themselves in.</p>' : ''}
@@ -154,7 +164,7 @@ function plCalHTML(gid, key, cls) {
   const by = {}; cls.forEach(c => { if (c.ds) (by[c.ds] = by[c.ds] || []).push(c); });
   const cells = []; for (let i = 0; i < lead; i++) cells.push('<i></i>');
   for (let d = 1; d <= m1.getDate(); d++) { const ds = dateStr(new Date(m0.getFullYear(), m0.getMonth(), d)), cs = by[ds] || [], h = holidayOf(ds);
-    cells.push(`<i class="${cs.length ? 'cl' : ''}${h ? ' hol' : ''}"><b>${d}</b>${cs.map(c => `<em class="${c.kind}">${c.kind === 'off' ? 'off' : c.it ? label(c.it).replace(' Review', 'R') : ''}</em>`).join('')}${h ? `<small>${esc(h)}</small>` : ''}</i>`); }
+    cells.push(`<i class="${cs.length ? 'cl' : ''}${h ? ' hol' : ''}"><b>${d}</b>${cs.map(c => `<em class="${c.kind}${c.spare ? ' spare' : ''}">${c.kind === 'off' ? 'off' : plLbl(c)}</em>`).join('')}${h ? `<small>${esc(h)}</small>` : ''}</i>`); }
   return `<div class="plcal" style="grid-template-rows:auto repeat(${Math.ceil(cells.length / 7)},1fr)">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}${cells.join('')}</div>`;
 }
 
@@ -168,7 +178,7 @@ function plEdit(kind, off) {
     if (s.id === 'cal' && kind === 'month') return `<section class="plsec card"><h4>${esc(s.label)}</h4>${plCalHTML(gid, key, cls)}</section>`;
     if (s.id === 'days' && kind === 'week') {
       const dv = st.days || {}; const rows = cls.length ? cls.map(c => { const k = c.ds || 'x' + (c.it ? c.it.c : ''); const a = (auto.days || {})[k] || ''; const v = k in dv ? dv[k] : a;
-        return `<div class="plday"><span class="pld">${esc(plDay(c))}${c.it ? `<a href="#/lesson/${c.it.c}">${esc(label(c.it))}</a>` : ''}</span>${ta('days|' + k, v, a)}${k in dv && dv[k] !== a ? `<button class="plre" data-re="days|${esc(k)}" aria-label="Refill">↻</button>` : ''}</div>`; }).join('')
+        return `<div class="plday"><span class="pld">${esc(plDay(c))}${c.it ? `<a href="#/lesson/${c.it.c}">${esc(plLbl(c))}</a>` : ''}</span>${ta('days|' + k, v, a)}${k in dv && dv[k] !== a ? `<button class="plre" data-re="days|${esc(k)}" aria-label="Refill">↻</button>` : ''}</div>`; }).join('')
         : `<p class="muted" style="margin:4px 0">${schedOf(gid) ? 'No classes this week.' : 'Set class days for this group (Timetable) and the lessons appear here.'}</p>`;
       return `<section class="plsec card"><h4>${esc(s.label)}</h4>${rows}</section>`;
     }
