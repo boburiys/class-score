@@ -292,6 +292,7 @@ a.strip{text-decoration:none;color:inherit}
 
 <script src="common.js"></script>
 <script src="curriculum.js"></script>
+<script src="seated.js"></script>
 <script src="seed.js"></script>
 <script src="bank.js"></script>
 <script src="grammar.js"></script>
@@ -362,6 +363,16 @@ function migrate(d, S) {
   // new seed plans (e.g. more Hub 2 units) arrive once: added only if that lesson was never seeded, never overwriting
   const seeded = d.seeded || (d.seeded = [...new Set([...Object.keys(d.plans || {}), ...Object.keys(S.plans).filter(c => /^1[.R]/.test(c))])]);   // the first seed was Unit 1 of each book
   for (const [c, sp] of Object.entries(S.plans)) if (!seeded.includes(c)) { seeded.push(c); if (!d.plans[c]) d.plans[c] = JSON.parse(JSON.stringify(sp)); }
+  if (!d.seated && window.SEATED) {   // v1.35: hooks that made students move become seated ones (only text the teacher never changed)
+    const whole = new Map(window.SEATED), bits = window.SEATED_BITS || [], fix = t => typeof t === 'string' ? bits.reduce((a, [o, n]) => a.split(o).join(n), t) : t;
+    for (const p of Object.values(d.plans || {})) {
+      if (!p) continue; 
+      for (const k of ['hook', 'mid']) if (whole.has(p[k])) p[k] = whole.get(p[k]);
+      for (const k of ['structure', 'closure', 'guide', 'materials', 'nextPrep']) p[k] = fix(p[k]);
+      (p.steps || []).forEach(st => { st.t = fix(st.t); });
+    }
+    d.seated = 1;
+  }
   return d;
 }
 let db = load();
@@ -2788,6 +2799,7 @@ function renderActivity(id) {
         <div class="ah-meta"><span>${a.m} min</span><span>${['', 'calm', 'lively', 'high energy'][a.n]}</span><span>${esc(a.w)}</span><span>${esc(a.p)}</span></div></div>
       <button class="star ${db.bankFav[a.id] ? 'on' : ''}" id="star" aria-label="Save">★</button></div>
     <div class="act" style="--h:${k.hue}">
+      ${window.bankFig && a.fig ? `<figure class="act-fig">${bankFig(a.fig, k.hue)}<figcaption>Everyone stays in their seat</figcaption></figure>` : ''}
       <h5>How to play</h5><ol class="asteps">${a.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <h5>Language</h5><div class="alang">${a.l.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <div class="anote"><b>Tip</b>${esc(a.tip)}</div><div class="anote"><b>Variation</b>${esc(a.v)}</div>

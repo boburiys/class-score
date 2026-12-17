@@ -193,7 +193,7 @@ window.SEED_3 = {
    "materials": "lesson prep, markers, laptop + the lesson audio/video (p.8–9), Grammar Hub 1.2 (p.124–125), word cards for the new words",
    "sm": "Student's Book p.8–9, Workbook, notebook, pen",
    "hook": "So why…?: the teacher starts with three rhetorical questions about learning English; students guess the topic.",
-   "mid": "Preposition bounce: throw a ball with a verb (listen, talk, wait); the catcher makes a question ending with the preposition.",
+   "mid": "Preposition chain: pass a pen along the row with a verb (listen, talk, wait); whoever gets it makes a question ending with the preposition.",
    "structure": "Agenda + Assessment: put today's agenda on the board (questions with prepositions · vocabulary: languages · key skill: rhetorical questions · pronunciation: syllables) and say how students are assessed today (speaking task + grammar accuracy).\nWe start with the icebreaker: So why…?: the teacher starts with three rhetorical questions about learning English; students guess the topic.\nConnect it to today's topic: key skill: rhetorical questions. Key skill: rhetorical questions.\nGrammar: Questions with prepositions and rhetorical questions: When a verb has a preposition, the preposition usually goes at the end of the question. Rhetorical questions are questions the speaker answers or doesn't expect you to answer; they make a presentation interesting. Examples: What are you interested in? · Who did you learn English with?\nLearn and repeat today's vocabulary with the new grammar: languages: rhetorical question, presentation, audience, engage, global, vocabulary, grammar, pronunciation. Students say each word, then use it in a sentence with today's grammar.\nAfter a break: homework check (students read their 1.2a writing aloud in pairs), then Grammar Hub 1.2 (p.124) practice, then pronunciation: syllables.\nActivities on today's topic: Give a presentation about language learning. Groups prepare for 5 minutes, present, and the class gives one piece of feedback each.\nHW: explain the homework and check that everybody understands it.",
    "hw": "Grammar Hub 1.2 exercises (p.125) and Workbook 1.2. Write 100–120 words: use rhetorical questions in a presentation, using questions with prepositions and rhetorical questions. Learn the new words for a quick quiz.",
    "closure": "Next class hook: \"Next time: Help!!\" Explain the homework and get each student to confirm what they have to do. Review today: each student says one sentence that shows today's goal: use rhetorical questions in a presentation. Extra task: find a short English video or article about communication and bring one new word to teach the class.",
@@ -222,7 +222,7 @@ window.SEED_3 = {
     },
     {
      "m": 48,
-     "t": "Mid-lesson: Preposition bounce"
+     "t": "Mid-lesson: Preposition chain"
     },
     {
      "m": 55,
@@ -372,7 +372,7 @@ window.SEED_3 = {
    "materials": "lesson prep, markers, laptop + the lesson audio/video (p.14–15), Grammar Hub 2.1 (p.126–127), word cards for the new words",
    "sm": "Student's Book p.14–15, Workbook, notebook, pen",
    "hook": "Bucket list guess: show 5 items from your own bucket list; students guess which you have already done.",
-   "mid": "Have you ever…? mingle: find someone who has done each thing, then ask one simple past follow-up.",
+   "mid": "Have you ever…? in fours: find someone in your group who has done each thing, then ask one simple past follow-up.",
    "structure": "Agenda + Assessment: put today's agenda on the board (present perfect and simple past · vocabulary: collocations: making big decisions · read a blog about achievable bucket lists · pronunciation: ’s and ’ve) and say how students are assessed today (speaking task + grammar accuracy).\nWe start with the icebreaker: Bucket list guess: show 5 items from your own bucket list; students guess which you have already done.\nConnect it to today's topic: read a blog about achievable bucket lists.\nGrammar: Present perfect and simple past: Use the present perfect for experiences in your life up to now (no time given) and for past actions with a result now. Use the simple past when we say or know when it happened. Examples: Have you ever made a big decision? · I've always wanted to learn to dive.\nLearn and repeat today's vocabulary with the new grammar: collocations: making big decisions: bucket list, achievable, make a decision, take a risk, weigh up the options, follow your dreams, change your mind, go for it. Students say each word, then use it in a sentence with today's grammar.\nAfter a break: homework check (students read their 1.3 writing aloud in pairs), then Grammar Hub 2.1 (p.126) practice, then pronunciation: ’s and ’ve.\nActivities on today's topic: Write and discuss your achievable bucket list. Groups prepare for 5 minutes, present, and the class gives one piece of feedback each.\nHW: explain the homework and check that everybody understands it.",
    "hw": "Grammar Hub 2.1 exercises (p.127) and Workbook 2.1. Write 100–120 words: talk about past experiences and things you want to do, using present perfect and simple past. Learn the new words for a quick quiz.",
    "closure": "Next class hook: \"Next time: Turning points!\" Explain the homework and get each student to confirm what they have to do. Review today: each student says one sentence that shows today's goal: talk about past experiences and things them want to do. Extra task: find a short English video or article about experiences and bring one new word to teach the class.",
@@ -401,7 +401,7 @@ window.SEED_3 = {
     },
     {
      "m": 48,
-     "t": "Mid-lesson: Have you ever…? mingle"
+     "t": "Mid-lesson: Have you ever…? in fours"
     },
     {
      "m": 55,
@@ -1218,7 +1218,7 @@ window.SEED_3 = {
    "materials": "lesson prep, markers, laptop + the lesson audio/video (p.42–43), Grammar Hub 4.2 (p.136–137), word cards for the new words",
    "sm": "Student's Book p.42–43, Workbook, notebook, pen",
    "hook": "Crystal ball: students predict tomorrow's weather, a football score and a price, with how sure they are.",
-   "mid": "Certainty line: students stand on a 0–100% line for each prediction.",
+   "mid": "Certainty fingers: students show 0–5 fingers (0% to 100%) for each prediction and say one sentence.",
    "structure": "Agenda + Assessment: put today's agenda on the board (making predictions · vocabulary: prefixes: dis-, mis-, over-, re-, under- · read a text about super-forecasters · pronunciation: linking final consonant and first vowel sounds) and say how students are assessed today (speaking task + grammar accuracy).\nWe start with the icebreaker: Crystal ball: students predict tomorrow's weather, a football score and a price, with how sure they are.\nConnect it to today's topic: read a text about super-forecasters.\nGrammar: Making predictions: Use will for predictions based on opinion, be going to for predictions with evidence now, and may / might / could when you are less sure. Add likely / unlikely / definitely / probably for degrees of certainty. Examples: Super-forecasters are likely to be right more often than experts. · By 2050, more people will live in cities.\nLearn and repeat today's vocabulary with the new grammar: prefixes: dis-, mis-, over-, re-, under-: forecast, super-forecaster, prediction, likely, unlikely, disappear, misunderstand, overestimate. Students say each word, then use it in a sentence with today's grammar.\nAfter a break: homework check (students read their 4.1b writing aloud in pairs), then Grammar Hub 4.2 (p.136) practice, then pronunciation: linking final consonant and first vowel sounds.\nActivities on today's topic: Discuss predictions for life in the future. Groups prepare for 5 minutes, present, and the class gives one piece of feedback each.\nHW: explain the homework and check that everybody understands it.",
    "hw": "Grammar Hub 4.2 exercises (p.137) and Workbook 4.2. Write 100–120 words: make and discuss predictions, using making predictions. Learn the new words for a quick quiz.",
    "closure": "Next class hook: \"Next time: Empty villages!\" Explain the homework and get each student to confirm what they have to do. Review today: each student says one sentence that shows today's goal: make and discuss predictions. Extra task: find a short English video or article about change and bring one new word to teach the class.",
@@ -1247,7 +1247,7 @@ window.SEED_3 = {
     },
     {
      "m": 48,
-     "t": "Mid-lesson: Certainty line"
+     "t": "Mid-lesson: Certainty fingers"
     },
     {
      "m": 55,
@@ -1942,7 +1942,7 @@ window.SEED_3 = {
    "materials": "lesson prep, markers, laptop + the lesson audio/video (p.66–67), Grammar Hub 6.2 (p.144–145), word cards for the new words",
    "sm": "Student's Book p.66–67, Workbook, notebook, pen",
    "hook": "Hobby guess: the teacher mimes a hobby; students ask How long have you been…?",
-   "mid": "Find someone who has been…: mingle with present perfect progressive questions.",
+   "mid": "Find someone who has been…: in fours, with present perfect progressive questions.",
    "structure": "Agenda + Assessment: put today's agenda on the board (present perfect progressive · vocabulary: hobbies and free time activities · listen to a radio show about hobbies and free time activities · pronunciation: been: unstressed) and say how students are assessed today (speaking task + grammar accuracy).\nWe start with the icebreaker: Hobby guess: the teacher mimes a hobby; students ask How long have you been…?\nConnect it to today's topic: listen to a radio show about hobbies and free time activities.\nGrammar: Present perfect progressive: Use the present perfect progressive (have/has been + -ing) for actions that started in the past and continue now, often with for / since / how long, or for recent activities with a visible result. Examples: How long have you been doing yoga? · He's been collecting coins since he was ten.\nLearn and repeat today's vocabulary with the new grammar: hobbies and free time activities: hobby, free time, take up, be into, collect, pastime, relaxing, challenging. Students say each word, then use it in a sentence with today's grammar.\nAfter a break: homework check (students read their 6.1b writing aloud in pairs), then Grammar Hub 6.2 (p.144) practice, then pronunciation: been: unstressed.\nActivities on today's topic: Interview your classmates about their free time activities. Groups prepare for 5 minutes, present, and the class gives one piece of feedback each.\nHW: explain the homework and check that everybody understands it.",
    "hw": "Grammar Hub 6.2 exercises (p.145) and Workbook 6.2. Write 100–120 words: talk about hobbies and free time activities, using present perfect progressive. Learn the new words for a quick quiz.",
    "closure": "Next class hook: \"Next time: Comfort zone!\" Explain the homework and get each student to confirm what they have to do. Review today: each student says one sentence that shows today's goal: talk about hobbies and free time activities. Extra task: find a short English video or article about sports and hobbies and bring one new word to teach the class.",
@@ -2064,7 +2064,7 @@ window.SEED_3 = {
    "materials": "lesson prep, markers, laptop + the lesson audio/video (p.70–71), word cards for the new words, Writing p.161",
    "sm": "Student's Book p.70–71, Workbook, notebook, pen",
    "hook": "Hot take: the teacher gives a strong opinion (homework should be banned); students react.",
-   "mid": "Opinion corners: agree / disagree corners with a phrase each time.",
+   "mid": "Opinion fingers: show 1 (disagree) to 5 (agree) fingers and give a phrase each time.",
    "structure": "Agenda + Assessment: put today's agenda on the board (express an opinion · watch a video about different types of food · pronunciation: intonation for expressing opinions) and say how students are assessed today (speaking task + participation).\nWe start with the icebreaker: Hot take: the teacher gives a strong opinion (homework should be banned); students react.\nConnect it to today's topic: watch a video about different types of food.\nFunctional language: Expressing opinions: Give, agree and disagree with opinions politely. Examples: Give: In my opinion… · Personally, I think… · As far as I'm concerned… · Agree: I couldn't agree more. · That's a good point.\nLearn and repeat today's vocabulary with the new phrases: useful phrases: in my opinion, personally, I think, as far as I'm concerned, I couldn't agree more, that's a good point, I see what you mean, but, I take your point, but, you got served. Students say each word, then use it in a sentence with today's phrases.\nAfter a break: homework check (students read their 6.2b writing aloud in pairs), then watch the video again and act out the scene; pronunciation: intonation for expressing opinions.\nActivities on today's topic: Give an opinion about exercising. Groups prepare for 5 minutes, present, and the class gives one piece of feedback each.\nHW: explain the homework and check that everybody understands it.",
    "hw": "Workbook 6.3. Writing lesson p.161: write an article for a magazine (Key skill: introductory clauses). Learn the new words for a quick quiz.",
    "closure": "Next class hook: \"Next time: Secret restaurant!\" Explain the homework and get each student to confirm what they have to do. Review today: each student says one sentence that shows today's goal: express their opinion. Extra task: find a short English video or article about sports and hobbies and bring one new word to teach the class.",
@@ -2093,7 +2093,7 @@ window.SEED_3 = {
     },
     {
      "m": 48,
-     "t": "Mid-lesson: Opinion corners"
+     "t": "Mid-lesson: Opinion fingers"
     },
     {
      "m": 55,
