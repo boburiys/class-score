@@ -1,145 +1,19 @@
-// Grammar Studio (#/studio, #/studio/<id>): big visual grammar pages that join lessons, review the level below,
-// and give the teacher tricks, games and a ready lesson path. Content is written here; no answer keys (public repo).
-// Sentence markup: {h:helper} {s:subject} {v:main verb} {w:wh- word} {f:frequency word} {p:frequency phrase} {x:wrong} · **bold**
-window.STUDIO = {
-'f2-u1': {
-  level: '2', grade: 'F2', unit: 1, codes: ['1.1', '1.2'], draft: true,
-  t: 'Get to know anyone',
-  sub: 'Question forms (1.1) + frequency words and phrases (1.2), taught as one lesson',
-  unitT: 'Relationships',
-  pages: 'SB p.2–5', hub: 'Grammar Hub p.122–123',
-  brief: ['Every question = the helper jumps in front of the subject. No helper? Borrow do / does / did.', 'Frequency words go before the main verb but after be (they know this from F1 3.2). New today: normally, occasionally, rarely, and phrases like once a week, which go at the start or the end.', 'Your students already know all of it from F1. Today you join the pieces, then let them talk.'],
-  goal: 'By the end, students can meet a stranger and find out what kind of person they are.',
-  // the two halves and the glue
-  map: [
-    { c: '1.1', k: 'Ask', t: 'Start a conversation', g: 'question forms', ex: '{h:Have} {s:you} ever {v:met} a famous person?' },
-    { c: '1.2', k: 'How often', t: 'Find out what they’re like', g: 'frequency words + phrases', ex: '{s:I} {f:rarely} {v:watch} TV.' } ],
-  glue: '{w:How often} {h:do} {s:you} {v:read} blogs? · {s:I} {v:read} them {p:every so often}.',
-
-  jump: {
-    formula: [['w', 'question word'], ['h', 'helper'], ['s', 'subject'], ['v', 'main verb'], ['x2', '…rest?']],
-    cases: [
-      { l: 'be (now)', f1: 'F1 1.2', S: [['s', 'You'], ['h', 'are'], ['o', 'from Samarkand.']], Q: [['h', 'Are'], ['s', 'you'], ['o', 'from Samarkand?']], W: [['w', 'Where'], ['h', 'are'], ['s', 'you'], ['o', 'from?']],
-        say: ['be is its own helper.', 'It jumps over the subject. That’s it.', 'Add a question word at the front. Same jump.'] },
-      { l: 'do / does', f1: 'F1 4.1', steal: '-s', S: [['s', 'She'], ['v', 'works'], ['o', 'here.']], Q: [['h', 'Does'], ['s', 'she'], ['v', 'work'], ['o', 'here?']], W: [['w', 'Where'], ['h', 'does'], ['s', 'she'], ['v', 'work?']],
-        say: ['No helper here. We have to borrow one.', '“does” arrives and takes the -s: works → work.', 'Question word first, then the same order.'] },
-      { l: 'did (past)', f1: 'F1 7.3', steal: 'past', S: [['s', 'You'], ['v', 'went'], ['o', 'to Bukhara.']], Q: [['h', 'Did'], ['s', 'you'], ['v', 'go'], ['o', 'to Bukhara?']], W: [['w', 'When'], ['h', 'did'], ['s', 'you'], ['v', 'go'], ['o', 'to Bukhara?']],
-        say: ['Past verb, no helper.', '“did” steals the past: went → go.', 'When / Where / Why + did + you + base verb.'] },
-      { l: 'was / were', f1: 'F1 6.2', S: [['s', 'They'], ['h', 'were'], ['o', 'at the wedding.']], Q: [['h', 'Were'], ['s', 'they'], ['o', 'at the wedding?']], W: [['w', 'Why'], ['h', 'were'], ['s', 'they'], ['o', 'at the wedding?']],
-        say: ['Past of be: it can jump by itself.', 'were jumps over they.', 'Question word in front. The rest stays the same.'] },
-      { l: '-ing (now)', f1: 'F1 9.1', S: [['s', 'You'], ['h', 'are'], ['v', 'reading'], ['o', 'a blog.']], Q: [['h', 'Are'], ['s', 'you'], ['v', 'reading'], ['o', 'a blog?']], W: [['w', 'What'], ['h', 'are'], ['s', 'you'], ['v', 'reading?']],
-        say: ['are is the helper, reading is the main verb.', 'Only the helper jumps. reading stays.', 'The question word replaces “a blog”.'] },
-      { l: 'have / has', f1: 'F1 11.2', S: [['s', 'You'], ['h', 'have'], ['v', 'met'], ['o', 'a famous person.']], Q: [['h', 'Have'], ['s', 'you'], ['e', 'ever'], ['v', 'met'], ['o', 'a famous person?']], W: [['w', 'Who'], ['h', 'have'], ['s', 'you'], ['v', 'met?']],
-        say: ['have is the helper, met is the 3rd form.', 'have jumps; add ever for “in your life”.', 'Who have you met? (no did here)'] } ],
-    helpers: [['now', ['am · is · are', 'do · does', 'have · has']], ['past', ['was · were', 'did']]],
-    tricks: [
-      { t: 'The Jump', say: 'Look: You are happy. Are you happy? What moved?', d: 'The helper jumps over the subject. Show it with your hands: right hand = helper, left hand = subject. Swap them.' },
-      { t: 'No helper? Borrow one', d: 'Present: borrow do / does. Past: borrow did. The borrowed helper takes the -s or the past, so the main verb goes back to the base form.' },
-      { t: 'did is a thief', d: 'did steals the past from the verb: went → did + go, liked → did + like. If students say “Did you went?”, ask “Who stole the past?”' } ] },
-
-  meter: {
-    words: [['always', 100], ['usually', 90], ['normally', 85], ['often', 70], ['sometimes', 50], ['occasionally', 30], ['rarely', 15], ['hardly ever', 7], ['never', 0]],
-    hand: [['✋', 'always'], ['4 fingers', 'usually'], ['3', 'often'], ['2', 'sometimes'], ['1', 'rarely'], ['✊', 'never']],
-    rules: [
-      { k: 'Before the main verb (F1 review)', ex: '{s:I} {f:often} {v:read} blogs.', no: 'I read often blogs.' },
-      { k: 'After be (F1 review)', ex: '{s:She} {h:is} {f:always} late.', no: 'She always is late.' },
-      { k: 'New: phrases at the edges', ex: '{p:Every so often}, {s:I} {v:post} a vlog. · {s:I} {v:go} to the gym {p:twice a week}.', no: 'I twice a week go to the gym.' } ],
-    phrases: [['once', 'a day'], ['twice', 'a week'], ['three times', 'a month'], ['every', 'day / week / year'], ['every so often', ''], ['now and then', ''], ['most of the time', ''], ['all the time', '']],
-    mnemo: 'Before the verb, after BE. Phrases sit at the edges.' },
-
-  pairs: [
-    ['{w:How often} {h:do} {s:you} {v:check} your phone?', '{s:I} {v:check} it {p:about fifty times a day}!'],
-    ['{h:Are} {s:you} {f:always} late?', 'No, {s:I}’m {f:rarely} late.'],
-    ['{h:Have} {s:you} ever {v:written} a blog?', 'Yes, {p:once}. Just one post.'],
-    ['{w:What} {h:do} {s:you} {f:usually} {v:do} on weekends?', '{s:I} {f:usually} {v:meet} my friends.'],
-    ['{h:Did} {s:you} {v:play} games yesterday?', 'Yes. {s:I} {v:play} {p:every day}. I’m a gamer.'],
-    ['{h:Is} {s:your brother} a foodie?', 'Yes! {s:He} {h:is} {f:always} hungry.'] ],
-
-  build: [
-    [['w', 'Where'], ['h', 'do'], ['s', 'you'], ['v', 'live'], ['o', '?']],
-    [['h', 'Did'], ['s', 'you'], ['v', 'enjoy'], ['o', 'the party'], ['o', '?']],
-    [['w', 'How often'], ['h', 'do'], ['s', 'you'], ['v', 'play'], ['o', 'games'], ['o', '?']],
-    [['h', 'Have'], ['s', 'you'], ['o', 'ever'], ['v', 'met'], ['o', 'a famous person'], ['o', '?']],
-    [['s', 'She'], ['h', 'is'], ['f', 'always'], ['o', 'late'], ['o', '.']],
-    [['s', 'I'], ['f', 'rarely'], ['v', 'watch'], ['o', 'TV'], ['o', '.']],
-    [['w', 'What'], ['h', 'are'], ['s', 'you'], ['v', 'reading'], ['o', '?']],
-    [['s', 'We'], ['v', 'meet'], ['o', 'for coffee'], ['p', 'once a week'], ['o', '.']],
-    [['w', 'Where'], ['h', 'did'], ['s', 'you'], ['v', 'go'], ['p', 'last weekend'], ['o', '?']],
-    [['h', 'Does'], ['s', 'your sister'], ['f', 'usually'], ['v', 'cook'], ['o', '?']] ],
-
-  f1: [
-    { c: '1.2', t: 'be questions', ex: '{h:Are} {s:you} from Tashkent?', q: 'Is your teacher from here?' },
-    { c: '4.1', t: 'do / does questions', ex: '{h:Does} {s:he} {v:work} here?', q: 'Do you like tea or coffee?' },
-    { c: '6.2', t: 'was / were', ex: '{h:Were} {s:you} at home last night?', q: 'Where were you at 8 this morning?' },
-    { c: '7.3', t: 'did questions', ex: '{h:Did} {s:you} {v:enjoy} the weekend?', q: 'What did you eat for breakfast?' },
-    { c: '9.1', t: 'present progressive', ex: '{h:Are} {s:you} {v:having} fun?', q: 'What is your neighbour doing now?' },
-    { c: '11.2', t: 'present perfect', ex: '{h:Have} {s:you} ever {v:been} to Khiva?', q: 'Have you ever met a famous person?' },
-    { c: '3.2', t: 'adverbs of frequency', ex: '{s:I} {f:sometimes} {v:cook}.', q: 'What do you always do in the morning?' } ],
-
-  life: [
-    { t: 'First day at a new job', l: ['Hi, I’m Dilnoza. Are you new here too?', 'Which team are you in?'] },
-    { t: 'At a wedding (to’y)', l: ['How do you know the couple?', 'Did you come from far?'] },
-    { t: 'In a taxi', l: ['Do you drive every day?', 'How often do you get tourists?'] },
-    { t: 'A new roommate', l: ['Are you a morning person?', 'How often do you cook?'] },
-    { t: 'Online, in a game chat', l: ['Where are you from?', 'Do you play every night?'] },
-    { t: 'A job interview', l: ['What do you usually do in a team?', 'Have you ever worked with clients?'] } ],
-
-  magic: [
-    { t: 'Guess my facts', m: 5, prep: 'none', d: 'Write 4 things about you: a number, a name, a place, a year. Students ask yes/no questions to guess what each one means. Collect their mistakes quietly for later.' },
-    { t: 'Human sentence', m: 4, prep: '5 paper cards', d: 'Five students hold cards: YOU · ARE · HAVING · FUN · ?. The class tells the helper to “jump”. Then swap in DID + GO for the past.' },
-    { t: 'Hand meter', m: 2, prep: 'none', d: 'Say a habit (“I eat plov…”). Students show how often with fingers: 5 = always, fist = never. Then say the sentence.' },
-    { t: 'Question tennis', m: 4, prep: 'none', d: 'Pairs. Every answer must end with a question back (“Yes, I do. And you?”). Whoever stops or freezes loses the point.' },
-    { t: 'Coffeepot', m: 4, prep: 'none', d: 'Hide a word (blog, gamer, foodie) and call it “coffeepot”. Students ask “How often do you coffeepot?” until they guess it.' },
-    { t: 'The secret helper', m: 3, prep: 'none', d: 'Say a statement. Students clap once if it needs a borrowed helper (do / does / did) and stand if it has its own (be / have).' },
-    { t: 'Find someone who…', m: 6, prep: 'board list', d: '…rarely watches TV · …has been to Khiva · …is always late · …plays games every day. Students must ask the full question.' },
-    { t: '20-second interview', m: 6, prep: 'timer', d: 'New partner every 20 seconds (Pairs tool). Ask as many questions as you can. Then each student reports one fact with a frequency word.' } ],
-
-  traps: [
-    ['You like coffee?', '{h:Do} you like coffee?', 'Voice alone is not enough. Borrow do.'],
-    ['Where you did go?', 'Where {h:did you} go?', 'Helper before the subject, also after Where.'],
-    ['Did you went?', 'Did you {v:go}?', 'did already has the past.'],
-    ['What your name is?', 'What {h:is} your name?', 'Question order, not statement order.'],
-    ['Have you ever meet…?', 'Have you ever {v:met}…?', 'have + 3rd form.'],
-    ['I go always to the gym.', 'I {f:always} go to the gym.', 'Before the main verb.'],
-    ['He always is late.', 'He {h:is} {f:always} late.', 'After be.'],
-    ['two times in week', '{p:twice a week}', 'once / twice / three times + a.'],
-    ['I don’t never eat meat.', 'I {f:never} eat meat.', 'never is already negative.'] ],
-
-  ccq: [
-    ['“Did you enjoy it?” Now or past?', 'past'],
-    ['Where does “did” go: before or after “you”?', 'before'],
-    ['After did: “went” or “go”?', 'go'],
-    ['“I occasionally eat meat.” A lot?', 'no, not often'],
-    ['Where does “usually” go in “She is late”?', 'after is'] ],
-  exit: 'Ask the person next to you one question and answer theirs with a frequency word or phrase.',
-
-  plan: [
-    { m: 5, t: 'Guess my facts', say: 'Here are four facts about me. Ask me questions and guess!', d: 'Warm-up. They ask questions, you collect mistakes.', p: 'speak' },
-    { m: 3, t: 'Unit opener p.2', say: 'Look at page 2. You meet someone new at a party. What do you ask first?', d: '“How do you start a conversation with a stranger?”', p: 'talk' },
-    { m: 10, t: 'Listening 1.1 + 1.2', say: 'Listen. How many tips does she give? Just the number.', d: 'Pre-teach stranger, break the ice. Gist (how many tips?), then detail, then complete the questions.', p: 'listen' },
-    { m: 10, t: 'The Jump', d: 'Board one question per tense. Helper + subject + verb. Fix the warm-up mistakes.', p: 'grammar' },
-    { m: 3, t: 'Bridge', say: 'Now we can start a conversation. Next: what kind of person are they?', d: '“Do you follow any blogs? How often?” Today’s second half in one question.', p: 'talk' },
-    { m: 10, t: 'Reading p.4', say: 'Read fast, one minute. Which blog would you follow?', d: 'Pre-teach blog, vlog, foodie, gamer. Gist (what is each blog about?), then the book task.', p: 'read' },
-    { m: 9, t: 'The meter', say: 'Show me with your hand: how often do you eat plov?', d: 'Students put the F1 words on the 0–100 line, then add normally, occasionally, rarely and the phrases. Before the verb, after BE; phrases at the edges.', p: 'grammar' },
-    { m: 5, t: 'Glue: interview', say: 'Find a new partner. Three questions. Then tell us one thing about them.', d: 'New partner: How often…? / Are you a…? / Have you ever…? Report one fact.', p: 'speak' },
-    { m: 3, t: 'Exit + homework', say: 'Before you go: one question to your neighbour, one answer with how often.', d: 'Exit ticket, then explain the homework and get a nod from everyone.', p: 'talk' } ],
-  steps5: ['Pre-teach 3–4 words.', 'Give the task BEFORE they listen or read.', 'Once for gist, once for detail.', 'Pairs check first.', 'Class check: “Why? Where did you hear it?”'],
-  board: { l: ['{w:Wh-} + {h:helper} + {s:subject} + {v:verb}?', '{h:Do} {s:you} {v:like}…?  {h:Did} {s:you} {v:go}…?', '{h:Are} {s:you} {v:having}…?  {h:Have} {s:you} ever {v:met}…?'],
-           r: ['always 100% ……… never 0%', '{s:I} {f:often} {v:read}.  {s:She} {h:is} {f:always} late.', '{p:once / twice / 3 times} + a day / week'],
-           c: 'How often do you…?' },
-  book: [
-    ['Student’s Book', '1.1 Breaking the ice p.2–3 · 1.2 Blogs and bloggers p.4–5'],
-    ['Grammar Hub', 'Rules p.122 · Exercises 1.1 and 1.2 (A, B) p.123'],
-    ['Vocabulary Hub', 'People · types of people p.146'],
-    ['Audio', '1.1–1.4 (podcast, questions, alphabet) · 1.5–1.6 (Humans of New York)'],
-    ['Workbook', '1.1 and 1.2'],
-    ['Skip if short of time', 'Alphabet 1.3–1.4, listening 1.5–1.6, the dictionary box: set them as homework.'] ],
-  hw: 'Grammar Hub 1.1 + 1.2 (p.123). Write 6 questions for a new classmate (one per helper) and 5 true sentences about your week with frequency words and phrases.'
-} };
-
+// Grammar Studio engine (#/studio, #/studio/<id>). Big visual grammar pages, one per unit chunk: light neighbouring
+// lessons share a page, heavy ones get their own. Page data lives in studio1.js … studio4.js (studioAdd(level, [pages])).
+// Sentence markup: {h:helper} {s:subject} {v:main verb} {w:wh- word} {f:key word} {p:phrase} {n:object/noun}
+// {a:describing word} {t:time word} {x:wrong} · **bold**. Mistakes, checks, form tables, book pages and homework are
+// read from the level's grammar guide (GRAMMAR*) and plans (SEED*), so a page only holds its visual ideas.
 (() => {
-  const CSS = `
-.sd{--sh:hsl(var(--uh) 60% 50%);--c-h:var(--accent);--c-s:var(--sky);--c-v:var(--text);--c-w:var(--amber);--c-f:var(--green);--c-p:var(--green);max-width:860px;margin:0 auto}
+  window.STUDIO = window.STUDIO || {};
+  const GRADE = { '1': 'F1', '2': 'F2', '3': 'PT1', '4': 'PT2' }, BELOW = { '2': 'F1', '3': 'F2', '4': 'PT1' };
+  window.studioAdd = (lv, pages) => pages.forEach(p => {
+    p.level = lv; p.grade = GRADE[lv]; p.id = p.id || `${p.grade.toLowerCase()}-${p.codes.join('-')}`; window.STUDIO[p.id] = p; });
+  // pages for one level, in book order
+  const order = c => { const m = String(c).match(/^(\d+)\.(\d+)([ab]?)/); return m ? +m[1] * 100 + +m[2] * 2 + (m[3] === 'b' ? 1 : 0) : 9999; };
+  window.studioFor = lv => Object.entries(window.STUDIO).filter(([, p]) => p.level === lv).sort((a, b) => order(a[1].codes[0]) - order(b[1].codes[0]));
+  window.studioOf = (lv, code) => window.studioFor(lv).find(([, p]) => p.codes.includes(code));
+
+  const CSS = `.sd{--sh:hsl(var(--uh) 60% 50%);--c-h:var(--accent);--c-s:var(--sky);--c-v:var(--text);--c-w:var(--amber);--c-f:var(--green);--c-p:var(--green);max-width:860px;margin:0 auto}
 .sd .hz{position:relative;margin:-4px -4px 14px;padding:20px 18px 18px;border-radius:20px;color:#fff;background:hsl(var(--uh) 48% 36%);overflow:hidden}
 .sd .hz .crumb{color:rgba(255,255,255,.8)}
 .sd .hz h1{font-size:32px;line-height:1.05;margin:10px 0 6px;letter-spacing:-.6px}
@@ -324,196 +198,373 @@ window.STUDIO = {
 /* student view: hide teacher-only parts, make it bigger */
 .sd.stu [data-t]{display:none!important}
 .sd.stu{font-size:110%}.sd.stu .tile{font-size:30px}.sd.stu .rule .ex,.sd.stu .qa div{font-size:19px}
-/* studio index */
-.sdx{display:grid;gap:10px}
-.sdx a{display:block;text-decoration:none;color:#fff;border-radius:18px;padding:16px;background:hsl(var(--uh) 48% 36%)}
-.sdx a b{display:block;font-size:22px;letter-spacing:-.3px;margin:4px 0}
-.sdx a span{font-size:12px;font-weight:700;opacity:.85}.sdx a p{margin:0;opacity:.9;font-size:14px}
+.sd{--c-n:hsl(275 52% 60%);--c-a:hsl(328 62% 56%);--c-t:hsl(178 55% 38%)}
+:root[data-theme=light] .sd{--c-n:hsl(275 48% 48%);--c-a:hsl(328 58% 46%);--c-t:hsl(178 60% 30%)}
+.sd .r-n{color:var(--c-n);font-weight:700}.sd .r-a{color:var(--c-a);font-weight:700}.sd .r-t{color:var(--c-t);font-weight:700}
+.sd .tile.n{border-color:var(--c-n);color:var(--c-n)}.sd .tile.a{border-color:var(--c-a);color:var(--c-a)}.sd .tile.t{border-color:var(--c-t);color:var(--c-t)}
+.sd .tile.f,.sd .tile.p{border-color:var(--green);color:var(--green)}
+.sd .formula .n{border-color:var(--c-n);color:var(--c-n)}.sd .formula .a{border-color:var(--c-a);color:var(--c-a)}.sd .formula .t{border-color:var(--c-t);color:var(--c-t)}.sd .formula .f,.sd .formula .p{border-color:var(--green);color:var(--green)}
+.sd .stage .pn{font-size:clamp(19px,5.6vw,30px);font-weight:700;color:var(--muted);align-self:center}
+.sd .heavy{background:rgba(0,0,0,.22)!important}
+.sd .map.one{grid-template-columns:1fr}
+.sd .map.two3{grid-template-columns:1fr auto 1fr auto 1fr}
+@media (max-width:560px){.sd .map.two3{grid-template-columns:1fr}}
+/* pick game */
+.sd .pk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.sd .pkq{min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px 10px;border-radius:14px;background:var(--card2);font-size:clamp(19px,5vw,28px);font-weight:600;line-height:1.35}
+.sd .pkq .gap{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--accent);margin:0 .15em;color:var(--accent)}
+.sd .pkq .gap.ok{color:var(--green);border-color:var(--green)}
+.sd .pko{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.sd .pko button{border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:700;font-size:clamp(16px,4.4vw,22px);padding:10px 16px;border-radius:14px;cursor:pointer}
+.sd .pko button.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--card));color:var(--green)}
+.sd .pko button.no{border-color:var(--accent);opacity:.55;text-decoration:line-through}
+.sd .pkw{min-height:22px;text-align:center;margin-top:10px;font-size:15px;color:var(--muted)}
+.sd .fsable:fullscreen .pkq{min-height:36vh;font-size:clamp(28px,4.4vw,60px)}
+.sd .fsable:fullscreen .pko button{font-size:clamp(20px,2.6vw,36px)}
+.sd .fsable:fullscreen .pkw{font-size:clamp(16px,2vw,26px)}
+/* form tables */
+.sd .ft{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.sd .ft+.ft{margin-top:10px}
+.sd .ft table{border-collapse:collapse;width:100%;font-size:14.5px}
+.sd .ft th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.sd .ft td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.sd .ft tr:last-child td{border-bottom:0}
+.sd .ft mark{background:none;color:var(--accent);font-weight:700}
+.sd .ft .cap{padding:10px 12px 0;font-weight:700;font-size:13px;color:hsl(var(--uh) 55% 45%)}
+/* studio shelf */
+.sdi{--uh:200}
+.sdi .shero{position:relative;overflow:hidden;border-radius:22px;padding:22px 18px 18px;color:#fff;background:linear-gradient(135deg,hsl(var(--uh) 55% 34%),hsl(calc(var(--uh) + 60) 55% 38%));margin:0 0 16px}
+.sdi .shero h2{font-size:30px;line-height:1.05;letter-spacing:-.6px;margin:8px 0 6px}
+.sdi .shero p{margin:0;opacity:.9;font-size:15px;max-width:520px;line-height:1.4}
+.sdi .shero .kk{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.sdi .sjm{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 2px;min-height:44px;align-items:center}
+.sdi .sjm span{font-size:20px;font-weight:800;padding:5px 10px;border-radius:11px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.28);will-change:transform}
+.sdi .sjm .h{border-color:#ffb3a3;color:#ffd6cc}.sdi .sjm .s{border-color:#a9d4ff;color:#d8ecff}
+.sdi .nxt{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border-radius:16px;padding:14px;margin:0 0 18px;background:var(--card);border:1px solid var(--line)}
+.sdi .nxt .bdg{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:hsl(var(--uh) 48% 40%)}
+.sdi .nxt div{flex:1;min-width:0}.sdi .nxt b{display:block;font-size:16px}.sdi .nxt span{font-size:13px;color:var(--muted)}
+.sdi .uh{display:flex;align-items:baseline;gap:8px;margin:18px 4px 8px}
+.sdi .uh b{font-size:13px;font-weight:800;color:hsl(var(--uh) 55% 45%);letter-spacing:.04em;text-transform:uppercase}
+.sdi .uh span{font-size:15px;font-weight:700}
+.sdi .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.sdi .pc{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#fff;border-radius:18px;padding:15px 15px 14px;min-height:128px;background:hsl(var(--uh) 48% 36%);overflow:hidden}
+.sdi .pc::after{content:'';position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.08)}
+.sdi .pc .cd{display:flex;gap:4px;flex-wrap:wrap}
+.sdi .pc .cd i{font-style:normal;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.18)}
+.sdi .pc .cd i.hv{background:#fff;color:hsl(var(--uh) 48% 30%)}
+.sdi .pc b{font-size:19px;letter-spacing:-.3px;line-height:1.15}
+.sdi .pc .ex{margin-top:auto;font-size:14px;line-height:1.4;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18)}
+.sdi .pc .ex .r-h{color:#ffc2b5;font-weight:800}.sdi .pc .ex .r-s{color:#b9dcff;font-weight:700}.sdi .pc .ex .r-w{color:#ffe08a;font-weight:800}
+.sdi .pc .ex .r-f,.sdi .pc .ex .r-p{color:#b8f0cf;font-weight:800}.sdi .pc .ex .r-v{text-decoration:underline;text-underline-offset:3px}
+.sdi .pc .ex .r-n{color:#e2c6ff;font-weight:700}.sdi .pc .ex .r-a{color:#ffc4e3;font-weight:700}.sdi .pc .ex .r-t{color:#b0f3ee;font-weight:700}.sdi .pc .ex .r-x{text-decoration:line-through;opacity:.7}
+.sdi .pc.here{outline:3px solid var(--accent);outline-offset:2px}
 .gstudio{display:flex;gap:12px;align-items:center;text-decoration:none;color:#fff;border-radius:16px;padding:14px;margin:0 0 12px;background:hsl(var(--uh) 48% 36%)}
 .gstudio .ic{width:22px;height:22px}.gstudio div{flex:1}.gstudio b{display:block;font-size:16px}.gstudio span{font-size:13px;opacity:.88}
 `;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = s => esc(s).replace(/\{(\w):([^}]+)\}/g, (_, r, t) => `<span class="r-${r}">${t}</span>`).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const gmark = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+  const plain = s => String(s || '').replace(/\{\w:([^}]+)\}/g, '$1').replace(/\*\*?/g, '');
   const hueOf = n => (200 + (n - 1) * 31) % 360;
   const ic = n => (window.NL && NL.ic) ? NL.ic(n) : '';
-  function css() { if (document.getElementById('sdcss')) return; const s = document.createElement('style'); s.id = 'sdcss'; s.textContent = CSS; document.head.appendChild(s); }
+  const sfx = (...a) => window.NL && NL.sfx && NL.sfx(...a);
+  const css = () => { if (document.getElementById('sdcss')) return; const s = document.createElement('style'); s.id = 'sdcss'; s.textContent = CSS; document.head.appendChild(s); };
   css();
+  // the level's data (the active level's sets live on window.GRAMMAR etc.; others keep their _<n> name)
+  const D = (lv, k) => (window.LEVEL && LEVEL.id === lv) ? window[k] : (window[k + '_' + lv] || (lv === '1' ? null : null));
+  const lessonOf = (lv, c) => { const C = D(lv, 'CURRICULUM'); if (!C) return null; for (const u of C.units) { const l = u.lessons.find(x => x.c === c); if (l) return { ...l, unit: u }; } return null; };
 
-  // pages a teacher at this level should see first
-  window.studioFor = lv => Object.entries(window.STUDIO).filter(([, p]) => p.level === lv);
+  // a marked-up sentence → tiles [[role, text]]; end punctuation becomes its own '.' tile
+  const toks = s => { const out = []; const re = /\{(\w):([^}]+)\}/g; let m, last = 0;
+    const pl = t => { t = t.trim(); if (!t) return; const mm = t.match(/^(.*?)\s*([?.!]+)$/);
+      if (mm) { if (mm[1].trim()) out.push(['o', mm[1].trim()]); out.push(['.', mm[2]]); } else out.push(['o', t]); };
+    while ((m = re.exec(s))) { pl(s.slice(last, m.index)); out.push([m[1], m[2].replace(/\*\*/g, '')]); last = re.lastIndex; }
+    pl(s.slice(last)); return out; };
+  const ROLE = { w: 'question word', h: 'helper', s: 'subject', v: 'main verb', f: 'key word', p: 'phrase', n: 'object', a: 'describing word', t: 'time word' };
+  const SW = { w: 'var(--c-w)', h: 'var(--c-h)', s: 'var(--c-s)', v: 'var(--text)', f: 'var(--green)', p: 'var(--green)', n: 'var(--c-n)', a: 'var(--c-a)', t: 'var(--c-t)' };
 
-  window.renderStudioIndex = app => {
+  /* ---------- the shelf (Studio tab) ---------- */
+  window.studioIndexHTML = (lv, nextCode) => {
     css();
-    const all = Object.entries(window.STUDIO);
-    app.innerHTML = `<div class="top"><a class="ibtn" href="#/grammar" aria-label="Back">‹</a><h1>Grammar Studio<small>Visual lessons that join grammar points</small></h1></div>
-      <div class="sdx">${all.map(([id, p]) => `<a href="#/studio/${id}" style="--uh:${hueOf(p.unit)}"><span>${p.grade} · Unit ${p.unit} · ${p.codes.join(' + ')}${p.draft ? ' · draft' : ''}</span><b>${esc(p.t)}</b><p>${esc(p.sub)}</p></a>`).join('')}</div>
-      <p class="sub" style="margin:14px 4px">More pages are on the way. Each one joins the lessons of a unit into one visual guide.</p>`;
+    const all = window.studioFor(lv), C = D(lv, 'CURRICULUM');
+    const here = nextCode && window.studioOf(lv, nextCode);
+    const units = {}; all.forEach(([id, p]) => (units[p.unit] = units[p.unit] || []).push([id, p]));
+    const exOf = p => p.glue || (p.map && p.map[0] && p.map[0].ex) || '';
+    return `<div class="sdi">
+      <div class="shero" style="--uh:${hueOf(here ? here[1].unit : 1)}"><span class="kk">New · Grammar Studio</span><h2>Grammar you can see</h2>
+        <p>${all.length} visual lessons for ${esc(GRADE[lv])}. Light lessons are taught together, so the big topics get their own page. Every page has a game for the board.</p>
+        <div class="sjm" id="sjm"></div></div>
+      ${here ? `<a class="nxt" href="#/studio/${here[0]}" style="--uh:${hueOf(here[1].unit)}"><span class="bdg">${ic('play')}</span><div><b>Next class · ${esc(here[1].t)}</b><span>${here[1].codes.join(' + ')} · ${esc(here[1].sub)}</span></div><span class="go">›</span></a>` : ''}
+      ${Object.keys(units).sort((a, b) => a - b).map(n => { const u = C && C.units.find(x => x.n === +n);
+        return `<div class="uh" style="--uh:${hueOf(+n)}"><b>Unit ${n}</b><span>${esc(u ? u.t : '')}</span></div>
+        <div class="row">${units[n].map(([id, p]) => `<a class="pc${here && here[0] === id ? ' here' : ''}" href="#/studio/${id}" style="--uh:${hueOf(p.unit)}">
+          <span class="cd">${p.codes.map(c => `<i>${c}</i>`).join('')}${p.heavy ? '<i class="hv">big topic</i>' : ''}</span><b>${esc(p.t)}</b><div class="ex">${fmt(exOf(p))}</div></a>`).join('')}</div>`; }).join('')}
+      ${all.length ? '' : '<p class="sub" style="margin:14px 4px">Pages for this level are on the way.</p>'}</div>`;
   };
+  // the hero's little Jump (statement ⇄ question), looping
+  window.studioIndexMount = root => {
+    const el = root.querySelector('#sjm'); if (!el) return () => {};
+    const A = [['s', 'You'], ['h', 'are'], ['o', 'ready'], ['o', '.']], B = [['h', 'Are'], ['s', 'you'], ['o', 'ready'], ['o', '?']];
+    let st = 0, t;
+    const draw = anim => { const seq = st ? B : A, before = {};
+      el.querySelectorAll('span').forEach(s => before[s.dataset.k] = s.getBoundingClientRect());
+      el.innerHTML = seq.map(([r, x], i) => `<span class="${r}" data-k="${r === 'o' ? 'o' + i : r}">${x}</span>`).join('');
+      if (!anim || still()) return;
+      el.querySelectorAll('span').forEach(s => { const b = before[s.dataset.k], a = s.getBoundingClientRect(); if (!b) return;
+        const dx = b.left - a.left; if (Math.abs(dx) < 1) return;
+        s.animate(s.dataset.k === 'h' ? [{ transform: `translateX(${dx}px)` }, { transform: `translate(${dx / 2}px,-30px) rotate(-8deg)`, offset: .5 }, { transform: 'none' }] : [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); };
+    draw(false); t = setInterval(() => { if (!document.contains(el)) return clearInterval(t); st = 1 - st; draw(true); }, 2200);
+    return () => clearInterval(t);
+  };
+  window.studioCSS = css;
+  // old entry point (Grammar tab link) still works
+  window.renderStudioIndex = app => { app.innerHTML = `<div class="top"><h1>Grammar Studio<small>Visual lessons for the board</small></h1></div>${window.studioIndexHTML(window.LEVEL ? LEVEL.id : '1')}`; window.studioIndexMount(app); };
 
+  /* ---------- auto parts from the grammar guide and plans ---------- */
+  const gOf = (P, c) => (D(P.level, 'GRAMMAR') || {})[c];
+  const autoTraps = P => P.traps || P.codes.flatMap(c => ((gOf(P, c) || {}).traps || []).map(([w, r, y]) => [w, r, y])).slice(0, 9);
+  const autoCcq = P => P.ccq || P.codes.flatMap(c => ((gOf(P, c) || {}).ccq || []).map(q => { const m = q.match(/^(.*)\(([^()]+)\)\s*$/); return m ? [m[1].trim(), m[2].trim()] : [q, '']; })).slice(0, 6);
+  const autoBook = P => {
+    if (P.book) return P.book;
+    const ls = P.codes.map(c => lessonOf(P.level, c)).filter(Boolean);
+    const rows = [['Student’s Book', ls.map(l => `${l.c} ${l.t} p.${l.p}–${l.p + 1}`).join(' · ')], ['Grammar Hub', `${P.codes.join(' and ')}: rules and exercises`]];
+    const v = [...new Set(ls.map(l => l.v).filter(Boolean))]; if (v.length) rows.push(['Vocabulary', v.join(' · ')]);
+    rows.push(['Workbook', P.codes.join(' and ')]);
+    if (P.skip) rows.push(['Short of time', P.skip]);
+    return rows; };
+  const autoHw = P => P.hw || P.codes.map(c => { const s = D(P.level, 'SEED'); const h = s && s.plans && s.plans[c] && s.plans[c].hw; return h ? `${c}: ${String(h).split('\n')[0]}` : ''; }).filter(Boolean).join(' ') || `Grammar Hub ${P.codes.join(' + ')} exercises, then write 6 true sentences with today’s grammar.`;
+  const autoPlan = P => {
+    if (P.plan) return P.plan;
+    const ls = P.codes.map(c => lessonOf(P.level, c)), out = [], mg = P.magic || [];
+    if (mg[0]) out.push({ m: mg[0].m || 5, t: mg[0].t, d: mg[0].d, p: 'speak', say: P.hook });
+    const blocks = (P.blocks || []).filter(b => b.type !== 'pick');
+    P.codes.forEach((c, i) => { const l = ls[i];
+      if (l) out.push({ m: P.codes.length > 1 ? 8 : 12, t: `Book ${c} p.${l.p}`, d: `${l.t}: ${l.o}. Pre-teach 3–4 words, then the listening or reading with the 5 steps.`, p: 'read' });
+      const b = blocks[i] || (i === P.codes.length - 1 ? blocks.slice(i) : [])[0];
+      if (b) out.push({ m: P.codes.length > 1 ? 10 : 14, t: b.t, d: b.plan || b.lead || '', p: 'grammar', say: b.say }); });
+    blocks.slice(P.codes.length).forEach(b => out.push({ m: 8, t: b.t, d: b.plan || b.lead || '', p: 'grammar', say: b.say }));
+    if (P.blocks && P.blocks.some(b => b.type === 'pick')) out.push({ m: 6, t: 'Which one?', d: 'Put the choice game on the screen. Teams answer in turns; ask “why?” each time.', p: 'grammar' });
+    if (P.build && P.build.length) out.push({ m: 7, t: 'Build it', d: 'Teams take turns on the screen. The team that builds the sentence says it out loud.', p: 'grammar' });
+    if (P.life && P.life.length) out.push({ m: 8, t: 'Real-life role play', d: `Pairs choose a situation (${P.life.slice(0, 3).map(x => x.t.toLowerCase()).join(', ')}…) and act it with today’s grammar.`, p: 'speak' });
+    out.push({ m: 4, t: 'Exit + homework', d: 'Exit ticket, then explain the homework and get a nod from everyone.', p: 'talk', say: P.exit });
+    return out; };
+  const autoBoard = P => {
+    if (P.board) return P.board;
+    const bl = (P.blocks || []).filter(b => b.type !== 'pick').slice(0, 2);
+    const col = b => ({ k: b.t, l: (b.board || [...(b.rules || []).map(r => r.ex.split(' · ')[0]), ...(b.cases || []).map(c => c.st[c.st.length - 1])]).slice(0, 3) });
+    return { cols: bl.length ? bl.map(col) : (P.map || []).map(m => ({ k: m.k, l: [m.ex] })), c: plain(P.mnemo || (bl[0] && bl[0].mnemo) || P.goal) }; };
+
+  /* ---------- the page ---------- */
   window.renderStudio = (app, id) => {
     css();
-    const P = window.STUDIO[id]; if (!P) return window.renderStudioIndex(app);
+    const P = window.STUDIO[id]; if (!P) { location.hash = '#/studio'; return; }
     const stu = sessionStorage.getItem('nl.sdStu') === '1';
     const here = window.LEVEL && LEVEL.id === P.level;
-    const J = P.jump, M = P.meter; P.mins = P.plan.reduce((a, b) => a + b.m, 0);
-    const S = [['map', 'Big idea'], ['jump', 'Questions'], ['meter', 'How often'], ['glue', 'Together'], ['build', 'Game'], ['f1', 'From F1'], ['life', 'Real life'], ['magic', 'Tricks & games', 1], ['traps', 'Mistakes'], ['check', 'Check', 1], ['plan', 'Lesson', 1], ['board', 'Board', 1], ['book', 'Book', 1]];
+    const ls = P.codes.map(c => lessonOf(P.level, c));
+    const u = ls[0] && ls[0].unit;
+    const plan = autoPlan(P); P.mins = plan.reduce((a, b) => a + b.m, 0);
+    const traps = autoTraps(P), ccq = autoCcq(P), board = autoBoard(P), book = autoBook(P);
+    const forms = P.codes.map(c => [c, gOf(P, c)]).filter(([, g]) => g && g.form && g.form.rows && g.form.rows.length);
+    const blocks = P.blocks || [];
+    // which roles appear: the legend shows only those
+    const used = new Set(); JSON.stringify(P).replace(/\{(\w):/g, (_, r) => used.add(r));
+    const legend = Object.keys(ROLE).filter(r => used.has(r) && r !== 'x').map(r => `<span><i style="background:${SW[r]}"></i>${r === 'v' ? '<u>' : ''}${esc((P.legend || {})[r] || ROLE[r])}${r === 'v' ? '</u>' : ''}</span>`).join('');
+    const S = [['map', 'Big idea'], ...blocks.map((b, i) => ['b' + i, b.nav || b.t, b.teacher]), ...(forms.length ? [['form', 'Form']] : []),
+      ...(P.pairs && P.pairs.length ? [['pairs', P.codes.length > 1 ? 'Together' : 'Say it']] : []), ...(P.build && P.build.length ? [['build', 'Game']] : []),
+      ...(P.review && P.review.length ? [['review', 'From ' + (BELOW[P.level] || 'before')]] : []), ...(P.life && P.life.length ? [['life', 'Real life']] : []),
+      ...(P.magic && P.magic.length ? [['magic', 'Tricks & games', 1]] : []), ...(traps.length ? [['traps', 'Mistakes']] : []), ['check', 'Check', 1], ['plan', 'Lesson', 1], ['board', 'Board', 1], ['book', 'Book', 1]];
     let n = 0; const H = (k, t, lead, tch) => `<section id="sd-${k}"${tch ? ' data-t' : ''}><h2><span class="n">${++n}</span>${t}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}`;
+    const fsb = `<button class="fsb" aria-label="Full screen">${ic('screens')}</button>`;
+
+    const blockHTML = (b, i) => {
+      if (b.type === 'machine') return `${H('b' + i, esc(b.t), b.lead ? fmt(b.lead) : '', b.teacher)}
+        ${b.formula ? `<div class="formula">${b.formula.map(([r, t]) => `<span class="${r}">${esc(t)}</span>`).join('<i>+</i>')}</div>` : ''}
+        <div class="jm fsable" data-b="${i}">${fsb}<div class="tabs2">${b.cases.map((c, k) => `<button data-c="${k}">${esc(c.l)}${c.tag ? `<span class="f1tag">${esc(c.tag)}</span>` : ''}</button>`).join('')}</div>
+          <div class="stage" aria-live="polite"></div><div class="say"></div><div class="steps3"></div>
+          <div class="ctl"><button class="mb">Back</button><button class="go mg2">Next</button></div></div>
+        ${b.helpers ? `<div class="helpers">${b.helpers.map(([k, a]) => `<div><span class="k">${esc(k)}</span>${a.map(x => `<b>${esc(x)}</b>`).join('')}</div>`).join('')}</div>` : ''}
+        ${b.tricks ? `<div class="tricks">${b.tricks.map(t => `<div class="trick"><b>${ic('star')} ${esc(t.t)}</b><p>${fmt(t.d)}</p></div>`).join('')}</div>` : ''}
+        ${rulesHTML(b)}</section>`;
+      if (b.type === 'scale') return `${H('b' + i, esc(b.t), b.lead ? fmt(b.lead) : '', b.teacher)}
+        <div class="card2" data-b="${i}"><div class="meter">${b.items.map(([w, p], k) => `<button class="mrow${(b.neu || []).includes(w) ? ' new' : ''}" data-i="${k}"><b>${esc(w)}</b><span class="mb"><i style="width:${Math.max(p, 2)}%"></i></span><small>${b.unit === '' ? '' : p + (b.unit || '%')}</small></button>`).join('')}</div>
+          <div class="live"></div>
+          ${b.hand ? `<div class="hand"><span class="k" style="align-self:center">${esc(b.handT || 'Hand meter')}</span>${b.hand.map(([a, c]) => `<span>${esc(a)} ${esc(c)}</span>`).join('')}</div>` : ''}</div>
+        ${rulesHTML(b)}</section>`;
+      if (b.type === 'pick') return `${H('b' + i, esc(b.t), b.lead ? fmt(b.lead) : 'Read the sentence, choose, then ask “why?”.', b.teacher)}
+        <div class="pk fsable" data-b="${i}">${fsb}<div class="bgtop"><span class="pkn"></span><span class="pks" style="color:var(--green)"></span></div>
+          <div class="pkq"></div><div class="pko"></div><div class="pkw"></div>
+          <div class="ctl"><button class="pkr">Again</button><button class="go pkx">Next</button></div></div></section>`;
+      return `${H('b' + i, esc(b.t), b.lead ? fmt(b.lead) : '', b.teacher)}${rulesHTML(b)}</section>`;
+    };
+    const rulesHTML = b => `${b.rules ? `<div class="rules3">${b.rules.map(r => `<div class="rule"><span class="k">${esc(r.k)}</span><div class="ex">${fmt(r.ex)}</div>${r.no ? `<div class="no">Not: <s>${esc(r.no)}</s></div>` : ''}</div>`).join('')}</div>` : ''}
+      ${b.mnemo ? `<div class="mnemo">${fmt(b.mnemo)}</div>` : ''}
+      ${b.phr ? `<div class="phr">${b.phr.map(([a, c]) => `<span><b>${esc(a)}</b> ${esc(c || '')}</span>`).join('')}</div>` : ''}`;
+
+    const mapCls = P.map.length === 1 ? ' one' : P.map.length === 3 ? ' two3' : '';
     app.innerHTML = `<div class="sd${stu ? ' stu' : ''}" style="--uh:${hueOf(P.unit)}">
       <div class="hz"><a class="crumb" href="#/studio">‹ Grammar Studio</a>
         <h1>${esc(P.t)}</h1><p>${esc(P.sub)}</p>
-        <div class="chips">${P.draft ? '<span class="draft">Draft</span>' : ''}<span>${P.grade} · Unit ${P.unit} ${esc(P.unitT)}</span><span>${esc(P.pages)} · ${esc(P.hub)}</span><span data-t>${P.mins} min</span>
+        <div class="chips">${P.heavy ? '<span class="draft">Big topic · its own page</span>' : P.codes.length > 1 ? `<span class="draft">${P.codes.length} lessons · one page</span>` : ''}<span>${P.grade} · Unit ${P.unit}${u ? ' ' + esc(u.t) : ''}</span>${ls[0] ? `<span>SB p.${ls[0].p}–${(ls[ls.length - 1] || ls[0]).p + 1}</span>` : ''}<span data-t>${P.mins} min</span>
           ${here ? P.codes.map(c => `<a data-t href="#/lesson/${c}">Plan ${c} ›</a>`).join('') : ''}</div>
         <div class="hrow"><button id="sdStu">${ic(stu ? 'teach' : 'screens')} ${stu ? 'Back to teacher view' : 'Student view (for the screen)'}</button></div></div>
       <div class="goal"><small>Today’s goal</small>${esc(P.goal)}</div>
-      ${P.brief ? `<div class="brief" data-t><span class="k">${ic('bulb')} If you read only this</span><ol>${P.brief.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
-      <nav class="toc">${S.map(([k, t, tch]) => `<a href="#sd-${k}" data-k="${k}"${tch ? ' data-t' : ''}>${t}</a>`).join('')}</nav>
+      ${P.brief ? `<div class="brief" data-t><span class="k">${ic('bulb')} If you read only this</span><ol>${P.brief.map(x => `<li>${fmt(x)}</li>`).join('')}</ol></div>` : ''}
+      <nav class="toc">${S.map(([k, t, tch]) => `<a href="#sd-${k}" data-k="${k}"${tch ? ' data-t' : ''}>${esc(t)}</a>`).join('')}</nav>
 
-      ${H('map', 'The big idea', `Unit ${P.unit} is “${esc(P.unitT)}”: how we meet people and get to know them. Two lessons, one story.`)}
-        <div class="map">${P.map.map((m, i) => `${i ? '<div class="ar">→</div>' : ''}<div class="nd"><span class="c">${m.c} · ${esc(m.g)}</span><b>${esc(m.k)}</b><p>${esc(m.t)}</p><div class="ex">${fmt(m.ex)}</div></div>`).join('')}</div>
-        <div class="glue"><span class="k">Put them together</span>${fmt(P.glue)}</div>
-        <div class="legend"><span><i style="background:var(--c-w)"></i>question word</span><span><i style="background:var(--c-h)"></i>helper</span><span><i style="background:var(--c-s)"></i>subject</span><span><i style="background:var(--text)"></i><u>main verb</u></span><span><i style="background:var(--green)"></i>how often</span></div>
+      ${H('map', 'The big idea', P.idea ? fmt(P.idea) : '')}
+        <div class="map${mapCls}">${P.map.map((m, i) => `${i ? '<div class="ar">→</div>' : ''}<div class="nd">${m.c ? `<span class="c">${esc(m.c)}${m.g ? ' · ' + esc(m.g) : ''}</span>` : ''}<b>${esc(m.k)}</b><p>${fmt(m.t)}</p><div class="ex">${fmt(m.ex)}</div></div>`).join('')}</div>
+        ${P.glue ? `<div class="glue"><span class="k">${P.codes.length > 1 ? 'Put them together' : 'In one sentence'}</span>${fmt(P.glue)}</div>` : ''}
+        ${legend ? `<div class="legend">${legend}</div>` : ''}
       </section>
 
-      ${H('jump', 'Questions: the Jump', 'Every question is one move: the helper jumps in front of the subject. Pick a tense and press the button.')}
-        <div class="formula">${J.formula.map(([r, t]) => `<span class="${r}">${t}</span>`).join('<i>+</i>')}</div>
-        <div class="jm fsable"><button class="fsb" aria-label="Full screen">${ic('screens')}</button><div class="tabs2">${J.cases.map((c, i) => `<button data-c="${i}">${esc(c.l)}<span class="f1tag">${c.f1}</span></button>`).join('')}</div>
-          <div class="stage" id="sdStage" aria-live="polite"></div>
-          <div class="say" id="sdSay"></div>
-          <div class="steps3" id="sdDots"><i></i><i></i><i></i></div>
-          <div class="ctl"><button id="sdBack">Back</button><button class="go" id="sdGo">Make it a question</button></div></div>
-        <div class="helpers">${J.helpers.map(([k, a]) => `<div><span class="k">Helpers · ${k}</span>${a.map(x => `<b>${x}</b>`).join('')}</div>`).join('')}</div>
-        <div class="tricks">${J.tricks.map(t => `<div class="trick"><b>${ic('star')} ${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join('')}</div>
-      </section>
+      ${blocks.map(blockHTML).join('')}
 
-      ${H('meter', 'How often: the meter', 'In F1 (3.2) they learned always, usually, often, sometimes, hardly ever, never, and where they go. Today: three new words and the phrases. Tap a word.')}
-        <div class="card2"><div class="meter">${M.words.map(([w, p], i) => `<button class="mrow${['normally', 'occasionally', 'rarely'].includes(w) ? ' new' : ''}" data-i="${i}"><b>${w}</b><span class="mb"><i style="width:${Math.max(p, 2)}%"></i></span><small>${p}%</small></button>`).join('')}</div>
-          <div class="live" id="sdLive"></div>
-          <div class="hand"><span class="k" style="align-self:center">Hand meter</span>${M.hand.map(([a, b]) => `<span>${a} ${b}</span>`).join('')}</div></div>
-        <div class="rules3">${M.rules.map(r => `<div class="rule"><span class="k">${esc(r.k)}</span><div class="ex">${fmt(r.ex)}</div><div class="no">Not: <s>${esc(r.no)}</s></div></div>`).join('')}</div>
-        <div class="mnemo">${esc(M.mnemo)}</div>
-        <div class="phr">${M.phrases.map(([a, b]) => `<span><b>${a}</b> ${b}</span>`).join('')}</div>
-      </section>
+      ${forms.length ? `${H('form', 'The form at a glance', 'The whole pattern in one table. Copy it, or point at it while they practise.')}
+        ${forms.map(([c, g]) => `<div class="ft">${forms.length > 1 ? `<div class="cap">${c} · ${esc(g.t)}</div>` : ''}<table><tr>${g.form.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${g.form.rows.map(r => `<tr>${r.map(x => `<td>${gmark(x)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('')}</section>` : ''}
 
-      ${H('glue', 'Both together', 'The real conversation: a 1.1 question, a 1.2 answer. Read them in pairs, then make your own.')}
-        <div class="qa">${P.pairs.map(([q, a]) => `<div><p>${fmt(q)}</p><p>${fmt(a)}</p></div>`).join('')}</div>
-      </section>
+      ${P.pairs && P.pairs.length ? `${H('pairs', P.codes.length > 1 ? 'Both together' : 'Say it', P.pairsLead || (P.codes.length > 1 ? `The real conversation: ${P.codes[0]} and ${P.codes[P.codes.length - 1]} in one exchange. Read them in pairs, then make your own.` : 'Read them in pairs, then change the words and make your own.'))}
+        <div class="qa">${P.pairs.map(([q, a]) => `<div><p>${fmt(q)}</p>${a ? `<p>${fmt(a)}</p>` : ''}</div>`).join('')}</div></section>` : ''}
 
-      ${H('build', 'Build it', 'A game for the class: tap the pieces in the right order. Put it on the screen and let teams take turns.')}
-        <div class="bg2 fsable"><button class="fsb" aria-label="Full screen">${ic('screens')}</button><div class="bgtop"><span id="bgN"></span><span id="bgS"></span></div>
-          <div class="bgans" id="bgA"></div><div class="bgpool" id="bgP"></div>
-          <div class="bgmsg" id="bgM"></div>
-          <div class="ctl"><button id="bgR">Reset</button><button class="go" id="bgX">Skip</button></div></div>
-      </section>
+      ${P.build && P.build.length ? `${H('build', 'Build it', 'A game for the class: tap the pieces in the right order. Put it on the screen and let teams take turns.')}
+        <div class="bg2 fsable">${fsb}<div class="bgtop"><span id="bgN"></span><span id="bgS"></span></div>
+          <div class="bgans" id="bgA"></div><div class="bgpool" id="bgP"></div><div class="bgmsg" id="bgM"></div>
+          <div class="ctl"><button id="bgR">Reset</button><button class="go" id="bgX">Skip</button></div></div></section>` : ''}
 
-      ${H('f1', 'Remember from F1', 'Everything today grows from these F1 lessons. Ask the question on each card as a 30-second warm-up.')}
-        <div class="f1">${P.f1.map(f => `<div><span class="c">F1 ${f.c}</span><b>${esc(f.t)}</b><div class="ex">${fmt(f.ex)}</div><div class="q">Ask: “${esc(f.q)}”</div></div>`).join('')}</div>
-      </section>
+      ${P.review && P.review.length ? `${H('review', `Remember from ${BELOW[P.level] || 'earlier units'}`, 'Today grows from these. Ask the question on each card as a 30-second warm-up.')}
+        <div class="f1">${P.review.map(f => `<div><span class="c">${esc(f.c)}</span><b>${esc(f.t)}</b><div class="ex">${fmt(f.ex)}</div>${f.q ? `<div class="q">Ask: “${esc(f.q)}”</div>` : ''}</div>`).join('')}</div></section>` : ''}
 
-      ${H('life', 'In real life', 'Where students will really use this, here in Uzbekistan and online.')}
-        <div class="life">${P.life.map(l => `<div><b>${esc(l.t)}</b>${l.l.map(x => `<p>${esc(x)}</p>`).join('')}</div>`).join('')}</div>
-      </section>
+      ${P.life && P.life.length ? `${H('life', 'In real life', 'Where students will really use this, here in Uzbekistan and online.')}
+        <div class="life">${P.life.map(l => `<div><b>${esc(l.t)}</b>${l.l.map(x => `<p>${fmt(x)}</p>`).join('')}</div>`).join('')}</div></section>` : ''}
 
-      ${H('magic', 'Tricks & games', 'Short, no-stress activities. Pick two or three.', 1)}
-        <div class="magic">${P.magic.map(g => `<div class="mg"><b>${esc(g.t)}</b><div class="meta"><span>${g.m} min</span><span>prep: ${esc(g.prep)}</span></div><p>${esc(g.d)}</p></div>`).join('')}</div>
-      </section>
+      ${P.magic && P.magic.length ? `${H('magic', 'Tricks & games', 'Short, no-stress activities. Pick two or three.', 1)}
+        <div class="magic">${P.magic.map(g => `<div class="mg"><b>${esc(g.t)}</b><div class="meta"><span>${g.m} min</span><span>prep: ${esc(g.prep || 'none')}</span></div><p>${fmt(g.d)}</p></div>`).join('')}</div></section>` : ''}
 
-      ${H('traps', 'Mistakes to catch', 'Tap a card to see the fix.')}
-        <div class="traps2">${P.traps.map(([w, r, y]) => `<button class="tp"><span class="in"><span class="fa"><span>✗ ${esc(w)}</span><small>Tap to fix</small></span><span class="ba"><span>✓ ${fmt(r)}</span><small>${esc(y)}</small></span></span></button>`).join('')}</div>
-      </section>
+      ${traps.length ? `${H('traps', 'Mistakes to catch', 'Tap a card to see the fix.')}
+        <div class="traps2">${traps.map(([w, r, y]) => `<button class="tp"><span class="in"><span class="fa"><span>✗ ${esc(plain(w))}</span><small>Tap to fix</small></span><span class="ba"><span>✓ ${gmark(r)}</span><small>${esc(plain(y))}</small></span></span></button>`).join('')}</div></section>` : ''}
 
       ${H('check', 'Check they got it', 'Ask, wait, then tap to see the answer you want to hear.', 1)}
-        <div class="ccq">${P.ccq.map(([q, a]) => `<button>${esc(q)}<em>${esc(a)}</em></button>`).join('')}</div>
-        <div class="exit"><span class="k">Exit ticket</span><br>${esc(P.exit)}</div>
-      </section>
+        ${ccq.length ? `<div class="ccq">${ccq.map(([q, a]) => `<button>${esc(plain(q))}<em>${esc(a)}</em></button>`).join('')}</div>` : ''}
+        <div class="exit"><span class="k">Exit ticket</span><br>${fmt(P.exit || 'Tell your partner one true sentence with today’s grammar. Your partner checks it.')}</div></section>
 
-      ${H('plan', `Your ${P.mins}-minute lesson`, 'Follow it top to bottom. Short on time? Keep the last block: it ties everything together.', 1)}
-        <div class="tline">${(() => { let t = 0; return P.plan.map(b => { const s = t; t += b.m; return `<div class="tb ${b.p}"><span class="m"><b>${s}′</b>${b.m} min</span><div><strong>${esc(b.t)}</strong><p>${esc(b.d)}</p>${b.say ? `<p class="tsay">Say: “${esc(b.say)}”</p>` : ''}</div></div>`; }).join(''); })()}</div>
+      ${H('plan', `Your ${P.mins}-minute lesson`, 'Follow it top to bottom. Short on time? Keep the game and the exit ticket.', 1)}
+        <div class="tline">${(() => { let t = 0; return plan.map(b => { const s = t; t += b.m; return `<div class="tb ${b.p}"><span class="m"><b>${s}′</b>${b.m} min</span><div><strong>${esc(b.t)}</strong>${b.d ? `<p>${fmt(b.d)}</p>` : ''}${b.say ? `<p class="tsay">Say: “${fmt(b.say)}”</p>` : ''}</div></div>`; }).join(''); })()}</div>
         <p class="lead" style="margin-top:14px"><b>Every listening and reading, the same 5 steps:</b></p>
-        <div class="five">${P.steps5.map(x => `<div>${esc(x)}</div>`).join('')}</div>
-      </section>
+        <div class="five">${['Pre-teach 3–4 words.', 'Give the task BEFORE they listen or read.', 'Once for gist, once for detail.', 'Pairs check first.', 'Class check: “Why? Where did you hear it?”'].map(x => `<div>${x}</div>`).join('')}</div></section>
 
-      ${H('board', 'On the board', 'Left: questions. Right: how often. Middle: the glue.', 1)}
-        <div class="bd"><div><span class="k">1.1 Questions</span>${P.board.l.map(x => `<div>${fmt(x)}</div>`).join('')}</div><div><span class="k">1.2 How often</span>${P.board.r.map(x => `<div>${fmt(x)}</div>`).join('')}</div><div class="ctr">${esc(P.board.c)}</div></div>
-      </section>
+      ${H('board', 'On the board', 'Copy this before class. Keep the colours all lesson.', 1)}
+        <div class="bd">${board.cols.map(c => `<div><span class="k">${esc(c.k)}</span>${c.l.map(x => `<div>${fmt(x)}</div>`).join('')}</div>`).join('')}${board.c ? `<div class="ctr">${fmt(board.c)}</div>` : ''}</div></section>
 
       ${H('book', 'In the book', 'Where everything is.', 1)}
-        <div class="bk">${P.book.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
-        <div class="hwk"><b>Homework</b><br>${esc(P.hw)}</div>
-      </section>
+        <div class="bk">${book.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
+        <div class="hwk"><b>Homework</b><br>${esc(autoHw(P))}</div></section>
     </div>`;
 
-    // --- the Jump machine ---
-    let ci = 0, st = 0;
-    const stage = app.querySelector('#sdStage'), say = app.querySelector('#sdSay'), go = app.querySelector('#sdGo');
-    const drawJ = (anim) => {
-      const c = J.cases[ci], seq = [c.S, c.Q, c.W][st];
-      const before = {}; if (anim) stage.querySelectorAll('.tile').forEach(el => before[el.dataset.k] = el.getBoundingClientRect());
-      stage.innerHTML = seq.map((t, i) => `<span class="tile ${t[0]}" data-k="${t[0] === 'o' ? 'o' : t[0]}">${esc(t[1])}</span>`).join(' ');
-      say.innerHTML = fmt(c.say[st]).replace(/(“[^”]+”)/g, '<b>$1</b>');
-      app.querySelectorAll('#sdDots i').forEach((d, i) => d.classList.toggle('on', i <= st));
-      go.textContent = ['Make it a question', 'Add a Wh- word', 'Start again'][st];
-      app.querySelectorAll('.jm .tabs2 button').forEach((b, i) => b.classList.toggle('on', i === ci));
-      const on = app.querySelector('.jm .tabs2 button.on'); if (on) on.parentNode.scrollTo({ left: on.offsetLeft - 40, behavior: 'smooth' });
-      if (!anim || still()) return;
-      stage.querySelectorAll('.tile').forEach(el => { const b = before[el.dataset.k], a = el.getBoundingClientRect();
-        if (b) { const dx = b.left - a.left, dy = b.top - a.top; if (Math.abs(dx) + Math.abs(dy) < 1) return;
-          const jumpy = el.dataset.k === 'h' && dx > 0;
-          el.animate(jumpy ? [{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2 - 46}px) rotate(-8deg)`, offset: .5 }, { transform: 'none' }]
-                           : [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: jumpy ? 620 : 480, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
-        else el.animate([{ opacity: 0, transform: 'scale(.4) translateY(-20px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160, easing: 'cubic-bezier(.2,.8,.2,1.3)', fill: 'backwards' }); });
-      if (c.steal && st === 1 && before.v) { const h = stage.querySelector('[data-k="h"]').getBoundingClientRect(), tk = document.createElement('span');
-        tk.className = 'sd-steal'; tk.textContent = c.steal; document.body.appendChild(tk);
-        const x0 = before.v.left + before.v.width - 20, y0 = before.v.top - 6, x1 = h.left + h.width - 24, y1 = h.top - 14;
-        tk.animate([{ transform: `translate(${x0}px,${y0}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x0}px,${y0 - 18}px) scale(1.1)`, opacity: 1, offset: .2 },
-          { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 70}px) scale(1.1)`, offset: .6 }, { transform: `translate(${x1}px,${y1}px) scale(.8)`, opacity: 1, offset: .92 }, { transform: `translate(${x1}px,${y1}px) scale(.5)`, opacity: 0 }],
-          { duration: 1100, delay: 250, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).finished.then(() => tk.remove(), () => tk.remove()); }
-      if (window.NL && NL.sfx) NL.sfx(st === 1 ? 'pop' : 'soft');
-    };
-    app.querySelectorAll('.jm .tabs2 button').forEach(b => b.onclick = () => { ci = +b.dataset.c; st = 0; drawJ(false); });
-    go.onclick = () => { st = (st + 1) % 3; drawJ(st !== 0); };
-    app.querySelector('#sdBack').onclick = () => { st = Math.max(0, st - 1); drawJ(true); };
-    drawJ(false);
+    // ---------- machines: each case is a row of stages; tiles that stay keep their identity and glide ----------
+    app.querySelectorAll('.jm[data-b]').forEach(box => {
+      const b = blocks[+box.dataset.b]; let uid = 0;
+      const chains = b.cases.map(c => { let prev = []; return c.st.map(s => { const used = new Set();
+        const cur = toks(s).map(([r, t]) => { const p = prev.find(x => !used.has(x.k) && x.t.toLowerCase() === t.toLowerCase() && r !== '.') || prev.find(x => !used.has(x.k) && x.r === r && r !== 'o' && r !== '.') || (r === '.' && prev.find(x => x.r === '.'));
+          const k = p ? p.k : 'k' + (++uid); used.add(k); return { r, t, k }; }); prev = cur; return cur; }); });
+      let ci = 0, st = 0;
+      const stage = box.querySelector('.stage'), say = box.querySelector('.say'), go = box.querySelector('.mg2'), dots = box.querySelector('.steps3');
+      const draw = anim => { const c = b.cases[ci], seq = chains[ci][st], N = c.st.length;
+        const before = {}; if (anim) stage.querySelectorAll('[data-k]').forEach(el => before[el.dataset.k] = el.getBoundingClientRect());
+        const prevSeq = anim ? [...stage.querySelectorAll('[data-k]')].map(el => ({ k: el.dataset.k, r: el.dataset.r })) : [];
+        stage.innerHTML = seq.map(t => t.r === '.' ? `<span class="pn" data-k="${t.k}" data-r=".">${esc(t.t)}</span>` : `<span class="tile ${t.r}" data-k="${t.k}" data-r="${t.r}">${esc(t.t)}</span>`).join(' ');
+        say.innerHTML = c.say && c.say[st] ? fmt(c.say[st]).replace(/(“[^”]+”)/g, '<b>$1</b>') : '';
+        dots.innerHTML = Array.from({ length: N }, (_, i) => `<i class="${i <= st ? 'on' : ''}"></i>`).join('');
+        const lab = c.btn || b.btn || []; go.textContent = st === N - 1 ? 'Start again' : (lab[st] || 'Next');
+        box.querySelectorAll('.tabs2 button').forEach((x, i) => x.classList.toggle('on', i === ci));
+        const on = box.querySelector('.tabs2 button.on'); if (on) on.parentNode.scrollTo({ left: on.offsetLeft - 40, behavior: 'smooth' });
+        if (!anim || still()) return;
+        stage.querySelectorAll('[data-k]').forEach(el => { const bb = before[el.dataset.k], a = el.getBoundingClientRect();
+          if (bb) { const dx = bb.left - a.left, dy = bb.top - a.top; if (Math.abs(dx) + Math.abs(dy) < 1) return;
+            const jumpy = el.dataset.r !== 'o' && el.dataset.r !== '.' && dx > 30;
+            el.animate(jumpy ? [{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2 - 46}px) rotate(-8deg)`, offset: .5 }, { transform: 'none' }]
+              : [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: jumpy ? 620 : 480, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+          else el.animate([{ opacity: 0, transform: 'scale(.4) translateY(-20px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160, easing: 'cubic-bezier(.2,.8,.2,1.3)', fill: 'backwards' }); });
+        const sl = c.steal && (typeof c.steal === 'string' ? { t: c.steal, at: 1 } : c.steal);
+        if (sl && st === sl.at) { const fromK = prevSeq.find(x => x.r === (sl.from || 'v')), to = stage.querySelector(`[data-r="${sl.to || 'h'}"]`);
+          if (fromK && before[fromK.k] && to) { const f = before[fromK.k], h = to.getBoundingClientRect(), tk = document.createElement('span');
+            tk.className = 'sd-steal'; tk.textContent = sl.t; document.body.appendChild(tk);
+            const x0 = f.left + f.width - 20, y0 = f.top - 6, x1 = h.left + h.width - 24, y1 = h.top - 14;
+            tk.animate([{ transform: `translate(${x0}px,${y0}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x0}px,${y0 - 18}px) scale(1.1)`, opacity: 1, offset: .2 },
+              { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 70}px) scale(1.1)`, offset: .6 }, { transform: `translate(${x1}px,${y1}px) scale(.8)`, opacity: 1, offset: .92 }, { transform: `translate(${x1}px,${y1}px) scale(.5)`, opacity: 0 }],
+              { duration: 1100, delay: 250, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).finished.then(() => tk.remove(), () => tk.remove()); } }
+        sfx(st === 1 ? 'pop' : 'soft'); };
+      box.querySelectorAll('.tabs2 button').forEach(x => x.onclick = () => { ci = +x.dataset.c; st = 0; draw(false); });
+      go.onclick = () => { st = (st + 1) % b.cases[ci].st.length; draw(st !== 0); };
+      box.querySelector('.mb').onclick = () => { st = Math.max(0, st - 1); draw(true); };
+      draw(false);
+    });
 
-    // --- the meter ---
-    const live = app.querySelector('#sdLive');
-    const pick = i => { const [w] = M.words[i]; app.querySelectorAll('.mrow').forEach((r, k) => r.classList.toggle('on', k === i));
-      live.innerHTML = `<div>${fmt(`{s:I} {f:${w}} {v:read} blogs.`)}</div><div>${fmt(`{s:She} {h:is} {f:${w}} late.`)}</div>`; };
-    app.querySelectorAll('.mrow').forEach(r => r.onclick = () => { pick(+r.dataset.i); if (window.NL && NL.sfx) NL.sfx('soft'); });
-    pick(3);
+    // ---------- scales ----------
+    app.querySelectorAll('.card2[data-b]').forEach(box => {
+      const b = blocks[+box.dataset.b], live = box.querySelector('.live');
+      const pick = i => { const [w] = b.items[i]; box.querySelectorAll('.mrow').forEach((r, k) => r.classList.toggle('on', k === i));
+        live.innerHTML = (b.items[i][2] || b.frames || []).map(f => `<div>${fmt(f.replace(/\$/g, w))}</div>`).join(''); };
+      box.querySelectorAll('.mrow').forEach(r => r.onclick = () => { pick(+r.dataset.i); sfx('soft'); });
+      pick(Math.min(b.start ?? 3, b.items.length - 1));
+    });
 
-    // --- Build it ---
-    const BQ = P.build.map((x, i) => i).sort(() => Math.random() - .5); let bi = 0, got = 0, picked = [], done = false;
-    const bA = app.querySelector('#bgA'), bP = app.querySelector('#bgP'), bM = app.querySelector('#bgM'), bX = app.querySelector('#bgX');
-    const sentence = () => P.build[BQ[bi % BQ.length]];
-    let pool = [];
-    const newRound = () => { const sn = sentence(); pool = sn.map((t, i) => ({ t, i })).filter(x => x.t[1] !== '?' && x.t[1] !== '.');
-      for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
-      const bad = () => pool.every((x, k) => x.i === k) || (pool.length > 2 && pool.every((x, k) => x.i === pool.length - 1 - k));
-      for (let g = 0; g < 20 && pool.length > 1 && bad(); g++) pool.push(pool.shift()), g > 3 && pool.sort(() => Math.random() - .5);
-      picked = []; done = false; bM.textContent = ''; bM.className = 'bgmsg'; bX.textContent = 'Skip'; drawB(); };
-    const end = () => { const l = sentence().slice(-1)[0][1]; return l === '?' || l === '.' ? l : ''; };
-    const drawB = () => { app.querySelector('#bgN').textContent = `${(bi % BQ.length) + 1} / ${BQ.length}`; app.querySelector('#bgS').textContent = got ? `${got} right` : '';
-      bA.innerHTML = picked.length ? picked.map((x, k) => `<button class="tile ${x.t[0]}" data-a="${k}">${esc(x.t[1])}</button>`).join('') + (picked.length === pool.length ? `<span class="bgend">${end()}</span>` : '') : '<span class="bgph">Tap the pieces below</span>';
-      bP.innerHTML = pool.map((x, k) => picked.includes(x) ? `<span class="tile ghost">${esc(x.t[1])}</span>` : `<button class="tile ${x.t[0]}" data-p="${k}">${esc(x.t[1])}</button>`).join('');
-      bP.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (done) return; picked.push(pool[+b.dataset.p]); NL.sfx && NL.sfx('tick', picked.length); drawB(); if (picked.length === pool.length) check(); });
-      bA.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (done) return; picked.splice(+b.dataset.a, 1); NL.sfx && NL.sfx('untick', 1); bM.textContent = ''; bM.className = 'bgmsg'; drawB(); }); };
-    const check = () => { const ok = picked.every((x, k) => x.i === k) || picked.map(x => x.t[1]).join(' ') === pool.slice().sort((a, b) => a.i - b.i).map(x => x.t[1]).join(' ');
-      if (ok) { done = true; got++; bM.textContent = ['Perfect!', 'Yes! That’s it.', 'Great!', 'Spot on.'][got % 4]; bM.className = 'bgmsg ok'; bX.textContent = 'Next';
-        const r = bA.getBoundingClientRect(); NL.sfx && NL.sfx('done'); NL.burst && !still() && NL.burst(r.left + r.width / 2, r.top + r.height / 2); drawB(); }
-      else { const first = picked.findIndex((x, k) => x.i !== k), want = pool.find(x => x.i === first);
-        bM.textContent = want && want.t[0] === 'h' ? 'Look again: where does the helper go?' : want && (want.t[0] === 'f') ? 'Look again: before the verb, after be.' : want && want.t[0] === 'w' ? 'Question word first!' : 'Almost. Tap a piece to take it back.';
-        bM.className = 'bgmsg no'; NL.sfx && NL.sfx('clunk'); if (!still()) bA.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 360 }); } };
-    bX.onclick = () => { bi++; newRound(); };
-    app.querySelector('#bgR').onclick = () => { picked = []; done = false; bM.textContent = ''; bM.className = 'bgmsg'; drawB(); };
-    newRound();
+    // ---------- pick games: one sentence, two or three choices, a reason ----------
+    app.querySelectorAll('.pk[data-b]').forEach(box => {
+      const b = blocks[+box.dataset.b]; let Q = [], qi = 0, got = 0, done = false;
+      const q = box.querySelector('.pkq'), o = box.querySelector('.pko'), w = box.querySelector('.pkw'), nx = box.querySelector('.pkx');
+      const shuffle = () => { Q = b.items.map((_, i) => i).sort(() => Math.random() - .5); qi = 0; got = 0; };
+      const draw = () => { const [s, opts, ans, why] = b.items[Q[qi]]; done = false;
+        box.querySelector('.pkn').textContent = `${qi + 1} / ${Q.length}`; box.querySelector('.pks').textContent = got ? `${got} right` : '';
+        q.innerHTML = fmt(s).replace('___', '<span class="gap">&nbsp;</span>'); w.textContent = ''; nx.textContent = 'Skip';
+        o.innerHTML = opts.map((x, k) => `<button data-o="${k}">${esc(x)}</button>`).join('');
+        o.querySelectorAll('button').forEach(x => x.onclick = () => { if (done) return; const k = +x.dataset.o;
+          if (k === ans) { done = true; got++; x.classList.add('ok'); const g = q.querySelector('.gap'); if (g) { g.textContent = opts[ans]; g.classList.add('ok'); }
+            w.innerHTML = why ? fmt(why) : 'Yes!'; nx.textContent = qi === Q.length - 1 ? 'Finish' : 'Next'; sfx('done');
+            const r = q.getBoundingClientRect(); if (window.NL && NL.burst && !still()) NL.burst(r.left + r.width / 2, r.top + r.height / 2); box.querySelector('.pks').textContent = `${got} right`; }
+          else { x.classList.add('no'); sfx('clunk'); w.textContent = 'Not this one. Look again.'; if (!still()) q.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], { duration: 320 }); } }); };
+      nx.onclick = () => { if (qi < Q.length - 1) { qi++; draw(); } else { q.innerHTML = `<span>${got} of ${Q.length} right. ${got >= Q.length * .8 ? 'Brilliant!' : 'Play again?'}</span>`; o.innerHTML = ''; w.textContent = ''; } };
+      box.querySelector('.pkr').onclick = () => { shuffle(); draw(); };
+      shuffle(); draw();
+    });
 
-    // --- full screen for the projector ---
+    // ---------- Build it ----------
+    if (P.build && P.build.length) {
+      const split = tk => { let t = tk.flatMap(x => x[0] === 'o' ? x[1].split(/\s+/).filter(Boolean).map(w => ['o', w]) : [x]);
+        const real = () => t.filter(x => x[0] !== '.').length;
+        while (real() > 8) { let best = -1; for (let k = 0; k < t.length - 1; k++) if (t[k][0] === 'o' && t[k + 1][0] === 'o') { best = k; break; } if (best < 0) break; t.splice(best, 2, ['o', t[best][1] + ' ' + t[best + 1][1]]); }
+        return t; };
+      const SN = P.build.map(s => split(typeof s === 'string' ? toks(s) : s));
+      const BQ = SN.map((x, i) => i).sort(() => Math.random() - .5); let bi = 0, got = 0, picked = [], done = false, pool = [];
+      const bA = app.querySelector('#bgA'), bP = app.querySelector('#bgP'), bM = app.querySelector('#bgM'), bX = app.querySelector('#bgX');
+      const sentence = () => SN[BQ[bi % BQ.length]];
+      const end = () => { const l = sentence().slice(-1)[0]; return l[0] === '.' || l[1] === '?' || l[1] === '.' ? l[1] : ''; };
+      const newRound = () => { pool = sentence().filter(t => t[0] !== '.' && t[1] !== '?' && t[1] !== '.').map((t, i) => ({ t, i }));
+        for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+        const bad = () => pool.every((x, k) => x.i === k);
+        for (let g = 0; g < 20 && pool.length > 1 && bad(); g++) pool.push(pool.shift());
+        picked = []; done = false; bM.textContent = ''; bM.className = 'bgmsg'; bX.textContent = 'Skip'; drawB(); };
+      const drawB = () => { app.querySelector('#bgN').textContent = `${(bi % BQ.length) + 1} / ${BQ.length}`; app.querySelector('#bgS').textContent = got ? `${got} right` : '';
+        bA.innerHTML = picked.length ? picked.map((x, k) => `<button class="tile ${x.t[0]}" data-a="${k}">${esc(x.t[1])}</button>`).join('') + (picked.length === pool.length ? `<span class="bgend">${end()}</span>` : '') : '<span class="bgph">Tap the pieces below</span>';
+        bP.innerHTML = pool.map((x, k) => picked.includes(x) ? `<span class="tile ghost">${esc(x.t[1])}</span>` : `<button class="tile ${x.t[0]}" data-p="${k}">${esc(x.t[1])}</button>`).join('');
+        bP.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (done) return; picked.push(pool[+b.dataset.p]); sfx('tick', picked.length); drawB(); if (picked.length === pool.length) check(); });
+        bA.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (done) return; picked.splice(+b.dataset.a, 1); sfx('untick', 1); bM.textContent = ''; bM.className = 'bgmsg'; drawB(); }); };
+      const HINT = Object.assign({ h: 'Look again: where does the helper go?', w: 'Question word first!', s: 'Who does it? Find the subject.', f: 'Look again: where does that word sit?' }, P.hints || {});
+      const check = () => { const want = pool.slice().sort((a, b) => a.i - b.i).map(x => x.t[1]).join(' ');
+        const ok = picked.map(x => x.t[1]).join(' ') === want;
+        if (ok) { done = true; got++; bM.textContent = ['Perfect!', 'Yes! That’s it.', 'Great!', 'Spot on.'][got % 4]; bM.className = 'bgmsg ok'; bX.textContent = 'Next';
+          const r = bA.getBoundingClientRect(); sfx('done'); window.NL && NL.burst && !still() && NL.burst(r.left + r.width / 2, r.top + r.height / 2); drawB(); }
+        else { const first = picked.findIndex((x, k) => pool.find(y => y.i === k).t[1] !== x.t[1]), w = pool.find(x => x.i === first);
+          bM.textContent = (w && HINT[w.t[0]]) || 'Almost. Tap a piece to take it back.'; bM.className = 'bgmsg no'; sfx('clunk');
+          if (!still()) bA.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 360 }); } };
+      bX.onclick = () => { bi++; newRound(); };
+      app.querySelector('#bgR').onclick = () => { picked = []; done = false; bM.textContent = ''; bM.className = 'bgmsg'; drawB(); };
+      newRound();
+    }
+
+    // ---------- full screen, flips, checks, view toggle, toc ----------
     app.querySelectorAll('.fsb').forEach(b => { const box = b.parentNode;
       if (!box.requestFullscreen) { b.remove(); return; }
       b.onclick = () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen().catch(() => {}); });
-
-    // --- flips, checks, view toggle, toc ---
     app.querySelectorAll('.tp').forEach(b => b.onclick = () => b.classList.toggle('flip'));
     app.querySelectorAll('.ccq button').forEach(b => b.onclick = () => b.classList.toggle('on'));
     app.querySelector('#sdStu').onclick = () => { sessionStorage.setItem('nl.sdStu', stu ? '0' : '1'); window.renderStudio(app, id); };

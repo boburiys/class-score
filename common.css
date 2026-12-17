@@ -1504,3 +1504,38 @@ html.mus-on .trk.on .trk-eq{opacity:1}
 .gbook .gtable table{table-layout:fixed}
 .gbook .gtable td,.gbook .gtable th{white-space:normal!important;overflow-wrap:break-word;vertical-align:top}
 @media (max-width:520px){.gbook .gtable table{font-size:13px}.gbook .gtable td,.gbook .gtable th{padding:6px 5px}}
+/* Course dropdown on Home (v1.33) */
+.crs-dd{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:700 13px/1 inherit;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.crs-dd:active{transform:scale(.94)}
+.crs-dd svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.crs-dd>svg:last-child{width:14px;height:14px;stroke-width:2.2;color:var(--muted);margin-left:-1px;transition:transform .2s}
+.crs-dd[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+@media (max-width:640px){.hctl .lvpick:has(+.crs-dd){margin-right:0}.hctl .crs-dd{margin-right:auto}}
+@media (max-width:420px){.crs-dd{padding:0 9px;font-size:12px}}
+.crs-pop{position:fixed;z-index:60;max-height:min(70vh,560px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:12px;transform-origin:top right;animation:crsIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes crsIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){.crs-pop{animation:none}}
+.crs-h{display:flex;flex-direction:column;gap:2px;padding:4px 6px 10px}
+.crs-h b{font-size:15px}.crs-h span{font-size:12px;color:var(--muted)}
+.crs-u{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.crs-u button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px;border-radius:12px;border:0;background:var(--card2);color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.crs-u button:active{transform:scale(.97)}
+.crs-u button.here{box-shadow:inset 0 0 0 2px hsl(var(--uh) 65% 50%)}
+.crs-n{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:800 13px/1 inherit;color:#fff;background:hsl(var(--uh) 62% 48%)}
+.crs-t{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.crs-t b{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crs-t i{display:block;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.crs-t em{display:block;height:100%;background:var(--green);border-radius:99px}
+.crs-map{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:700;font-size:14px;text-decoration:none}
+.crs-map svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* What's new 1.33: one visual story */
+.wnx .shero{margin-bottom:12px}
+.wnx-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.wnx-n div{background:var(--card2);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+.wnx-n .num{font-size:28px;line-height:1;font-weight:850;letter-spacing:-.5px}
+.wnx-n span{font-size:11px;color:var(--muted);font-weight:650;line-height:1.25}
+.wnx-l{display:flex;flex-direction:column;gap:10px;margin:0 2px 14px}
+.wnx-l p{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:14px;line-height:1.35}
+.wnx-l svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:-1px}
+.lvpick .lvgr{display:none}
+@media (max-width:640px){.hctl .lvpick .lvnm{display:none}.hctl .lvpick .lvgr{display:inline}}

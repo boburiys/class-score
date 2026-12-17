@@ -186,7 +186,7 @@ const VERSION = 2;
 const CRIT = ['H', 'HA', 'P', 'NT', 'M'];
 const CRIT_NAMES = { H: 'Homework', HA: 'Homework accuracy', P: 'Participation', NT: 'Note taking', M: 'Materials' };
 const DEMO_ID = 'demo-group';
-const DEMO_NAMES = ['Aziz', 'Malika', 'Timur', 'Sevara', 'Jasur', 'Dilnoza', 'Bekzod', 'Madina', 'Sardor', 'Zarina'];
+// v1.33: no Demo Group any more. Old phones lose it on load (see load()).
 
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 const pad = n => String(n).padStart(2, '0');
@@ -199,25 +199,7 @@ function blankRecord() { return { H: 0, HA: 0, P: 0, NT: 0, M: 0, absent: false,
 function makeGroup(name, names) {
   return { id: uid(), name, level: (window.LEVEL ? LEVEL.id : '1'), students: names.map(n => ({ id: uid(), name: n, active: true })), sessions: [] };
 }
-function seedData() {
-  const demo = makeGroup('Demo Group', DEMO_NAMES);
-  demo.id = DEMO_ID;
-  // a few past lessons so History and Stats have something to show
-  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  const d = new Date();
-  for (let back = 12, n = 0; back >= 2 && n < 5; back -= 2, n++) {
-    const day = new Date(d); day.setDate(d.getDate() - back);
-    const records = {};
-    demo.students.forEach((st, i) => {
-      const skill = 0.35 + (i % 5) * 0.13;
-      const v = () => (rnd() < skill ? 2 : rnd() < 0.6 ? 1 : 0);
-      records[st.id] = rnd() < 0.08 ? Object.assign(blankRecord(), { absent: true })
-        : { H: v(), HA: v(), P: v(), NT: v(), M: v(), absent: false, late: false, note: '' };
-    });
-    demo.sessions.push({ date: dateStr(day), records });
-  }
-  return { version: VERSION, settings: { currentGroupId: DEMO_ID }, groups: [demo] };
-}
+function seedData() { return { version: VERSION, settings: { currentGroupId: null }, groups: [] }; }
 // Future schema changes go here: if (data.version === 1) { ...; data.version = 2 }
 function migrate(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.groups)) throw new Error('Not a Class Score backup');
@@ -236,7 +218,8 @@ function migrate(data) {
   return data;
 }
 function load() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) { console.warn(e); }
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const d = migrate(JSON.parse(raw));
+    d.groups = d.groups.filter(g => g.id !== DEMO_ID); if (d.settings.currentGroupId === DEMO_ID) d.settings.currentGroupId = d.groups[0] ? d.groups[0].id : null; return d; } } catch (e) { console.warn(e); }
   return seedData();
 }
 let db = load();
@@ -433,13 +416,11 @@ function headerHtml(g) {
 function renderToday() {
   const g = group();
   const isToday = ui.date === today();
-  const onlyDemo = db.groups.every(x => x.id === DEMO_ID);
   app.innerHTML = headerHtml(g) + `
     <div class="meta"><span>${prettyDate(ui.date, { weekday: 'short', day: 'numeric', month: 'short', year: isToday ? undefined : 'numeric' })}</span>
       <span>avg <b id="avg">–</b>/10</span><div class="bar"><i id="avgBar"></i></div></div>
     ${!isToday ? `<div class="banner">${NL.ic('cal')} Editing a past day<span class="sp"></span>
        <button class="chip danger" id="delDay">Delete day</button><button class="chip" id="backToday">Today</button></div>` : ''}
-    ${onlyDemo && isToday ? `<div class="banner">${NL.ic('help')} Demo data. Ready for your real class?<span class="sp"></span><button class="chip" id="mkGroup">Create group</button></div>` : ''}
     <div class="list ${ui.quick ? 'quick' : ''}" id="list"></div>`;
   $('#gsel').onchange = e => {
     if (e.target.value === '__new') { e.target.value = g.id; return newGroupSheet(); }
@@ -867,7 +848,6 @@ function renderSettings() {
   const studs = g.students.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name)).map(s => `<div class="item" style="${s.active ? '' : 'opacity:.5'}">
       <div class="sp"><b>${esc(s.name)}</b>${s.active ? '' : ' <span class="muted">· archived</span>'}</div>
       <button class="sbtn" data-sren="${s.id}">Rename</button><button class="sbtn" data-sarc="${s.id}">${s.active ? 'Archive' : 'Restore'}</button></div>`).join('');
-  const hasDemo = db.groups.some(x => x.id === DEMO_ID);
   app.innerHTML = headerHtml(g) + `<h2>Settings</h2>
     <h3>Groups</h3>${groups}<button class="btn ghost" id="addG">${NL.ic('plus')} Add group</button>
     <h3>Students · ${esc(g.name)}</h3>${studs || '<div class="muted" style="padding:0 6px 8px">No students yet.</div>'}
@@ -883,7 +863,6 @@ function renderSettings() {
       <div class="btns"><button class="btn" id="jsonOut">${NL.ic('save')} Full backup</button><button class="btn ghost" id="jsonIn">${NL.ic('folder')} Restore</button></div>
       <input type="file" id="file" accept="application/json,.json" class="hidden">
       <div class="muted" style="font-size:12px;margin-top:8px">Everything is stored on this phone only. Make a full backup now and then.</div></div>
-    ${hasDemo ? `<h3>Demo</h3><button class="btn danger" id="delDemo">Delete Demo Group</button>` : ''}
     <h3>Danger zone</h3><button class="btn danger" id="reset">Erase everything</button>
     <p class="muted" style="text-align:center;font-size:11px;margin-top:20px">Class Score · data v${VERSION}</p>`;
   bindHeader(g);
@@ -916,12 +895,6 @@ function renderSettings() {
   $('#jsonOut').onclick = exportJson;
   $('#jsonIn').onclick = () => $('#file').click();
   $('#file').onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; };
-  if ($('#delDemo')) $('#delDemo').onclick = () => {
-    if (!confirm('Delete the Demo Group and its scores?')) return;
-    db.groups = db.groups.filter(x => x.id !== DEMO_ID);
-    if (db.settings.currentGroupId === DEMO_ID) db.settings.currentGroupId = db.groups[0] ? db.groups[0].id : null;
-    save(); ui.tab = db.groups.length ? 'settings' : 'today'; render();
-  };
   $('#reset').onclick = () => {
     if (!confirm('Erase ALL groups, students and scores on this phone?')) return;
     if (!confirm('Really? Make a backup first if unsure.')) return;

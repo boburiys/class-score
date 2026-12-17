@@ -282,7 +282,7 @@ a.strip{text-decoration:none;color:inherit}
 <body>
 <div id="app"></div>
 <div class="dock"><nav class="tabs" id="tabs">
-  <a href="#/course" data-t="course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h5.5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5h-6z"/><path d="M20.5 5H15a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5h6z"/></svg>Course</a>
+  <a href="#/studio" data-t="studio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M6.5 10.2h4M13 10.2h4.5M9 20h6M12 16.5V20"/></svg>Studio</a>
   <a href="#/grammar" data-t="grammar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 18.5 7.6 5.5h1.3l4.8 13M4.6 14h7.3"/><circle cx="17.6" cy="15.6" r="2.9"/><path d="M20.5 12.2v6.3"/></svg>Grammar</a>
   <a href="#/toolbox" data-t="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/></svg>Tools</a>
   <a href="#/" data-t="today" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>Home</a>
@@ -314,6 +314,10 @@ a.strip{text-decoration:none;color:inherit}
 <script src="planstyles.js"></script>
 <script src="gbook.js"></script>
 <script src="studio.js"></script>
+<script src="studio1.js"></script>
+<script src="studio2.js"></script>
+<script src="studio3.js"></script>
+<script src="studio4.js"></script>
 <script src="kit.js"></script>
 <script src="defs.js"></script>
 <script src="defs2.js"></script>
@@ -365,7 +369,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catc
 save();
 
 /* ---------- LEVELS: Level 1 = Hub 1 (F1), Level 2 = Hub 2 (F2). Each level has its own plans and progress (level.js) ---------- */
-const lvBtnHTML = () => `<button class="lvpick" id="lvBtn" aria-label="Course level: ${esc(LEVEL.info.name)}. Change level"><span class="lvdot"></span>${esc(LEVEL.info.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>`;
+const lvBtnHTML = () => `<button class="lvpick" id="lvBtn" aria-label="Course level: ${esc(LEVEL.info.name)}. Change level"><span class="lvdot"></span><span class="lvnm">${esc(LEVEL.info.name)}</span><span class="lvgr">${esc(LEVEL.info.grade)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>`;
 const userBtnHTML = () => { const u = USERS.active(); return `<button class="ubtn" id="uBtn" style="background:${USERS.color(u.id)}" aria-label="Teacher: ${esc(u.name || 'Me')}. Switch user">${USERS.avatar(u)}</button>`; };
 function lvStats(id) {
   const L = LEVEL.all[id]; let d = {}; try { d = id === LEVEL.id ? db : (JSON.parse(localStorage.getItem(L.key)) || {}); } catch (e) {}
@@ -396,11 +400,12 @@ function usersSheet() {
 }
 
 function scoreDb() { try { return JSON.parse(localStorage.getItem('classScore')) || { groups: [] }; } catch (e) { return { groups: [] }; } }
-function groups() {
-  const all = (scoreDb().groups || []).filter(g => LEVEL.of(g) === LEVEL.id);
-  const real = all.filter(g => g.id !== 'demo-group');
-  return real.length ? real : all;
-}
+function groups() { return (scoreDb().groups || []).filter(g => g.id !== 'demo-group' && LEVEL.of(g) === LEVEL.id); }
+// v1.33: the Demo Group is gone. Remove it once from phones that still have it.
+try { const d = JSON.parse(localStorage.getItem('classScore'));
+  if (d && Array.isArray(d.groups) && d.groups.some(g => g.id === 'demo-group')) { d.groups = d.groups.filter(g => g.id !== 'demo-group');
+    if (d.settings && d.settings.currentGroupId === 'demo-group') d.settings.currentGroupId = d.groups[0] ? d.groups[0].id : null;
+    localStorage.setItem('classScore', JSON.stringify(d)); } } catch (e) {}
 
 /* Course order: every unit = x.1, x.2, x.3, x.4 (Café Hub + writing), Review */
 const C = window.CURRICULUM;
@@ -480,7 +485,7 @@ function openUnit(n) {
   if (n > C.units.length) { toast('More islands come with the next book'); NL.sfx('soft'); if (worldInst && worldInst.dive) worldInst.dive(n, 0); return; }
   NL.sfx('pop'); NL.haptic();
   if (worldInst && worldInst.dive) worldInst.dive(n, 1100);
-  sessionStorage.setItem('nl.lastUnit', String(n));
+  sessionStorage.setItem('nl.lastUnit', String(n)); sessionStorage.setItem('nl.unitFrom', location.hash || '#/');
   setTimeout(() => gate.close(() => { location.hash = '#/unit/' + n; }), still() ? 0 : 520);
 }
 
@@ -537,11 +542,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'course', unit: 'course', lesson: 'course', edit: 'course', print: 'course', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'grammar' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioIndex(app) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab() }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -1067,7 +1072,7 @@ function openSearch() {
   draw(); setTimeout(() => inp.focus(), 30);
 }
 /* laptop shortcuts: g then a letter to jump, n = next lesson, ? = list, Esc = back */
-const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course', '#/course'], ['g g', 'Grammar', '#/grammar'], ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'], ['g p', 'Planners', '#/planner'],
+const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course map', '#/course'], ['g s', 'Grammar Studio', '#/studio'], ['g g', 'Grammar', '#/grammar'], ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'], ['g p', 'Planners', '#/planner'],
   ['g t', 'Class tools', '#/tools'], ['g q', 'Team quiz', '#/quiz'], ['g v', 'Words', '#/words'], ['g e', 'Tests', '#/tests'], ['g r', 'Weekly report', '#/report'], ['g s', 'Scores', 'scores.html']];
 function keysSheet() { sheet(`<h4>Keyboard shortcuts</h4><div class="kbd">${[['/', 'Search'], ['⌘ K', 'Search'], ['n', 'Next lesson to teach'], ['Esc', 'Back'], ...KEYS.map(k => [k[0], k[1]]), ['?', 'This list']].map(([k, l]) => `<div><span>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span>${l}</div>`).join('')}</div>
   <p class="hint">Board mode and Words also take ← → and Space.</p><button class="btn ghost" data-close>Close</button>`); }
@@ -1191,7 +1196,7 @@ function renderToday() {
   const rows = gs.map(g => { const t = taught(g.id); const ti = Object.entries(t).find(([, v]) => v.date === today());
     return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id, slot: nextSlot(g.id) }; });
   if (!gs.length) {
-    app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1><div class="hctl">${userBtnHTML()}${lvBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
+    app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1><div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
       <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a></div>`;
     $('#themeBtn').onclick = rockerToggle; bindLv(); return;
   }
@@ -1236,7 +1241,7 @@ function renderToday() {
       ${c && !r.todayItem ? `<button class="ib" data-done="${r.g.id}" data-c="${c.c}" aria-label="Mark taught">${NL.ic('flag')}</button>` : ''}
       <div class="gpr"><i style="width:${r.done / ITEMS.length * 100}%;background:${PAWN(r.g.id)}"></i></div></div>`; }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
-      <div class="hctl">${userBtnHTML()}${lvBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
+      <div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div></div>
@@ -1432,6 +1437,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.33', 'star', 'Grammar Studio for every unit', 'Visual grammar pages for all 12 units of F1, F2, PT1 and PT2, a Studio tab, and Course on Home.'],
   ['1.32', 'star', 'Grammar Studio', 'A new visual grammar page. The first one joins F2 1.1 and 1.2: the helper “jumps” to make questions, a how-often meter, a Build-it game for the class, F1 review, real-life use, tricks, a 58-minute lesson and the board plan. Find it at the top of Grammar.'],
   ['1.31', 'print', 'Fuller daily sheets', 'Smaller margins, every step of the lesson written out in full, and two new lines under the structure: key grammar and new words.'],
   ['1.30', 'print', 'Daily plans in the new paper style', 'Print / PDF now looks like the plans teachers write by hand: a numbered lesson structure under *Agenda + Assessment, the break marked in red, the unit and title in red ink, closure in red. Pick New or Classic under Style. Want your own look? Tap Upload my own paper plan as a style, send it, and all your plans come back in your style.'],
@@ -1477,10 +1483,19 @@ const CHANGES = [
 function whatsNew(force) {
   let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
   const v = parseFloat(NL.version); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
-  const list = CHANGES.filter(c => force || parseFloat(c[0]) > seen);
-  sheet(`<div class="wn"><div class="wnh">${NL.steps(3).replace('lv3', 'lv3 top')}<div><span class="numl">Next Level ${NL.version}</span><h4>What's new</h4></div></div>
-    ${list.map(([ver, ic, t, d]) => `<div class="wni"><span class="si">${NL.ic(ic)}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>
-    <button class="btn" data-close>Got it</button>`);
+  // one big story per release: no small fixes here
+  const pages = Object.keys(window.STUDIO || {}).length, lvls = Object.keys(LEVEL.all).length;
+  if (window.studioCSS) studioCSS();
+  sheet(`<div class="sdi wnx"><div class="shero" style="--uh:${hue(3)}"><span class="kk">Next Level ${NL.version} · New</span><h2>Grammar Studio</h2>
+      <p>Grammar you can see. Every unit, every level, ready for the board.</p><div class="sjm" id="sjm"></div></div>
+    <div class="wnx-n"><div><b class="num">${pages}</b><span>visual lessons</span></div><div><b class="num">${lvls}</b><span>levels</span></div><div><b class="num">1</b><span>game on every page</span></div></div>
+    <div class="wnx-l"><p>${NL.ic('layers')}<span>Two light lessons share a page. Big topics get their own.</span></p>
+      <p>${NL.ic('star')}<span>A new <b>Studio</b> tab, where Course used to be.</span></p>
+      <p>${NL.ic('steps')}<span>Course is on <b>Home</b> now: tap <b>Course</b> next to your level.</span></p></div></div>
+    <button class="btn" id="wnGo">Open Grammar Studio</button><button class="btn ghost" data-close>Later</button>`, (el, close) => {
+    const off = window.studioIndexMount ? studioIndexMount(el) : () => {};
+    $('#wnGo', el).onclick = () => { off(); close(); location.hash = '#/studio'; };
+  });
   try { localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
   return true;
 }
@@ -1880,6 +1895,38 @@ function gbookHTML(code) {
   </section>`;
 }
 
+/* ---------- STUDIO TAB (#/studio): the Grammar Studio shelf for this level ---------- */
+function renderStudioTab() {
+  const gs = groups(), lv = liveState();
+  const nx = (lv && item(lv.c)) || gs.map(g => nextFor(g.id)).filter(Boolean)[0];
+  app.innerHTML = `<div class="top"><h1>Grammar Studio<small>Visual lessons · ${esc(C.book)}</small></h1>${lvBtnHTML()}${searchBtn()}</div>${studioIndexHTML(LEVEL.id, nx && nx.c)}`;
+  pageCleanup = studioIndexMount(app);
+}
+
+/* ---------- COURSE DROPDOWN on Home: units with progress, the full map one tap away ---------- */
+const crsBtnHTML = () => `<button class="crs-dd" id="crsBtn" aria-haspopup="true" aria-expanded="false" aria-label="Course: units and map">${NL.ic('steps')}<span>Course</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>`;
+function crsPop(btn) {
+  const old = document.querySelector('.crs-pop'); if (old) { old.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
+  const gs = groups(), isDone = i => gs.some(g => taught(g.id)[i.c]);
+  const climbed = ITEMS.filter(isDone).length;
+  const nxt = gs.map(g => nextFor(g.id)).filter(Boolean)[0];
+  const pop = document.createElement('div'); pop.className = 'crs-pop'; pop.setAttribute('role', 'menu');
+  pop.innerHTML = `<div class="crs-h"><b>${esc(C.book)}</b><span>${climbed} of ${ITEMS.length} classes taught</span></div>
+    <div class="crs-u">${C.units.map(u => { const its = ITEMS.filter(i => i.unit === u), d = its.filter(isDone).length, here = nxt && nxt.unit === u;
+      return `<button role="menuitem" data-u="${u.n}" class="${here ? 'here' : ''}" style="--uh:${hue(u.n)}"><span class="crs-n">${u.n}</span><span class="crs-t"><b>${esc(u.t)}</b><i><em style="width:${d / its.length * 100}%"></em></i></span></button>`; }).join('')}</div>
+    <a class="crs-map" href="#/course" role="menuitem">${NL.ic('layers')} Open the full level map</a>`;
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 24);
+  pop.style.width = w + 'px'; pop.style.top = (r.bottom + 8) + 'px'; pop.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + 'px';
+  btn.setAttribute('aria-expanded', 'true'); NL.sfx('tap');
+  const close = () => { pop.remove(); btn.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('hashchange', close); removeEventListener('keydown', esc2); };
+  const out = e => { if (!pop.contains(e.target) && !btn.contains(e.target)) close(); };
+  const esc2 = e => { if (e.key === 'Escape') close(); };
+  setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('hashchange', close); addEventListener('keydown', esc2); }, 0);
+  pop.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { close(); openUnit(+b.dataset.u); });
+}
+document.addEventListener('click', e => { const b = e.target.closest('#crsBtn'); if (b) crsPop(b); });
+
 /* ---------- COURSE ---------- */
 function renderCourse() {
   const gs = groups(), climbed = ITEMS.filter(i => gs.some(g => taught(g.id)[i.c])).length;
@@ -1898,7 +1945,7 @@ function renderCourse() {
 /* ---------- UNIT WORLD (#/unit/<n>): the village inside an island. One house per lesson, a windmill for the Review ---------- */
 let villageInst = null;
 function renderUnit(n) {
-  const u = C.units.find(x => x.n === +n); if (!u) { location.hash = '#/course'; return; }
+  const u = C.units.find(x => x.n === +n); if (!u) { location.hash = '#/'; return; }
   const gs = groups(), its = ITEMS.filter(i => i.unit === u), isDone = i => gs.some(g => taught(g.id)[i.c]);
   const done = its.filter(isDone).length, fromLesson = /^#\/lesson\//.test(sessionStorage.getItem('nl.prevHash') || '');
   const root = document.documentElement; root.classList.add('board-on', 'unit-on');
@@ -1908,7 +1955,8 @@ function renderUnit(n) {
       <button class="bd-x" id="ufList" aria-label="List of classes">${NL.ic('steps')}</button></div>
     <div class="uf-hint">${matchMedia("(pointer: fine)").matches ? "Click a house to go in · scroll or drag to turn the island" : "Tap a house to go in · drag to turn the island"}</div></div>`;
   let dead = false;
-  const back = () => { if (villageInst) villageInst.leave(() => gate.close(() => { location.hash = '#/course'; })); else location.hash = '#/course'; };
+  const ret = /^#\/course/.test(sessionStorage.getItem('nl.unitFrom') || '') ? '#/course' : '#/';
+  const back = () => { if (villageInst) villageInst.leave(() => gate.close(() => { location.hash = ret; })); else location.hash = ret; };
   $('#ufBack').onclick = back;
   $('#ufList').onclick = () => sheet(`<h4>Unit ${u.n} · ${esc(u.t)}</h4><div class="ulist">${its.map(i => `<a class="les" href="#/lesson/${i.c}" data-close>
       <span class="code">${i.review ? 'R' : i.c}</span><span class="tt"><div>${esc(i.review ? 'Review' : i.t)} ${i.cafe ? '<span class="tag cafe">Café Hub</span>' : ''}</div><div class="sub">${pages(i)}${i.g && !i.cafe ? ' · ' + esc(i.g) : ''}</div></span>
@@ -1932,7 +1980,7 @@ function renderUnit(n) {
 
 /* ---------- LESSON ---------- */
 function renderLesson(code) {
-  const it = item(code); if (!it) { location.hash = '#/course'; return; }
+  const it = item(code); if (!it) { location.hash = '#/'; return; }
   const p = db.plans[code]; const gs = groups();
   const idx = ITEMS.indexOf(it), prev = ITEMS[idx - 1], next = ITEMS[idx + 1];
   const facts = [
@@ -2040,7 +2088,7 @@ function autoDraft(it) {
 }
 
 function renderEdit(code) {
-  const it = item(code); if (!it) { location.hash = '#/course'; return; }
+  const it = item(code); if (!it) { location.hash = '#/'; return; }
   const isNew = !db.plans[code], DK = 'nl.draft.' + code;
   let p = db.plans[code] ? { ...db.plans[code] } : newPlan(it);
   let draft = null; try { draft = JSON.parse(localStorage.getItem(DK)); } catch (e) {}
@@ -2270,7 +2318,7 @@ function sheetItems(code) {
   return { gaps: gaps.slice(0, lim + 2), fixes: fixes.slice(0, lim), words: (it.review ? it.unit.lessons.flatMap(l => wordsFor(l.c)).filter((_, k) => k % 3 === 0) : wordsFor(code)).slice(0, 12) };
 }
 function renderSheet(code) {
-  const it = item(code); if (!it) { location.hash = '#/course'; return; }
+  const it = item(code); if (!it) { location.hash = '#/'; return; }
   const e = G()[code] || (it.review ? { t: `Unit ${it.unit.n} review` } : null); if (!e) { location.hash = '#/lesson/' + code; return; }
   const S = sheetItems(code); const box = [...new Set(S.gaps.map(g => g.a))].sort(() => Math.random() - .5);
   const head = key => `<div class="wsh"><div><div class="wsk">${key ? 'Answer key · ' : ''}English · ${esc(it.unit.t)} · ${it.review ? 'Review' : code}</div><h1>${esc(e.t)}</h1></div>${key ? '' : '<div class="wsn"><span>Name</span><i></i><span>Date</span><i class="d"></i></div>'}</div>`;
@@ -2301,7 +2349,7 @@ function renderSheet(code) {
 }
 
 function renderPrint(code) {
-  const it = item(code); if (!it || !db.plans[code]) { location.hash = '#/course'; return; }
+  const it = item(code); if (!it || !db.plans[code]) { location.hash = '#/'; return; }
   app.innerHTML = `<div class="ptools"><a class="crumb" href="#/lesson/${code}">‹ ${label(it)} ${esc(it.review ? '' : it.t)}</a>
       <div class="lh" style="font-size:20px">Print / PDF</div>
       <div class="row2" style="margin-top:8px"><div><label class="f" style="margin-top:4px">Date on the sheet</label><input type="date" id="pDate" value="${printOpts.date}"></div>
