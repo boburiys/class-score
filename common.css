@@ -1539,3 +1539,26 @@ html.mus-on .trk.on .trk-eq{opacity:1}
 .wnx-l svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:-1px}
 .lvpick .lvgr{display:none}
 @media (max-width:640px){.hctl .lvpick .lvnm{display:none}.hctl .lvpick .lvgr{display:inline}}
+/* Guided tour (v1.34): a spotlight on the real button + one card */
+.gt-ov{position:fixed;inset:0;z-index:200;animation:gtIn .25s ease both}
+.gt-ov.gt-out{opacity:0;transition:opacity .25s}
+@keyframes gtIn{from{opacity:0}}
+.gt-hole{position:fixed;box-shadow:0 0 0 9999px rgba(10,9,8,.66),0 0 0 3px var(--accent);border-radius:16px;pointer-events:none;transition:top .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),border-radius .45s}
+.gt-hole.off{box-shadow:0 0 0 9999px rgba(10,9,8,.66)}
+.gt-card{position:fixed;background:var(--card);color:var(--text);border-radius:20px;padding:16px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35);transition:top .45s cubic-bezier(.2,.8,.2,1),bottom .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1)}
+.gt-card.in>*{animation:nl-rise .35s cubic-bezier(.2,.8,.2,1) both}
+.gt-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.gt-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--card2)}
+.gt-ic .lv{height:22px;gap:3px}.gt-ic .lv i{width:7px;border-radius:2px}.gt-ic .lv i:nth-child(1){height:8px}.gt-ic .lv i:nth-child(2){height:14px}.gt-ic .lv i:nth-child(3){height:22px}
+.gt-n{margin-left:auto;font-size:11px;font-weight:750;letter-spacing:.08em;color:var(--muted)}
+.gt-card h4{margin:0 0 4px;font-size:20px;letter-spacing:-.3px}
+.gt-card p{margin:0 0 12px;font-size:14.5px;line-height:1.4;color:var(--muted)}
+.gt-bar{height:4px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.gt-bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.gt-btns{display:flex;gap:8px;align-items:center}
+.gt-btns button{height:42px;border-radius:12px;border:0;font:700 15px/1 inherit;cursor:pointer}
+.gt-skip{background:none;color:var(--muted);padding:0 6px;margin-right:auto}
+.gt-back{width:42px;background:var(--card2);color:var(--text);font-size:20px!important}
+.gt-next{flex:none;min-width:110px;padding:0 18px;background:var(--accent);color:#fff;margin-left:auto}
+.gt-skip+.gt-next,.gt-skip+.gt-back{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.gt-hole,.gt-card{transition:none}.gt-card.in>*{animation:none}}

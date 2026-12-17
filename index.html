@@ -1480,9 +1480,10 @@ const CHANGES = [
   ['0.5', 'home', 'Bento Home', 'Your next class, this week, class average, students to watch, a hook idea.'],
   ['0.4', 'clock', 'Live pill', 'While a class runs, a small island shows the step and minutes left on every screen.'],
 ];
+const WN_STORY = '1.33';   // the release the What's new card is about; small releases don't show it again
 function whatsNew(force) {
   let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
-  const v = parseFloat(NL.version); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
+  const v = parseFloat(WN_STORY); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
   // one big story per release: no small fixes here
   const pages = Object.keys(window.STUDIO || {}).length, lvls = Object.keys(LEVEL.all).length;
   if (window.studioCSS) studioCSS();
@@ -1499,26 +1500,60 @@ function whatsNew(force) {
   try { localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
   return true;
 }
-function tour() {
-  if (localStorage.getItem('nl.seenTour')) return false;
-  if (Object.values(db.progress || {}).some(t => Object.keys(t).length)) { try { localStorage.setItem('nl.seenTour', '1'); } catch (e) {} return false; }   // existing teacher: What's new instead
-  const slides = [
-    ['steps', 'Welcome to Next Level', 'Your planner, timer, scores and level map for every class. Everything stays on this phone.'],
-    ['play', 'Start class', 'Tap Start class on Home. The plan becomes a timeline with a moving now-line, and the screen stays awake.'],
-    ['clock', 'The live pill', 'Leave the class screen and a small black pill follows you everywhere with the step and minutes left. Tap it.'],
-    ['bolt', 'Tools when you need them', 'Pick a name fairly, make balanced teams, or put a big timer on the board.'],
-    ['search', 'Find anything', 'Search lessons, grammar, games and students from the box on Home. Swipe from the left edge to go back.'],
-  ];
-  let i = 0;
-  sheet(`<div class="tour"><div class="tv" id="tv"></div><div class="tdots">${slides.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
-    <button class="btn" id="tNext">Next</button><button class="btn ghost" id="tSkip">Skip</button>`, (el, close) => {
-    const draw = () => { const [ic, t, d] = slides[i]; $('#tv', el).innerHTML = `<div class="tic">${ic === 'steps' ? NL.steps(3).replace('lv3', 'lv3 top') : NL.ic(ic)}</div><h4>${t}</h4><p>${d}</p>`;
-      el.querySelectorAll('.tdots i').forEach((d2, k) => d2.classList.toggle('on', k === i)); $('#tNext', el).textContent = i === slides.length - 1 ? "Let's go" : 'Next'; };
-    const end = () => { try { localStorage.setItem('nl.seenTour', '1'); localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {} close(); };
-    $('#tNext', el).onclick = () => { if (i < slides.length - 1) { i++; draw(); NL.sfx('tap'); } else end(); };
-    $('#tSkip', el).onclick = end; draw();
-  });
-  return true;
+/* ---------- GUIDED TOUR: spotlight on the real buttons, one step at a time. Auto on a new phone, replay from More ---------- */
+const GUIDE = [
+  { t: 'Welcome to Next Level', d: 'Your lesson planner, class timer, scores and level map in one app. Everything stays on this phone. Here are the best parts in a minute.' },
+  { sel: '.hero2 .hb', t: 'Start class', d: 'Your plan becomes a live timeline with a moving now-line. The screen stays awake, and finishing the class marks it taught.' },
+  { sel: '.hero-empty .btn', t: 'Add your first group', d: 'Paste the names once. Then every class has a plan, a timer, scores and a place on the level map.' },
+  { sel: '#lvBtn', t: 'Your level', d: 'Switch between F1, F2, PT1 and PT2. Each level has its own book, plans and groups.' },
+  { sel: '#crsBtn', t: 'Course', d: 'Every unit with its progress, and the 3D level map. Tap a unit to walk into its village of lessons.' },
+  { sel: '#uBtn', t: 'Teachers', d: 'Sharing this phone? Each teacher gets their own groups, plans and avatar, with an optional PIN.' },
+  { sel: '[data-search]', t: 'Find anything', d: 'Any lesson, grammar point, game or student, from one box.' },
+  { sel: '#tabs a[data-t=studio]', t: 'Grammar Studio', d: 'Visual grammar for every unit. Put it on the board, play the game with the class, follow the ready plan.' },
+  { sel: '#tabs a[data-t=grammar]', t: 'Grammar guide', d: 'Teacher notes for every grammar point: form, use, typical mistakes and concept questions.' },
+  { sel: '#tabs a[data-t=tools]', t: 'Class tools', d: 'Fair name picker, balanced teams, a big timer, board slides, a team quiz, words and tests.' },
+  { sel: '#tabs a[data-t=scores]', t: 'Scores', d: 'Score a class in seconds: homework, participation, notes and materials. Swipe a name for absent or late.' },
+  { sel: '#tabs a[data-t=more]', t: 'More', d: 'Backups, planners, the timetable, music and print styles. You can replay this tour there too.' },
+  { t: 'You are ready', d: 'That is the whole app. Start with your first class, and have a great lesson.', last: true },
+];
+function tour(force) {
+  if (!force) {
+    if (localStorage.getItem('nl.seenTour')) return false;
+    if (Object.values(db.progress || {}).some(t => Object.keys(t).length)) { try { localStorage.setItem('nl.seenTour', '1'); } catch (e) {} return false; }   // existing teacher: What's new instead
+  }
+  if (location.hash && location.hash !== '#/') { location.hash = '#/'; setTimeout(() => tour(true), 700); return true; }
+  scrollTo(0, 0);
+  const steps = GUIDE.filter(s => !s.sel || document.querySelector(s.sel));
+  const ov = document.createElement('div'); ov.className = 'gt-ov';
+  ov.innerHTML = `<div class="gt-hole"></div><div class="gt-card" role="dialog" aria-live="polite"></div>`;
+  document.body.appendChild(ov);
+  const hole = $('.gt-hole', ov), card = $('.gt-card', ov); let i = 0;
+  const place = () => {
+    const s = steps[i], el = s.sel && document.querySelector(s.sel), W = Math.min(340, innerWidth - 24);
+    card.style.width = W + 'px';
+    if (!el) { hole.classList.add('off'); hole.style.cssText = `top:${innerHeight / 2}px;left:${innerWidth / 2}px;width:0;height:0`;
+      card.style.left = (innerWidth - W) / 2 + 'px'; card.style.top = Math.max(24, (innerHeight - card.offsetHeight) / 2) + 'px'; card.style.bottom = ''; return; }
+    hole.classList.remove('off');
+    const r = el.getBoundingClientRect(), p = 6;
+    hole.style.cssText = `top:${r.top - p}px;left:${r.left - p}px;width:${r.width + p * 2}px;height:${r.height + p * 2}px;border-radius:${Math.min(22, (r.height + p * 2) / 2)}px`;
+    card.style.left = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2)) + 'px';
+    if (r.top + r.height / 2 > innerHeight / 2) { card.style.top = ''; card.style.bottom = (innerHeight - r.top + 16) + 'px'; }
+    else { card.style.bottom = ''; card.style.top = (r.bottom + 16) + 'px'; }
+  };
+  const draw = () => { const s = steps[i];
+    card.innerHTML = `<div class="gt-top">${i === 0 || s.last ? `<span class="gt-ic">${NL.steps(3).replace('lv3', 'lv3 top')}</span>` : ''}<span class="gt-n">${i + 1} / ${steps.length}</span></div>
+      <h4>${s.t}</h4><p>${s.d}</p><div class="gt-bar"><i style="width:${(i + 1) / steps.length * 100}%"></i></div>
+      <div class="gt-btns">${s.last ? '' : '<button class="gt-skip">Skip</button>'}${i ? '<button class="gt-back" aria-label="Back">‹</button>' : ''}<button class="gt-next">${i === 0 ? 'Show me' : s.last ? "Let's go" : 'Next'}</button></div>`;
+    card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+    $('.gt-next', card).onclick = () => { if (i < steps.length - 1) { i++; NL.sfx('tap'); draw(); } else end(); };
+    if ($('.gt-back', card)) $('.gt-back', card).onclick = () => { i--; draw(); };
+    if ($('.gt-skip', card)) $('.gt-skip', card).onclick = end;
+    place(); };
+  const onKey = e => { if (e.key === 'Escape') end(); else if (e.key === 'ArrowRight' || e.key === 'Enter') $('.gt-next', card).click(); else if (e.key === 'ArrowLeft' && i) { i--; draw(); } };
+  const end = () => { try { localStorage.setItem('nl.seenTour', '1'); localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
+    removeEventListener('resize', place); removeEventListener('keydown', onKey); ov.classList.add('gt-out'); setTimeout(() => ov.remove(), 250); };
+  addEventListener('resize', place); addEventListener('keydown', onKey);
+  draw(); return true;
 }
 addEventListener('offline', () => toast('Offline. Everything still works; it is all on this phone.'));
 addEventListener('online', () => toast('Back online'));
@@ -2472,9 +2507,11 @@ function renderMore() {
     <div class="card"><p class="sub" style="margin-top:0">Everything is saved on this phone only (${planned} plans). Back up now and then, especially before clearing Safari data.</p>
       <button class="btn" id="exp">⬇︎ Download backup (plans + scores)</button><div style="height:8px"></div>
       <button class="btn ghost" id="imp">${NL.ic('up')} Restore from backup</button><button class="btn ghost" id="tmach">${NL.ic('later')} Time machine · daily snapshots</button><input type="file" id="impF" accept="application/json,.json" class="hidden"></div>
+    <button class="linkbtn" id="tourB">${NL.ic('play')} Show me around · the guided tour</button>
     <button class="linkbtn" id="wnB">${NL.ic('star')} What's new in ${NL.version}</button>
     <p class="sub" style="text-align:center;margin-top:8px">Next Level ${NL.version} · ${esc(C.book)}</p>`;
   $('#wnB').onclick = () => whatsNew(true);
+  $('#tourB').onclick = () => tour(true);
   app.querySelectorAll('.usr-r').forEach(b => b.onclick = () => userSheet(b.dataset.u));
   $('#usrAdd').onclick = () => sheet(`<h4>Add a teacher</h4><p class="muted">They start with an empty app: their own groups, plans and settings. Yours stay safe.</p>
     <label class="f">Name</label><input type="text" id="unN" placeholder="e.g. Kobuljon" maxlength="40"><button class="btn" id="unOk">${NL.ic('plus')} Add</button><button class="btn ghost" data-close>Cancel</button>`, (el, close) => {
