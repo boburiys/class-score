@@ -184,7 +184,8 @@ export function mount(el, opts) {
   }
 
   // ---------- camera: follows a point along the path; drag to climb ----------
-  const target = new THREE.Vector3(); let pathT = 0, pathV = 0, aim = 0;
+  const target = new THREE.Vector3(); let pathT = 0, pathV = 0, aim = 0, glide = 0, trail = [];
+  const LAST = () => opts.units.length - 1, PER = () => el.clientHeight / 3.6;   // islands per screen height of drag (lower = slower)
   const focusIdx = () => Math.max(0, opts.units.findIndex(u => u.n === opts.focus));
   function pointOnPath(t) { const i = Math.floor(t), f = t - i; const L = opts.units.length - 1; const a = islandPos(Math.max(0, Math.min(L, i))), b = islandPos(Math.max(0, Math.min(L, i + 1))); return a.lerp(b, f); }
   function resize() {
@@ -194,6 +195,7 @@ export function mount(el, opts) {
     cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix(); dirty = true;
   }
   function placeCamera() {
+    el._pathT = pathT;   // read by tests
     target.copy(pointOnPath(pathT)); if (opts.mode === 'map') target.addScaledVector(V, -target.dot(V)); target.y += opts.mode === 'island' ? 0.15 : 0.6;
     cam.position.copy(target).addScaledVector(CAM_DIR, 30); cam.lookAt(target);
     key.position.copy(target).add(new THREE.Vector3(-6, 12, 4)); key.target.position.copy(target);
@@ -205,10 +207,11 @@ export function mount(el, opts) {
   let down = null, moved = 0;
   const cv = renderer.domElement;
   cv.style.touchAction = opts.mode === 'map' ? 'none' : 'pan-y';
-  cv.addEventListener('pointerdown', e => { down = { y: e.clientY, x: e.clientX, t: performance.now(), pt: pathT }; moved = 0; pathV = 0; cv.setPointerCapture(e.pointerId); wake(); });
+  cv.addEventListener('pointerdown', e => { down = { y: e.clientY, x: e.clientX, t: performance.now(), pt: pathT }; moved = 0; pathV = 0; glide = 0; trail = [{ t: performance.now(), p: pathT }]; cv.setPointerCapture(e.pointerId); wake(); });
   cv.addEventListener('pointermove', e => {
     if (!down) return; const dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dy), Math.abs(e.clientX - down.x));
-    if (opts.mode === 'map') { const per = el.clientHeight / 4.6; const nt = down.pt + dy / per; pathV = (nt - pathT); pathT = aim = Math.max(-0.3, Math.min(opts.units.length - 0.7, nt)); dirty = true; wake(); }
+    if (opts.mode === 'map') { const nt = down.pt + dy / PER(); pathV = (nt - pathT); pathT = aim = Math.max(-0.35, Math.min(LAST() + 0.35, nt));
+      const now = performance.now(); trail.push({ t: now, p: pathT }); while (trail.length > 2 && now - trail[0].t > 100) trail.shift(); dirty = true; wake(); }
   });
   cv.addEventListener('pointerup', e => {
     if (!down) return; const tap = moved < 8; down = null;
@@ -216,7 +219,9 @@ export function mount(el, opts) {
       const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(islands, true)[0];
       if (hit) { let o = hit.object; while (o && !o.userData.unit) o = o.parent; if (o) { bounce(o); opts.onPick && opts.onPick(o.userData.unit); } }
-    } else if (opts.mode === 'map') { aim = Math.max(0, Math.min(opts.units.length - 1, Math.round(pathT + pathV * 6))); }
+    } else if (opts.mode === 'map') {   // let go: glide on with the finger's speed and slow down gently; no snapping to islands
+      const now = performance.now(), a = trail[0], dt = now - a.t; glide = dt > 0 && now - trail[trail.length - 1].t < 80 ? Math.max(-0.012, Math.min(0.012, (pathT - a.p) / dt)) : 0;
+      aim = Math.max(0, Math.min(LAST(), pathT)); wake(); }
   });
   function bounce(o) { o.userData.bounce = performance.now(); wake(); }
   // laptops: two-finger trackpad swipe / mouse wheel climbs the path too, then settles on the nearest island
@@ -224,9 +229,8 @@ export function mount(el, opts) {
   if (opts.mode === 'map') cv.addEventListener('wheel', e => {
     if (e.ctrlKey) return; e.preventDefault();
     const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
-    const per = el.clientHeight / 4.6;
-    pathT = aim = Math.max(-0.3, Math.min(opts.units.length - 0.7, pathT - px / per)); pathV = 0; dirty = true; wake();
-    clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { aim = Math.max(0, Math.min(opts.units.length - 1, Math.round(pathT))); wake(); }, 160);
+    glide = 0; pathT = aim = Math.max(-0.35, Math.min(LAST() + 0.35, pathT - px / PER())); pathV = 0; dirty = true; wake();
+    clearTimeout(wheelEnd); wheelEnd = setTimeout(() => { aim = Math.max(0, Math.min(LAST(), pathT)); wake(); }, 160);
   }, { passive: false });
 
   // ---------- loop ----------
@@ -238,9 +242,13 @@ export function mount(el, opts) {
     raf = 0; if (!visible) return;
     const idle = now > wakeUntil;
     if (idle && now - lastFrame < 33 && !dirty) { raf = requestAnimationFrame(frame); return; }   // 30 fps when calm
-    lastFrame = now; dirty = false; inFrame = true;
+    const fdt = Math.min(50, now - lastFrame || 16); lastFrame = now; dirty = false; inFrame = true;
     const t = (now - t0) / 1000;
-    if (!down) { pathT += (aim - pathT) * (dive ? 0.2 : 0.12); }
+    if (!down && glide && !dive) {   // momentum: ~0.35 s time constant, softer past the first and last island
+      pathT += glide * fdt; glide *= Math.pow(pathT < 0 || pathT > LAST() ? 0.98 : 0.9965, fdt);
+      if (Math.abs(glide) < 0.00004) glide = 0; aim = Math.max(0, Math.min(LAST(), pathT)); wakeUntil = now + 1500;
+      if (pathT < -0.35 || pathT > LAST() + 0.35) glide = 0;
+    } else if (!down) { pathT += (aim - pathT) * (1 - Math.pow(dive ? 0.8 : 0.9, fdt / 16.7)); }
     // islands float with the swipe: each hangs on its own soft spring, so they drift, lag and settle at different paces
     const vel = pathT - lastPathT; lastPathT = pathT; swipe += (Math.max(-0.12, Math.min(0.12, vel)) - swipe) * 0.25;
     let moving = Math.abs(swipe) > 0.0005;
@@ -309,7 +317,7 @@ export function mount(el, opts) {
   return {
     update(o) { Object.assign(opts, o); applyTheme(); build(); placeCamera(); renderer.render(scene, cam); dirty = true; wake(); },
     /* fly into one island (before the clouds close in) */
-    dive(n, dur = 900) { const i = opts.units.findIndex(u => u.n === n); if (i < 0) return; aim = i; if (dur > 0) dive = { t0: performance.now(), dur, to: opts.mode === 'map' ? 3.2 : 2.2 }; const g = islands[i]; if (g) bounce(g); wake(); },
+    dive(n, dur = 900) { const i = opts.units.findIndex(u => u.n === n); if (i < 0) return; glide = 0; aim = i; if (dur > 0) dive = { t0: performance.now(), dur, to: opts.mode === 'map' ? 3.2 : 2.2 }; const g = islands[i]; if (g) bounce(g); wake(); },
     destroy() { cancelAnimationFrame(raf); raf = 0; visible = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       renderer.dispose(); pmrem.dispose(); scene.traverse(o => { if (o.material) o.material.dispose(); if (o.geometry && !Object.values(GEO).includes(o.geometry)) o.geometry.dispose(); }); el.innerHTML = ''; },
     renderer,
