@@ -703,13 +703,14 @@ function parentReports(sids, period = 'month') {
   draw(); document.body.appendChild(ov); document.documentElement.classList.add('rep-on');
 }
 function newGroupSheet() {
-  sheet(`<h4>New group</h4><label class="f">Group name</label><input type="text" id="ngName" placeholder="e.g. B1 Evening">
+  sheet(`<h4>New group</h4><label class="f">Group name</label><input type="text" id="ngName" placeholder="e.g. F2_T_3-5 (level_day_time)">
     <label class="f">Paste student names (one per line)</label><textarea id="ngNames" placeholder="Aziz&#10;Malika&#10;…"></textarea>
     <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="ngGo">Create</button></div>`,
   (el, close) => {
     $('#ngGo', el).onclick = () => {
       const name = $('#ngName', el).value.trim(); if (!name) return $('#ngName', el).focus();
       const g = makeGroup(name, splitNames($('#ngNames', el).value));
+      const lm = name.replace(/_/g, ' ').match(/\b(F1|F2|PT1|PT2)\b/i); if (lm) g.level = { F1: '1', F2: '2', PT1: '3', PT2: '4' }[lm[1].toUpperCase()];   // F2_T_3-5 → level F2
       db.groups.push(g); db.settings.currentGroupId = g.id; save(); close();
       ui.tab = 'today'; ui.date = today(); render(); toast(`Created ${name}`);
     };

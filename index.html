@@ -419,7 +419,49 @@ const label = it => it.review ? `${it.unit.n} Review` : it.c;
 const pages = it => it.cafe ? `p.${it.p}–${it.p + 1} + p.${it.unit.writing.p}` : it.review ? `p.${it.p}` : `p.${it.p}–${it.p + 1}`;
 
 function taught(gid) { return db.progress[gid] || (db.progress[gid] = {}); }
-function nextFor(gid) { const t = taught(gid); return ITEMS.find(i => !t[i.c]) || null; }
+/* where a group really is: db.cursor[gid] = the lesson its next class teaches (set by hand when behind or ahead) */
+function nextFor(gid) { const t = taught(gid), cur = (db.cursor || {})[gid];
+  if (cur && item(cur)) { if (!t[cur]) return item(cur); const k = ITEMS.findIndex(i => i.c === cur); const a = ITEMS.slice(k + 1).find(i => !t[i.c]); if (a) return a; }
+  return ITEMS.find(i => !t[i.c]) || null; }
+/* which Grammar Studio page a class teaches. db.gplan[gid][code] = page id or 'none', set by hand; otherwise the
+   earliest page not covered yet that starts at or before this lesson (so a grammar topic skipped on a reading day moves on) */
+const ixOf = c => ITEMS.findIndex(i => i.c === c);
+function studioCovered(gid) {
+  const t = taught(gid), asg = (db.gplan || {})[gid] || {}, cov = new Set();
+  ITEMS.filter(i => t[i.c]).forEach(i => { const a = asg[i.c] !== undefined ? asg[i.c] : ((window.studioOf && studioOf(LEVEL.id, i.c)) || [])[0]; if (a && a !== 'none') cov.add(a); });
+  return cov;
+}
+function grammarFor(gid, code) {
+  if (!window.studioFor) return null;
+  const asg = ((db.gplan || {})[gid] || {})[code]; if (asg !== undefined) return asg;
+  const cov = studioCovered(gid), at = ixOf(code);
+  const p = studioFor(LEVEL.id).find(([id, P]) => !cov.has(id) && ixOf(P.codes[0]) <= at);
+  return p ? p[0] : 'none';
+}
+const untilLabel = d => { const m = Math.round((d - Date.now()) / 60000); if (m <= 0) return m > -CLASS_MIN ? 'now' : '';
+  if (m < 60) return `in ${m} min`; const h = Math.floor(m / 60), r = m % 60; if (h < 24) return `in ${h} h${r ? ` ${r} min` : ''}`;
+  const dd = Math.floor(h / 24), hh = h % 24; return `in ${dd} day${dd > 1 ? 's' : ''}${hh ? ` ${hh} h` : ''}`; };
+function nextSheet(gid) {
+  const g = groups().find(x => x.id === gid); if (!g) return;
+  const nx = nextFor(gid), sl = nextSlot(gid), pages = window.studioFor ? studioFor(LEVEL.id) : [];
+  const gsel = nx ? grammarFor(gid, nx.c) : 'none';
+  sheet(`<h4>${esc(g.name)} · next class</h4><p class="muted">${sl ? `${relDay(sl.at)} ${hm(sl.at)} · <b>${untilLabel(sl.at) || whenLabel(sl.at)}</b>` : 'No timetable yet. Name the group like F2_T_3-5 or set the days in the timetable.'}</p>
+    <label class="f">This class teaches</label><select id="nsL" class="nxs-sel">${C.units.map(u => `<optgroup label="Unit ${u.n} · ${esc(u.t)}">${ITEMS.filter(i => i.unit === u).map(i => `<option value="${i.c}" ${nx && i.c === nx.c ? 'selected' : ''}>${label(i)} ${esc(i.review ? '' : i.t)}${taught(gid)[i.c] ? ' ✓' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+    <p class="sub nxs-h">Behind or ahead? Pick the lesson you will really teach. Later classes follow from it.</p>
+    <label class="f">Grammar · from Grammar Studio</label><select id="nsG" class="nxs-sel"><option value="none" ${gsel === 'none' ? 'selected' : ''}>No grammar this class · reading, Café Hub, speaking</option>${pages.map(([id, P]) => `<option value="${id}" ${id === gsel ? 'selected' : ''}>${P.codes.join(' + ')} · ${esc(P.t)}${studioCovered(gid).has(id) ? ' ✓' : ''}</option>`).join('')}</select>
+    <p class="sub nxs-h">A topic you skip today moves to the next class by itself.</p>
+    <button class="btn" id="nsOk">${NL.ic('save')} Save</button>
+    <div class="nxs-r"><a class="btn ghost" id="nsPlan" href="#/lesson/${nx ? nx.c : ''}" data-close>${NL.ic('plan')} Plan</a><a class="btn ghost" id="nsSt" href="#/studio/${gsel !== 'none' ? gsel : ''}" data-close>${NL.ic('grammar')} Studio</a></div>`, (el, close) => {
+    const sync = () => { const c = $('#nsL', el).value, gv = $('#nsG', el).value; $('#nsPlan', el).href = '#/lesson/' + c; $('#nsSt', el).href = gv === 'none' ? '#/studio' : '#/studio/' + gv; };
+    $('#nsL', el).onchange = () => { const c = $('#nsL', el).value, saved = ((db.gplan || {})[gid] || {})[c]; const gv = saved !== undefined ? saved : grammarFor(gid, c); $('#nsG', el).value = gv; sync(); };
+    $('#nsG', el).onchange = sync;
+    $('#nsOk', el).onclick = () => { const c = $('#nsL', el).value, gv = $('#nsG', el).value;
+      db.cursor = db.cursor || {}; db.gplan = db.gplan || {}; db.gplan[gid] = db.gplan[gid] || {};
+      if (taught(gid)[c]) delete taught(gid)[c];
+      db.cursor[gid] = c; if (gv !== grammarFor(gid, c) || db.gplan[gid][c] !== undefined) db.gplan[gid][c] = gv;
+      save(); close(); NL.sfx('done'); toast(`${g.name}: next class is ${label(item(c))}`); route(); };
+  });
+}
 function lastFor(gid) {
   const t = taught(gid); let best = null;
   for (const [c, v] of Object.entries(t)) if (!best || v.date > best.date) best = { c, date: v.date };
@@ -539,6 +581,7 @@ function md(src) {   // tiny markdown: ### headings, tables, lists, **bold**, *i
 const app = $('#app');
 function route() {
   if (pageCleanup) { pageCleanup(); pageCleanup = null; }
+  try { autoSchedules(); } catch (e) {}
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
@@ -626,7 +669,7 @@ function nextSlot(gid) {
 }
 /** lesson planned for each upcoming slot: the next untaught lessons in order */
 function projection(gid, n = 14) {
-  const t = taught(gid), left = ITEMS.filter(i => !t[i.c]), ss = slots(gid, new Date(), Math.min(n, left.length + 0));
+  const t = taught(gid), nx0 = nextFor(gid), k0 = nx0 ? ixOf(nx0.c) : 0, left = ITEMS.filter((i, k) => !t[i.c] && k >= k0), ss = slots(gid, new Date(), Math.min(n, left.length + 0));
   const taughtToday = Object.values(t).some(v => v.date === today());
   const fut = ss.filter(s => !(s.ds === today() && taughtToday));
   return fut.map((s, k) => ({ ...s, it: left[k] })).filter(x => x.it);
@@ -639,6 +682,23 @@ const relDay = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const b = ne
 const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const whenLabel = d => { const mins = Math.round((d - Date.now()) / 60000);
   if (mins <= 0 && mins > -CLASS_MIN) return 'now'; if (mins > 0 && mins < 90) return `in ${mins} min`; return `${relDay(d)} ${hm(d)}`; };
+/* Group names carry the timetable: F2_T_3-5 = Foundation 2, Tue/Thu/Sat, 15:00. M = Mon/Wed/Fri. 8-10, 10-12 are morning; 1-3 … 5-7 are afternoon */
+function nameSchedule(name) {
+  const n = ' ' + String(name || '').replace(/[_–—]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const dm = n.match(/\s(MWF|TTS|M|T)\s/i) || n.match(/\s(Mon(?:days?)?|Tue(?:s|sdays?)?)\s/i);
+  const tm = n.match(/(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::\d{2})?\s/);
+  if (!dm || !tm) return null;
+  const d = dm[1].toUpperCase(), days = /^(M|MWF|MON)/.test(d) ? [1, 3, 5] : [2, 4, 6];
+  let h = +tm[1]; if (h >= 1 && h <= 7) h += 12; if (h > 23) return null;
+  return { days, time: String(h).padStart(2, '0') + ':' + (tm[2] || '00'), auto: 1 };
+}
+function autoSchedules() {
+  let ch = false; db.schedule = db.schedule || {};
+  groups().forEach(g => { const cur = db.schedule[g.id], ns = nameSchedule(g.name);
+    if (!ns) return; if (cur && !cur.auto) return;   // a timetable set by hand wins
+    if (!cur || cur.time !== ns.time || cur.days.join() !== ns.days.join()) { db.schedule[g.id] = ns; ch = true; } });
+  if (ch) save();
+}
 function scheduleSheet(gid, after) {
   const g = groups().find(x => x.id === gid); const sc = schedOf(gid) || { days: [], time: '14:00' }; const days = new Set(sc.days);
   const order = [1, 2, 3, 4, 5, 6, 0];
@@ -1210,11 +1270,13 @@ function renderToday() {
   const hook = fit && pickHook(fit.c);
   const heroState = focus.live ? 'live' : focus.todayItem ? 'done' : 'next';
   const hero = fit ? `<section class="bt hero2" style="--uh:${hue(fit.unit.n)}">
-      <div class="bk"><span class="gd" style="background:${PAWN(focus.g.id)}"></span><span>${esc(focus.g.name)} · ${heroState === 'live' ? '<b class="lvtag">LIVE</b>' : heroState === 'done' ? 'taught today' : focus.slot ? `next class · <b class="when">${whenLabel(focus.slot.at)}</b>` : 'next class'}</span></div>
+      <button class="bk nx-cd" data-nxs="${esc(focus.g.id)}" aria-label="Next class: change lesson or grammar"><span class="gd" style="background:${PAWN(focus.g.id)}"></span><span>${esc(focus.g.name)} · ${heroState === 'live' ? '<b class="lvtag">LIVE</b>' : heroState === 'done' ? 'taught today' : focus.slot ? `next class · <b class="when" data-until="${focus.slot.at.getTime()}">${untilLabel(focus.slot.at) || whenLabel(focus.slot.at)}</b>` : 'next class · set the time'}</span>${heroState === 'live' ? '' : `<span class="nx-ed">${NL.ic('edit')}</span>`}</button>
       <a class="bh" href="#/lesson/${fit.c}">${label(fit)} ${esc(fit.review ? '' : fit.t)}</a>
       <div class="bm">Unit ${fit.unit.n} · ${esc(fit.unit.t)} · SB ${pages(fit)}</div>
       <div class="hchips">${hasPlan(fit.c) ? `<span class="hc ok">${NL.ic('check')} Plan ready</span>` : `<a class="hc warn" href="#/edit/${fit.c}">${NL.ic('plus')} No plan yet</a>`}
-        ${gram ? `<a class="hc" href="#/grammar/${fit.c}">${NL.ic('grammar')} ${esc(gram)}</a>` : ''}
+        ${(() => { const sp = heroState === 'next' ? grammarFor(focus.g.id, fit.c) : null, P = sp && sp !== 'none' && window.STUDIO[sp];
+          return P ? `<a class="hc" href="#/studio/${sp}">${NL.ic('grammar')} Studio · ${esc(P.t)}</a>` : sp === 'none' ? `<button class="hc" data-nxs="${esc(focus.g.id)}">${NL.ic('book')} No grammar · reading & speaking</button>`
+            : gram ? `<a class="hc" href="#/grammar/${fit.c}">${NL.ic('grammar')} ${esc(gram)}</a>` : ''; })()}
         ${heroState === 'next' && lastHw(focus.g.id) ? `<span class="hc">${NL.ic('bag')} Check HW: ${esc(lastHw(focus.g.id).text)}</span>` : ''}</div>
       ${heroState === 'live' ? `<a class="btn hb" href="#/live/${lv.c}/${encodeURIComponent(lv.g)}">${NL.ic('clock')} Back to the class</a>`
         : heroState === 'done' ? `<div class="prepl"><b>${NL.ic('bag')} Get ready for next class</b>${esc((fp && (fp.nextPrep || '').trim()) || autoPrep(fit.c))}</div>`
@@ -1235,10 +1297,11 @@ function renderToday() {
       <a href="#/tools/pick">${NL.ic('users')}<span>Pick</span></a><a href="#/tools/teams">${NL.ic('layers')}<span>Teams</span></a><a href="#/tools/timer">${NL.ic('clock')}<span>Timer</span></a></div></div>`;
   const others = rows.filter(r => r !== focus).map(r => { const c = r.todayItem || r.nx;
     return `<div class="grw"><span class="gd" style="background:${PAWN(r.g.id)}"></span>
-      <a class="gi" href="${c ? '#/lesson/' + c.c : '#/course'}"><b>${esc(r.g.name)}</b><span>${r.live ? 'Live now · ' : r.todayItem ? 'Taught today · ' : r.slot ? whenLabel(r.slot.at) + ' · ' : 'Next · '}${c ? `${label(c)} ${esc(c.review ? '' : c.t)}` : 'book finished'}</span></a>
+      <a class="gi" href="${c ? '#/lesson/' + c.c : '#/course'}"><b>${esc(r.g.name)}</b><span>${r.live ? 'Live now · ' : r.todayItem ? 'Taught today · ' : r.slot ? `<span data-until="${r.slot.at.getTime()}">${untilLabel(r.slot.at) || whenLabel(r.slot.at)}</span> · ` : 'Next · '}${c ? `${label(c)} ${esc(c.review ? '' : c.t)}` : 'book finished'}</span></a>
       ${c && !r.todayItem && !r.live ? `<a class="ib" href="#/live/${c.c}/${encodeURIComponent(r.g.id)}" aria-label="Start class">${NL.ic('play')}</a>` : ''}
       <a class="ib" href="scores.html?g=${encodeURIComponent(r.g.id)}${c ? '&l=' + c.c : ''}" aria-label="Score">${NL.ic('check')}</a>
       ${c && !r.todayItem ? `<button class="ib" data-done="${r.g.id}" data-c="${c.c}" aria-label="Mark taught">${NL.ic('flag')}</button>` : ''}
+      ${!r.live ? `<button class="ib" data-nxs="${esc(r.g.id)}" aria-label="Change next class">${NL.ic('edit')}</button>` : ''}
       <div class="gpr"><i style="width:${r.done / ITEMS.length * 100}%;background:${PAWN(r.g.id)}"></i></div></div>`; }).join('');
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       <div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
@@ -1257,6 +1320,7 @@ function renderToday() {
   if ($('#bkp')) $('#bkp').onclick = () => { doBackup(); setTimeout(route, 400); };
   const offs = [];
   if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => openUnit(n)));
+  const tick = setInterval(() => app.querySelectorAll('[data-until]').forEach(b => { const t = untilLabel(new Date(+b.dataset.until)); if (t) b.textContent = t; }), 30000); offs.push(() => clearInterval(tick));
   pageCleanup = () => offs.forEach(f => f());
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
@@ -1961,6 +2025,7 @@ function crsPop(btn) {
   pop.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { close(); openUnit(+b.dataset.u); });
 }
 document.addEventListener('click', e => { const b = e.target.closest('#crsBtn'); if (b) crsPop(b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-nxs]'); if (b) { e.preventDefault(); nextSheet(b.dataset.nxs); } });
 
 /* ---------- COURSE ---------- */
 function renderCourse() {
