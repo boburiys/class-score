@@ -286,3 +286,265 @@ const THEMES = [
     c.trees([[-1.05, 0.6, 'round'], [0.15, 1.05, 'round'], [1.0, -0.05, 'round']]);
   } },
 ];
+
+/* ---------- more worlds for the other levels (F2, PT1, PT2): one per unit topic ---------- */
+const gable = (K, w, h, d, color) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return K.mesh(g, color, { flatShading: true }); };
+const house = (c, K, w, h, d, wall, roof, lit = true) => { const g = new THREE.Group(); const b = K.rbox(w, h, d, wall, { r: 0.05 }); b.position.y = h / 2; g.add(b);
+  const r = gable(K, w + 0.08, h * 0.6, d + 0.06, roof); r.position.y = h; g.add(r); K.roofSnow(r, 1.03, 0.6);
+  const door = K.rbox(w * 0.22, h * 0.5, 0.02, c.dark ? 0x4a3526 : 0x7a4e2e); door.position.set(-w * 0.2, h * 0.25, d / 2 + 0.005); g.add(door);
+  const wn = K.win(w * 0.2, h * 0.24, lit); wn.position.set(w * 0.2, h * 0.58, d / 2 + 0.006); g.add(wn); return g; };
+const MORE = [
+  // Relationships · Communication · Connections: a café with parasols and fairy lights
+  { key: 'cafe', build(c, K) {
+    const deck = K.rbox(1.3, 0.03, 0.75, c.dark ? 0x6b5444 : 0xc9a27a, { r: 0.3, cast: false }); K.place(deck, 0.05, 0.1, 0.015);
+    const cafe = house(c, K, 0.62, 0.38, 0.4, c.dark ? hsl(35, 0.3, 0.5) : hsl(38, 0.55, 0.82), hsl(c.hue, 0.45, c.dark ? 0.35 : 0.5));
+    const aw = new THREE.Group(); for (let k = 0; k < 6; k++) { const s = K.box(0.1, 0.012, 0.18, k % 2 ? 0xf6f1e8 : hsl(c.hue, 0.7, 0.55), { cast: false }); s.position.set(-0.25 + k * 0.1, 0, 0); aw.add(s); }
+    aw.rotation.x = 0.45; aw.position.set(0, 0.32, 0.28); cafe.add(aw); K.place(cafe, -0.2, 0.62);
+    const steam = [];
+    [[-0.55, 0.05], [0.1, 0.0], [0.62, 0.2]].forEach(([v, u], k) => { const t = new THREE.Group(); t.add(K.cyl(0.13, 0.13, 0.02, 0xf3eee4, 14)); t.children[0].position.y = 0.17; t.add(K.cyl(0.012, 0.012, 0.17, 0x3d4250, 6)); t.children[1].position.y = 0.085;
+      const p = K.cone(0.22, 0.1, k === 1 ? 0xf6f1e8 : hsl(c.hue + k * 40, 0.65, 0.58), 8); p.position.y = 0.46; t.add(p); t.add(K.cyl(0.006, 0.006, 0.3, 0xe9e2d4, 4)); t.children[3].position.y = 0.3;
+      [-1, 1].forEach(s => { const ch = K.rbox(0.07, 0.1, 0.07, c.dark ? 0x7a5a3c : 0xb07a4a, { r: 0.2 }); ch.position.set(s * 0.2, 0.05, 0); t.add(ch); });
+      const cup = K.cyl(0.022, 0.018, 0.035, 0xffffff, 8); cup.position.set(0.03, 0.2, 0.02); t.add(cup);
+      for (let j = 0; j < 3; j++) { const sm = K.ball(0.012, 0xffffff, { cast: false, transparent: true, opacity: 0.6 }, 0); sm.position.set(0.03, 0.22, 0.02); t.add(sm); steam.push([sm, j / 3]); }
+      K.place(t, v, u); });
+    c.anim(t => steam.forEach(([s, o]) => { const q = (t * 0.5 + o) % 1; s.position.y = 0.22 + q * 0.14; s.scale.setScalar(0.6 + q); s.material.opacity = 0.6 * (1 - q); }));
+    const bulbs = []; for (let k = 0; k < 9; k++) { const b = K.ball(0.016, K.glowM(hsl(40 + k * 35, 0.9, 0.65), 1.6), { cast: false }, 0); const p = c.at(-0.95 + k * 0.24, 0.98); b.position.set(p.x, 0.5 - Math.sin(k / 8 * Math.PI) * 0.1, p.z); c.g.add(b); bulbs.push(b); }
+    c.anim(t => bulbs.forEach((b, k) => { b.scale.setScalar(0.8 + 0.3 * Math.sin(t * 2 + k)); }));
+    c.trees([[-1.05, 0.85, 'round'], [1.05, 0.75, 'round']]);
+  } },
+  // Living · Lifestyles: three little homes, a fence and smoke from the chimney
+  { key: 'homes', build(c, K) {
+    const cols = [[200, 0.35], [20, 0.5], [120, 0.3]];
+    [[-0.6, 0.6, 0.42, 0.3], [0.05, 0.75, 0.5, 0.36], [0.65, 0.5, 0.4, 0.28]].forEach(([v, u, w, h], k) => {
+      const hh = house(c, K, w, h, 0.34, hsl(cols[k][0], cols[k][1], c.dark ? 0.42 : 0.72), c.dark ? 0x4a3d3a : hsl(8, 0.45, 0.45), k !== 2); K.place(hh, v, u, 0, (k - 1) * 0.15); });
+    const ch = K.box(0.06, 0.16, 0.06, 0x8a5a44); K.place(ch, 0.18, 0.75, 0.46);
+    const smoke = []; for (let j = 0; j < 5; j++) { const s = K.ball(0.03, c.dark ? 0x8a8e98 : 0xeeeeee, { cast: false, transparent: true, opacity: 0.7 }, 0); c.g.add(s); smoke.push(s); }
+    const cp = c.at(0.18, 0.75); c.anim(t => smoke.forEach((s, j) => { const q = (t * 0.25 + j / 5) % 1; s.position.set(cp.x + q * 0.15, 0.55 + q * 0.5, cp.z - q * 0.05); s.scale.setScalar(0.6 + q * 1.4); s.material.opacity = 0.7 * (1 - q); }));
+    for (let k = 0; k < 9; k++) { const p = K.box(0.025, 0.12, 0.025, 0xf3eee4); K.place(p, -0.95 + k * 0.24, 0.12, 0.06); }
+    const rail = K.box(1.95, 0.02, 0.015, 0xf3eee4); K.place(rail, 0.01, 0.12, 0.09);
+    const mb = new THREE.Group(); mb.add(K.box(0.015, 0.16, 0.015, 0x5a4a3c)); mb.children[0].position.y = 0.08; const bx = K.rbox(0.08, 0.06, 0.12, hsl(c.hue, 0.6, 0.5), { r: 0.4 }); bx.position.y = 0.18; mb.add(bx); K.place(mb, 0.85, -0.15);
+    c.trees([[-1.0, 0.95], [1.0, 0.95, 'round', true], [-1.05, 0.15, 'round']]);
+  } },
+  // Work · Work and business: an office tower, a bus stop and a briefcase
+  { key: 'office', lamp: [0.9, -0.35], build(c, K) {
+    const t = new THREE.Group(); const wall = c.dark ? hsl(215, 0.12, 0.38) : hsl(215, 0.12, 0.8);
+    const b = K.rbox(0.5, 1.05, 0.42, wall, { r: 0.03 }); b.position.y = 0.525; t.add(b);
+    for (let r = 0; r < 8; r++) for (let s = 0; s < 3; s++) { const lit = hash(r * 7 + s) > (c.dark ? 0.3 : 0.85); const w = K.win(0.1, 0.07, lit); w.position.set(-0.15 + s * 0.15, 0.18 + r * 0.11, 0.212); t.add(w); }
+    const door = K.box(0.16, 0.14, 0.02, K.glowM(0x9fd8ff, 0.5)); door.position.set(0, 0.07, 0.215); t.add(door);
+    const sign = K.rbox(0.16, 0.16, 0.16, hsl(c.hue, 0.7, 0.55), { r: 0.25 }); sign.position.y = 1.15; t.add(sign); c.anim(tt => { sign.rotation.y = tt * 0.6; });
+    K.place(t, -0.3, 0.6);
+    const low = K.rbox(0.5, 0.36, 0.38, c.dark ? hsl(30, 0.2, 0.4) : hsl(30, 0.3, 0.74), { r: 0.04 }); low.position.y = 0.18; const lg = new THREE.Group(); lg.add(low);
+    for (let s = 0; s < 3; s++) { const w = K.win(0.1, 0.08, s !== 1); w.position.set(-0.15 + s * 0.15, 0.22, 0.193); lg.add(w); } K.place(lg, 0.45, 0.7);
+    const stop = new THREE.Group(); stop.add(K.box(0.02, 0.3, 0.02, 0x3d4250)); stop.children[0].position.set(-0.15, 0.15, 0); stop.add(K.box(0.02, 0.3, 0.02, 0x3d4250)); stop.children[1].position.set(0.15, 0.15, 0);
+    const rf = K.rbox(0.38, 0.02, 0.16, hsl(c.hue, 0.6, 0.5), { r: 0.3 }); rf.position.y = 0.31; stop.add(rf); const bench = K.rbox(0.26, 0.025, 0.07, 0xb07a4a); bench.position.y = 0.09; stop.add(bench); K.place(stop, 0.35, -0.2);
+    const bc = new THREE.Group(); const bb = K.rbox(0.22, 0.15, 0.07, c.dark ? 0x5a3a24 : 0x8a5a34, { r: 0.15 }); bb.position.y = 0.075; bc.add(bb);
+    const hd = K.mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 12, Math.PI), 0x2a2a2a); hd.position.y = 0.15; bc.add(hd); K.place(bc, -0.75, -0.2, 0, 0.4);
+    c.trees([[-1.0, 0.95, 'round'], [1.0, 0.95, 'round'], [0.95, 0.3]]);
+  } },
+  // Health: a clinic with a red cross, an ambulance and a runner on a track
+  { key: 'clinic', lamp: null, build(c, K) {
+    const cl = new THREE.Group(); const wall = c.dark ? 0xcfd3da : 0xfbfbf8, red = c.dark ? 0xc0392b : 0xe74c3c;
+    const b = K.rbox(0.8, 0.4, 0.42, wall, { r: 0.05 }); b.position.y = 0.2; cl.add(b);
+    const cx = new THREE.Group(); cx.add(K.box(0.16, 0.05, 0.02, red), K.box(0.05, 0.16, 0.02, red)); cx.position.set(0, 0.3, 0.215); cl.add(cx);
+    for (let s = 0; s < 4; s++) { if (s === 1 || s === 2) continue; const w = K.win(0.1, 0.09, true); w.position.set(-0.3 + s * 0.2, 0.22, 0.212); cl.add(w); }
+    const rcx = new THREE.Group(); rcx.add(K.box(0.2, 0.02, 0.06, red), K.box(0.06, 0.02, 0.2, red)); rcx.position.y = 0.41; cl.add(rcx);
+    const door = K.box(0.14, 0.16, 0.02, K.glowM(0x9fd8ff, 0.5)); door.position.set(0, 0.08, 0.214); cl.add(door);
+    K.place(cl, -0.35, 0.7);
+    const amb = new THREE.Group(); const ab = K.rbox(0.42, 0.2, 0.22, wall, { r: 0.15 }); ab.position.y = 0.14; amb.add(ab);
+    const st = K.box(0.43, 0.03, 0.225, red); st.position.y = 0.12; amb.add(st); const lt = K.ball(0.025, K.glowM(0x4aa3ff, 2), { cast: false }, 0); lt.position.set(0.08, 0.26, 0); amb.add(lt);
+    [-0.13, 0.13].forEach(x => [-0.11, 0.11].forEach(z => { const wh = K.cyl(0.045, 0.045, 0.03, 0x2a2a2a, 10); wh.rotation.x = Math.PI / 2; wh.position.set(x, 0.045, z); amb.add(wh); }));
+    K.place(amb, -0.6, 0.0, 0, 0.3); c.anim(t => { lt.visible = Math.sin(t * 6) > 0; });
+    const tr = K.mesh(new THREE.TorusGeometry(0.32, 0.05, 4, 32), c.dark ? 0x7a3a2a : 0xd2694a, { cast: false }); tr.rotation.x = Math.PI / 2; tr.scale.set(1.4, 1, 1); tr.position.y = 0.012;
+    const track = new THREE.Group(); track.add(tr); const runner = K.ball(0.05, hsl(c.hue, 0.75, 0.55)); runner.position.y = 0.07; track.add(runner); K.place(track, 0.55, 0.2);
+    c.anim(t => { const a = t * 0.9; runner.position.x = Math.cos(a) * 0.32 * 1.4; runner.position.z = Math.sin(a) * 0.32; runner.position.y = 0.07 + Math.abs(Math.sin(t * 8)) * 0.03; });
+    c.trees([[-1.05, 0.9, 'round', true], [1.05, 0.85, 'round', true], [0.2, 1.05]]);
+  } },
+  // Mind: a tower of books and a glowing lightbulb idea
+  { key: 'mind', lamp: [-0.9, -0.3], build(c, K) {
+    const stack = new THREE.Group(); let y = 0;
+    for (let k = 0; k < 7; k++) { const h = 0.08 + hash(k + 3) * 0.05, w = 0.5 - k * 0.025; const bk = K.rbox(w, h, 0.34, hsl(c.hue + k * 47, 0.55, c.dark ? 0.4 : 0.6), { r: 0.15 }); bk.position.y = y + h / 2; bk.rotation.y = (hash(k) - 0.5) * 0.5; stack.add(bk);
+      const pg = K.box(w * 0.96, h * 0.7, 0.02, 0xf6f1e4, { cast: false }); pg.position.set(0, y + h / 2, 0.165); pg.rotation.y = bk.rotation.y; stack.add(pg); y += h; }
+    K.place(stack, -0.35, 0.55);
+    const bulb = new THREE.Group(); const gl = K.ball(0.16, K.glowM(0xffe27a, c.dark ? 1.6 : 0.8), { transparent: true, opacity: 0.92 }, 2); gl.position.y = 0.22; bulb.add(gl);
+    const base = K.cyl(0.07, 0.08, 0.1, 0x9a9fa8, 10); base.position.y = 0.05; bulb.add(base); [0.02, 0.05, 0.08].forEach(yy => { const r = K.cyl(0.085, 0.085, 0.012, 0x7a7f88, 10); r.position.y = yy; bulb.add(r); });
+    K.halo(bulb, 0.02, 1.2, 0xffe27a); const bp = new THREE.Group(); bp.add(bulb); K.place(bp, -0.35, 0.55, y + 0.05);
+    c.anim(t => { bulb.position.y = Math.sin(t * 1.4) * 0.05; bulb.rotation.y = t * 0.5; });
+    const ch = new THREE.Group(); const seat = K.rbox(0.3, 0.1, 0.28, hsl(c.hue + 180, 0.45, 0.5), { r: 0.3 }); seat.position.y = 0.12; ch.add(seat); const back = K.rbox(0.3, 0.24, 0.08, hsl(c.hue + 180, 0.45, 0.45), { r: 0.3 }); back.position.set(0, 0.24, -0.12); ch.add(back);
+    K.place(ch, 0.5, 0.45, 0, -0.3);
+    const lp = new THREE.Group(); lp.add(K.cyl(0.01, 0.01, 0.42, 0x3d4250, 6)); lp.children[0].position.y = 0.21; const sh = K.cone(0.08, 0.09, 0xf3eee4, 10, { side: THREE.DoubleSide }); sh.position.y = 0.44; lp.add(sh); K.place(lp, 0.75, 0.6);
+    const open = new THREE.Group(); [-1, 1].forEach(s => { const pgx = K.rbox(0.14, 0.012, 0.18, 0xf6f1e4, { r: 0.3 }); pgx.position.set(s * 0.07, 0.02, 0); pgx.rotation.z = -s * 0.15; open.add(pgx); }); K.place(open, 0.35, -0.25);
+    c.trees([[-1.0, 0.95, 'round'], [1.0, 0.95], [0.95, 0.05, 'round']]);
+  } },
+  // Art · The arts: a gallery with columns, an easel and a spinning sculpture
+  { key: 'gallery', build(c, K) {
+    const g = new THREE.Group(); const stone = c.dark ? 0xc8c2b6 : 0xf3eee4;
+    const st = K.rbox(0.9, 0.06, 0.5, stone, { r: 0.1 }); st.position.y = 0.03; g.add(st);
+    const back = K.rbox(0.8, 0.4, 0.2, stone, { r: 0.04 }); back.position.set(0, 0.26, -0.13); g.add(back);
+    for (let k = 0; k < 5; k++) { const col = K.cyl(0.03, 0.035, 0.36, stone, 10); col.position.set(-0.32 + k * 0.16, 0.24, 0.15); g.add(col); }
+    const ent = K.rbox(0.9, 0.05, 0.5, stone, { r: 0.1 }); ent.position.y = 0.44; g.add(ent);
+    const ped = gable(K, 0.92, 0.18, 0.5, hsl(c.hue, 0.35, c.dark ? 0.45 : 0.75)); ped.position.y = 0.465; g.add(ped); K.roofSnow(ped, 1.02, 0.6);
+    const banner = K.box(0.12, 0.24, 0.01, hsl(c.hue, 0.7, 0.55)); banner.position.set(0, 0.26, -0.025); g.add(banner);
+    K.place(g, -0.2, 0.65);
+    const easel = new THREE.Group(); [-0.07, 0.07].forEach(x => { const l = K.box(0.015, 0.5, 0.015, 0x8a5a34); l.position.set(x, 0.24, 0); l.rotation.z = x > 0 ? -0.12 : 0.12; easel.add(l); });
+    const cv = K.box(0.26, 0.2, 0.015, 0xfbf8f0); cv.position.set(0, 0.34, 0.02); easel.add(cv);
+    [[-0.06, 0.38, 20], [0.05, 0.31, 200], [0.04, 0.4, 50], [-0.05, 0.3, 120]].forEach(([x, yy, h]) => { const d = K.cyl(0.035, 0.035, 0.01, hsl(h, 0.75, 0.55), 8, { cast: false }); d.rotation.x = Math.PI / 2; d.position.set(x, yy, 0.03); easel.add(d); });
+    K.place(easel, 0.7, 0.15, 0, -0.3);
+    const sc = new THREE.Group(); sc.add(K.rbox(0.16, 0.18, 0.16, stone, { r: 0.1 })); sc.children[0].position.y = 0.09;
+    const art = new THREE.Group(); art.position.y = 0.3; sc.add(art); const tk = K.mesh(new THREE.TorusKnotGeometry(0.07, 0.022, 48, 6), hsl(c.hue + 160, 0.6, 0.55), { roughness: 0.3, metalness: 0.2 }); art.add(tk);
+    K.place(sc, -0.7, 0.0); c.anim(t => { art.rotation.y = t * 0.7; art.rotation.x = Math.sin(t * 0.5) * 0.3; });
+    c.trees([[-1.05, 0.85, 'round'], [1.0, 0.9, 'round'], [0.6, 1.05]]);
+  } },
+  // Money: a giant piggy bank, coin stacks and a spinning coin
+  { key: 'money', build(c, K) {
+    const pig = new THREE.Group(); const pink = c.dark ? hsl(340, 0.35, 0.55) : hsl(340, 0.65, 0.78);
+    const body = K.ball(0.3, pink, { flatShading: false }, 2); body.scale.set(1.25, 0.95, 1); body.position.y = 0.36; pig.add(body);
+    const sn = K.cyl(0.08, 0.09, 0.08, hsl(340, 0.55, c.dark ? 0.5 : 0.7), 12); sn.rotation.x = Math.PI / 2; sn.position.set(0, 0.36, 0.32); pig.add(sn);
+    [-0.03, 0.03].forEach(x => { const n = K.ball(0.014, 0x5a2a3a, { cast: false }, 0); n.position.set(x, 0.36, 0.365); pig.add(n); });
+    [-0.11, 0.11].forEach(x => { const e = K.ball(0.025, 0x2a2026, { cast: false }, 0); e.position.set(x, 0.48, 0.25); pig.add(e); const ear = K.cone(0.07, 0.1, pink, 6); ear.position.set(x * 1.4, 0.63, 0.08); ear.rotation.z = -x * 2; pig.add(ear); });
+    [[-0.2, 0.15], [0.2, 0.15], [-0.2, -0.15], [0.2, -0.15]].forEach(([x, z]) => { const l = K.cyl(0.06, 0.06, 0.12, pink, 8); l.position.set(x, 0.06, z); pig.add(l); });
+    const slot = K.box(0.14, 0.01, 0.03, 0x5a2a3a); slot.position.set(0, 0.645, 0); pig.add(slot);
+    K.place(pig, -0.3, 0.55, 0, 0.35);
+    const gold = c.dark ? 0xc9a030 : 0xf2c14e; const coin = K.cyl(0.09, 0.09, 0.02, gold, 18, { metalness: 0.6, roughness: 0.3 }); coin.rotation.x = Math.PI / 2;
+    const cg = new THREE.Group(); cg.add(coin); K.place(cg, -0.3, 0.55, 0.9); c.anim(t => { const q = (t * 0.35) % 1; cg.position.y = 0.95 - q * 0.3; cg.rotation.y = t * 3; cg.visible = q < 0.92; });
+    [[0.45, 0.6, 6], [0.7, 0.35, 4], [0.3, 0.2, 3], [0.8, 0.75, 8]].forEach(([v, u, n]) => { const s = new THREE.Group(); for (let k = 0; k < n; k++) { const cn = K.cyl(0.08, 0.08, 0.03, gold, 16, { metalness: 0.6, roughness: 0.35 }); cn.position.set((hash(k + v * 9) - 0.5) * 0.01, 0.015 + k * 0.032, 0); s.add(cn); } K.place(s, v, u); });
+    c.trees([[-1.05, 0.9, 'round'], [1.05, 0.2, 'round'], [0.2, 1.05]]);
+  } },
+  // Science and technology · Innovation: an observatory, a satellite dish and a little robot
+  { key: 'observatory', lamp: [0.95, -0.3], build(c, K) {
+    const ob = new THREE.Group(); const wall = c.dark ? 0xc8ccd6 : 0xf3f0ea;
+    const base = K.cyl(0.32, 0.34, 0.38, wall, 16); base.position.y = 0.19; ob.add(base);
+    const dome = new THREE.Group(); dome.position.y = 0.38; ob.add(dome);
+    dome.add(K.mesh(new THREE.SphereGeometry(0.32, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), c.dark ? 0x9aa4b4 : 0xd8dee8, { metalness: 0.4, roughness: 0.3 }));
+    const slit = K.box(0.08, 0.3, 0.33, 0x1c2230, { cast: false }); slit.position.set(0, 0.16, 0.02); slit.rotation.x = 0.5; dome.add(slit);
+    const tube = K.cyl(0.04, 0.05, 0.36, 0xe9e2d4, 10); tube.position.set(0, 0.28, 0.18); tube.rotation.x = 0.9; dome.add(tube);
+    const door = K.rbox(0.1, 0.18, 0.02, c.dark ? 0x4a3526 : 0x7a4e2e); door.position.set(0, 0.09, 0.335); ob.add(door);
+    K.place(ob, -0.35, 0.6); c.anim(t => { dome.rotation.y = Math.sin(t * 0.25) * 0.9; });
+    const dish = new THREE.Group(); dish.add(K.box(0.03, 0.3, 0.03, 0x888888)); dish.children[0].position.y = 0.15;
+    const dh = new THREE.Group(); dh.position.y = 0.3; dish.add(dh); const d = K.mesh(new THREE.SphereGeometry(0.18, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), 0xf3f0ea, { side: THREE.DoubleSide }); d.rotation.x = -1.0; dh.add(d);
+    const feed = K.ball(0.02, K.glowM(0xff6b4a, 1.5), { cast: false }, 0); feed.position.set(0, 0.1, 0.12); dh.add(feed);
+    K.place(dish, 0.55, 0.65); c.anim(t => { dh.rotation.y = t * 0.4; });
+    const bot = new THREE.Group(); const bm = c.dark ? 0xaab4c4 : 0xe4e8ee; const tor = K.rbox(0.16, 0.16, 0.12, bm, { r: 0.25 }); tor.position.y = 0.14; bot.add(tor);
+    const head = K.rbox(0.13, 0.1, 0.1, bm, { r: 0.3 }); head.position.y = 0.28; bot.add(head); [-0.03, 0.03].forEach(x => { const e = K.ball(0.014, K.glowM(0x4ad0ff, 2), { cast: false }, 0); e.position.set(x, 0.29, 0.052); bot.add(e); });
+    const an = K.ball(0.015, K.glowM(0xff4a4a, 2), { cast: false }, 0); an.position.y = 0.37; bot.add(an); bot.add(K.box(0.006, 0.05, 0.006, 0x888888)); bot.children[bot.children.length - 1].position.y = 0.345;
+    [-0.05, 0.05].forEach(x => { const l = K.box(0.04, 0.06, 0.05, 0x7a7f88); l.position.set(x, 0.03, 0); bot.add(l); });
+    K.place(bot, 0.3, 0.05); c.anim(t => { bot.rotation.y = Math.sin(t * 0.8) * 0.6; head.rotation.y = Math.sin(t * 1.7) * 0.4; an.visible = Math.sin(t * 5) > 0; });
+    c.trees([[-1.05, 0.85], [1.05, 0.95, 'round'], [-1.0, 0.1, 'round']]);
+  } },
+  // Natural world: a cliff with a waterfall, a pond and a rainbow
+  { key: 'waterfall', lamp: null, build(c, K) {
+    const rock = c.dark ? 0x5a5e66 : 0x9a9488;
+    [[-0.55, 0.75, 0.42, 0.9], [0.0, 0.85, 0.38, 1.05], [0.45, 0.75, 0.36, 0.8], [-0.95, 0.55, 0.26, 0.45], [0.85, 0.5, 0.25, 0.4]].forEach(([v, u, r, h], k) => {
+      const m = K.ball(r, rock, { flatShading: true }, 0); m.scale.set(1, h / r * 0.6, 0.8); m.position.y = h * 0.35; const gg = new THREE.Group(); gg.add(m);
+      if (c.season !== 'winter') { const top = K.ball(r * 0.85, c.ground, { flatShading: true }, 0); top.scale.set(1, 0.25, 0.8); top.position.y = h * 0.62; gg.add(top); } K.place(gg, v, u, 0, k); });
+    const water = c.season === 'winter' ? 0xd6ecfa : (c.dark ? 0x3a6a9a : 0x7fd0f5);
+    const fall = K.box(0.18, 0.62, 0.04, water, { transparent: true, opacity: 0.85, roughness: 0.1, cast: false }); K.place(fall, -0.22, 0.62, 0.33);
+    const pond = K.cyl(0.45, 0.45, 0.02, water, 18, { roughness: 0.1, metalness: 0.1, cast: false }); pond.scale.set(1.3, 1, 0.7); K.place(pond, -0.2, 0.2, 0.012);
+    const drops = []; if (c.season !== 'winter') for (let k = 0; k < 10; k++) { const d = K.ball(0.02, 0xffffff, { cast: false, transparent: true, opacity: 0.8 }, 0); c.g.add(d); drops.push(d); }
+    const fp = c.at(-0.22, 0.55); c.anim(t => drops.forEach((d, k) => { const q = (t * 0.8 + k / 10) % 1; d.position.set(fp.x + (hash(k) - 0.5) * 0.15, 0.62 - q * 0.6, fp.z + 0.05 + q * 0.1); }));
+    [[-0.5, 0.15], [0.05, 0.1]].forEach(([v, u]) => { const lp = K.cyl(0.05, 0.05, 0.01, 0x4a9a4a, 8, { cast: false }); K.place(lp, v, u, 0.028); });
+    if (!c.dark && c.season !== 'winter') { const rb = new THREE.Group(); [0, 40, 60, 130, 220, 280].forEach((h, k) => { const a = K.mesh(new THREE.TorusGeometry(0.6 - k * 0.035, 0.018, 4, 24, Math.PI), hsl(h, 0.8, 0.62), { cast: false, transparent: true, opacity: 0.7 }); rb.add(a); }); K.place(rb, 0.45, 0.35, 0.0, -0.3); }
+    const deer = new THREE.Group(); const fur = c.dark ? 0x7a5a3c : 0xb07a4a; const db = K.rbox(0.2, 0.09, 0.08, fur, { r: 0.4 }); db.position.y = 0.16; deer.add(db);
+    const nk = K.rbox(0.05, 0.12, 0.05, fur, { r: 0.4 }); nk.position.set(0.09, 0.24, 0); nk.rotation.z = -0.4; deer.add(nk); const hd = K.rbox(0.08, 0.05, 0.05, fur, { r: 0.4 }); hd.position.set(0.14, 0.3, 0); deer.add(hd);
+    [[-0.07, -0.025], [-0.07, 0.025], [0.07, -0.025], [0.07, 0.025]].forEach(([x, z]) => { const l = K.box(0.018, 0.12, 0.018, fur); l.position.set(x, 0.06, z); deer.add(l); });
+    K.place(deer, 0.6, -0.15, 0, -0.5); c.anim(t => { hd.position.y = 0.3 + Math.max(0, Math.sin(t * 0.7)) * -0.08; });
+    c.trees([[-1.0, 0.05], [1.05, 0.85], [0.95, 0.2, 'round']]);
+  } },
+  // Media: a broadcast tower, a big screen and a camera
+  { key: 'studio', lamp: [-0.95, -0.3], build(c, K) {
+    const tw = new THREE.Group(); const red = c.dark ? 0xb8402e : 0xe0503a, white = 0xf3f0ea;
+    for (let k = 0; k < 5; k++) { const s = K.cyl(0.09 - k * 0.016, 0.1 - k * 0.016, 0.24, k % 2 ? white : red, 4); s.position.y = 0.12 + k * 0.24; s.rotation.y = FACE; tw.add(s); }
+    const bl = K.ball(0.035, K.glowM(0xff3030, 2.5), { cast: false }, 0); bl.position.y = 1.24; tw.add(bl); K.halo(tw, 1.24, 0.5, 0xff4040);
+    const rings = []; for (let k = 0; k < 3; k++) { const r = K.mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 24), K.glowM(hsl(c.hue, 0.8, 0.6), 1.5), { cast: false }); r.rotation.x = Math.PI / 2; r.position.y = 1.24; tw.add(r); rings.push(r); }
+    K.place(tw, -0.6, 0.65);
+    c.anim(t => { bl.visible = Math.sin(t * 3) > -0.3; rings.forEach((r, k) => { const q = (t * 0.6 + k / 3) % 1; r.scale.setScalar(1 + q * 4); r.material.opacity = 1 - q; r.material.transparent = true; }); });
+    const scr = new THREE.Group(); [-0.3, 0.3].forEach(x => { const l = K.box(0.03, 0.3, 0.03, 0x3d4250); l.position.set(x, 0.15, 0); scr.add(l); });
+    const frame = K.rbox(0.72, 0.44, 0.04, 0x2a2e38, { r: 0.08 }); frame.position.y = 0.5; scr.add(frame);
+    const sm = K.glowM(hsl(c.hue, 0.7, 0.55), 1.2); const face = K.box(0.66, 0.38, 0.01, sm, { cast: false }); face.position.set(0, 0.5, 0.022); scr.add(face);
+    const bars = []; for (let k = 0; k < 5; k++) { const b = K.box(0.07, 0.2, 0.01, 0xffffff, { cast: false }); b.position.set(-0.2 + k * 0.1, 0.45, 0.03); scr.add(b); bars.push(b); }
+    K.place(scr, 0.25, 0.7); c.anim(t => { const hh = ((c.hue + t * 12) % 360) / 360; sm.color.setHSL(hh, 0.7, 0.55); sm.emissive.setHSL(hh, 0.8, 0.5); bars.forEach((b, k) => { b.scale.y = 0.4 + Math.abs(Math.sin(t * 2 + k)) * 0.9; b.position.y = 0.4 + b.scale.y * 0.1; }); });
+    const cam = new THREE.Group(); [0, 2.094, 4.19].forEach(a => { const l = K.box(0.012, 0.3, 0.012, 0x3d4250); l.position.set(Math.sin(a) * 0.06, 0.14, Math.cos(a) * 0.06); l.rotation.set(Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.2); cam.add(l); });
+    const body = K.rbox(0.16, 0.1, 0.1, 0x2a2e38, { r: 0.2 }); body.position.y = 0.32; cam.add(body); const lens = K.cyl(0.035, 0.04, 0.08, 0x1a1c22, 10); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.32, 0.08); cam.add(lens);
+    const rec = K.ball(0.012, K.glowM(0xff3030, 2.5), { cast: false }, 0); rec.position.set(0.06, 0.38, 0.04); cam.add(rec); K.place(cam, 0.55, -0.05, 0, Math.PI + 0.6); c.anim(t => { rec.visible = Math.sin(t * 4) > 0; });
+    c.trees([[-1.05, 0.1, 'round'], [1.05, 0.85, 'round'], [0.95, 0.25]]);
+  } },
+  // Psychology: a hedge maze with a little explorer finding the way
+  { key: 'maze', lamp: [0.95, -0.35], build(c, K) {
+    const M = ['#######', '#.....#', '#.###.#', '#.#...#', '#.#.###', '#...#.#', '###.#.#'], S = 0.16, hedge = c.season === 'winter' ? (c.dark ? hsl(140, 0.2, 0.32) : hsl(140, 0.25, 0.5)) : (c.season === 'autumn' ? hsl(30, 0.5, 0.42) : (c.dark ? 0x2f5a34 : 0x4f9a4c));
+    const mz = new THREE.Group(); const floor = K.rbox(S * 7 + 0.04, 0.02, S * 7 + 0.04, c.dark ? 0x6b6458 : 0xe9dcc2, { r: 0.1, cast: false }); floor.position.y = 0.01; mz.add(floor);
+    M.forEach((row, r) => [...row].forEach((ch, k) => { if (ch !== '#') return; const h = K.rbox(S, 0.14, S, hedge, { r: 0.25, flatShading: true }); h.position.set((k - 3) * S, 0.08, (r - 3) * S); mz.add(h); }));
+    const path = [[3, 6], [3, 5], [2, 5], [1, 5], [1, 4], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [5, 2], [5, 3], [4, 3], [3, 3], [3, 4]].map(([x, z]) => [(x - 3) * S, (z - 3) * S]);
+    const me = K.ball(0.045, hsl(c.hue, 0.8, 0.55)); mz.add(me); const goal = K.ball(0.04, K.glowM(0xffd34a, 2), { cast: false }, 1); goal.position.set(0, 0.16, (4 - 3) * S); mz.add(goal); K.halo(goal, 0, 0.5, 0xffd34a);
+    K.place(mz, -0.15, 0.5, 0, 0);
+    c.anim(t => { const L = path.length - 1, q = (Math.max(0, t) * 1.2) % (L + 3), i = Math.max(0, Math.min(L - 1, Math.floor(Math.min(q, L - 0.001)))), f = Math.max(0, Math.min(1, q - i)); const a = path[i], b = path[i + 1];
+      me.position.set(a[0] + (b[0] - a[0]) * f, 0.06 + Math.abs(Math.sin(t * 9)) * 0.02, a[1] + (b[1] - a[1]) * f); goal.position.y = 0.16 + Math.sin(t * 2) * 0.03; });
+    const qm = new THREE.Group(); const arc = K.mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 16, Math.PI * 1.4), hsl(c.hue + 180, 0.65, 0.55)); arc.rotation.z = -0.6; arc.position.y = 0.26; qm.add(arc);
+    const st = K.box(0.03, 0.06, 0.03, hsl(c.hue + 180, 0.65, 0.55)); st.position.y = 0.17; qm.add(st); const dt = K.ball(0.02, hsl(c.hue + 180, 0.65, 0.55), {}, 1); dt.position.y = 0.1; qm.add(dt);
+    K.place(qm, 0.85, 0.65); c.anim(t => { qm.rotation.y = t * 0.8; qm.position.y = Math.sin(t * 1.5) * 0.03; });
+    c.trees([[-1.05, 0.95, 'round'], [1.0, 0.1, 'round'], [-1.0, 0.0]]);
+  } },
+  // Survival: a smoking volcano, boulders and a lookout tent
+  { key: 'volcano', lamp: null, build(c, K) {
+    const v = new THREE.Group(); const rock = c.dark ? 0x4a3e38 : 0x7a5e4e;
+    const cone = K.mesh(new THREE.CylinderGeometry(0.18, 0.62, 0.8, 9, 3), rock, { flatShading: true }); cone.position.y = 0.4; v.add(cone);
+    if (c.season === 'winter') { const cap = K.mesh(new THREE.CylinderGeometry(0.19, 0.32, 0.25, 9), 0xffffff, { flatShading: true }); cap.position.y = 0.69; v.add(cap); }
+    const lava = K.cyl(0.15, 0.15, 0.02, K.glowM(0xff6a1a, 2.2), 9, { cast: false }); lava.position.y = 0.805; v.add(lava); K.halo(v, 0.85, 1.0, 0xff7a2a);
+    const flow = K.box(0.05, 0.42, 0.02, K.glowM(0xff6a1a, 1.8), { cast: false }); flow.position.set(0.02, 0.58, 0.3); flow.rotation.x = 0.44; v.add(flow);
+    K.place(v, -0.25, 0.62);
+    const smoke = []; for (let j = 0; j < 7; j++) { const s = K.ball(0.07, c.dark ? 0x6a6e78 : 0xd8d8d8, { cast: false, transparent: true, opacity: 0.8 }, 1); c.g.add(s); smoke.push(s); }
+    const vp = c.at(-0.25, 0.62); c.anim(t => { smoke.forEach((s, j) => { const q = (t * 0.18 + j / 7) % 1; s.position.set(vp.x + Math.sin(q * 4 + j) * 0.12, 0.9 + q * 0.9, vp.z - q * 0.1); s.scale.setScalar(0.6 + q * 2.2); s.material.opacity = 0.8 * (1 - q); }); lava.material.emissiveIntensity = (c.dark ? 2.2 : 0.6) * (0.8 + 0.2 * Math.sin(t * 3)); });
+    [[0.55, 0.3, 0.13], [0.75, 0.6, 0.09], [-0.85, 0.05, 0.11], [0.3, -0.25, 0.07]].forEach(([vv, u, r], k) => { const b = K.ball(r, rock, { flatShading: true }, 0); b.scale.y = 0.7; K.place(b, vv, u, r * 0.6, k); });
+    const tent = new THREE.Group(); const tg = gable(K, 0.34, 0.24, 0.32, hsl(c.hue, 0.65, 0.5)); tent.add(tg); const pole = K.box(0.012, 0.36, 0.012, 0x8a5a34); pole.position.set(0.24, 0.18, 0.1); tent.add(pole);
+    const fl = K.flag(0.1, 0xffc531); fl.position.set(0.24, 0.26, 0.1); tent.add(fl); K.place(tent, 0.65, 0.0, 0, -0.3); c.anim(t => { fl.userData.f.rotation.y = Math.sin(t * 3) * 0.4; });
+    const fire = new THREE.Group(); [0, 1.57].forEach(a => { const l = K.box(0.16, 0.025, 0.025, 0x6b4a34); l.rotation.y = a; l.position.y = 0.015; fire.add(l); });
+    const fm = K.cone(0.05, 0.12, K.glowM(0xffa030, 2), 6, { cast: false }); fm.position.y = 0.08; fire.add(fm); K.halo(fire, 0.02, 0.6, 0xffa030); K.place(fire, 0.25, 0.1); c.anim(t => { fm.scale.set(1, 0.8 + Math.sin(t * 11) * 0.2, 1); });
+    c.trees([[-1.0, 0.95], [1.05, 0.85], [0.95, 0.3]]);
+  } },
+  // The future: a rocket on its launch pad with a gantry
+  { key: 'rocket', lamp: [0.95, -0.35], build(c, K) {
+    const pad = K.cyl(0.4, 0.44, 0.06, c.dark ? 0x4a4e58 : 0xc8ccd4, 14); K.place(pad, -0.2, 0.55, 0.03);
+    const r = new THREE.Group(); const white = c.dark ? 0xd8dce4 : 0xf6f6f2, acc = hsl(c.hue, 0.7, 0.55);
+    const body = K.cyl(0.12, 0.13, 0.6, white, 14); body.position.y = 0.42; r.add(body); const nose = K.cone(0.12, 0.26, acc, 14); nose.position.y = 0.85; r.add(nose); K.roofSnow(nose, 1.05, 0.5);
+    const win = K.cyl(0.05, 0.05, 0.02, K.glowM(0x9fd8ff, 1), 12); win.rotation.x = Math.PI / 2; win.position.set(0, 0.55, 0.125); r.add(win);
+    for (let k = 0; k < 3; k++) { const fn = K.rbox(0.02, 0.2, 0.14, acc, { r: 0.2 }); const a = k / 3 * 6.283; fn.position.set(Math.sin(a) * 0.14, 0.2, Math.cos(a) * 0.14); fn.rotation.y = a; r.add(fn); }
+    const flame = K.cone(0.08, 0.22, K.glowM(0xffa030, 2.2), 10, { cast: false }); flame.rotation.x = Math.PI; flame.position.y = 0.0; r.add(flame); K.halo(r, 0.05, 0.8, 0xffa030);
+    const rp = new THREE.Group(); rp.add(r); K.place(rp, -0.2, 0.55, 0.06);
+    c.anim(t => { const k = (t % 9) / 9; const lift = k > 0.75 ? Math.pow((k - 0.75) / 0.25, 2) * 0.25 : 0; r.position.y = lift + Math.sin(t * 20) * 0.003; flame.scale.set(1, 0.7 + Math.sin(t * 14) * 0.2 + lift * 3, 1); });
+    const gt = new THREE.Group(); const steel = hsl(10, 0.6, c.dark ? 0.4 : 0.55);
+    [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]].forEach(([x, z]) => { const l = K.box(0.02, 1.0, 0.02, steel); l.position.set(x, 0.5, z); gt.add(l); });
+    for (let k = 0; k < 6; k++) { const h = K.box(0.14, 0.015, 0.14, steel); h.position.y = 0.12 + k * 0.17; gt.add(h); } const arm = K.box(0.22, 0.02, 0.03, steel); arm.position.set(0.15, 0.7, 0); gt.add(arm);
+    K.place(gt, 0.2, 0.6);
+    const sats = new THREE.Group(); const sat = K.rbox(0.08, 0.08, 0.08, 0xe9e2d4, { r: 0.2 }); sats.add(sat); [-1, 1].forEach(s => { const p = K.box(0.14, 0.005, 0.06, c.dark ? 0x1c2a4a : 0x2c4a8a, { metalness: 0.5 }); p.position.x = s * 0.12; sats.add(p); });
+    K.place(sats, 0.7, 0.6, 1.0); c.anim(t => { sats.rotation.y = t * 0.5; sats.position.y = 1.0 + Math.sin(t) * 0.05; });
+    for (let k = 0; k < 6; k++) { const st = K.ball(0.012, K.glowM(0xffffff, 2), { cast: false }, 0); K.place(st, -0.9 + hash(k) * 1.8, 0.7 + hash(k + 5) * 0.4, 0.9 + hash(k + 9) * 0.5); }
+    c.trees([[-1.05, 0.1, 'round'], [1.05, 0.15], [0.75, -0.15, 'round']]);
+  } },
+  // Mystery: a castle on the hill, mist and a big magnifying glass
+  { key: 'castle', build(c, K) {
+    const cs = new THREE.Group(); const stone = c.dark ? 0x7a7680 : 0xb8b2a8, roof = hsl(c.hue, 0.45, c.dark ? 0.3 : 0.42);
+    const keep = K.rbox(0.56, 0.5, 0.36, stone, { r: 0.03, flatShading: true }); keep.position.y = 0.25; cs.add(keep);
+    for (let k = 0; k < 6; k++) { const m = K.box(0.06, 0.06, 0.06, stone); m.position.set(-0.24 + k * 0.096, 0.53, 0.15); cs.add(m); }
+    [[-0.32, 0.72], [0.32, 0.62]].forEach(([x, h]) => { const t = K.cyl(0.1, 0.11, h, stone, 10, { flatShading: true }); t.position.set(x, h / 2, 0); cs.add(t);
+      const cn = K.cone(0.14, 0.26, roof, 10); cn.position.set(x, h + 0.13, 0); cs.add(cn); K.roofSnow(cn, 1.04, 0.55); const fl = K.flag(0.12, hsl(c.hue + 30, 0.75, 0.55)); fl.position.set(x, h + 0.24, 0); cs.add(fl); });
+    const gate = K.mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 12, 1, false, 0, Math.PI), 0x2a2026); gate.rotation.x = Math.PI / 2; gate.rotation.z = Math.PI; gate.position.set(0, 0.12, 0.185); cs.add(gate);
+    const gb = K.box(0.16, 0.12, 0.02, 0x2a2026); gb.position.set(0, 0.06, 0.185); cs.add(gb);
+    const wl = K.win(0.05, 0.08, true); wl.position.set(0.32, 0.45, 0.105); cs.add(wl); const w2 = K.win(0.05, 0.08, false); w2.position.set(-0.12, 0.36, 0.185); cs.add(w2);
+    K.place(cs, -0.2, 0.65); c.anim(t => { wl.visible = Math.sin(t * 1.3) + Math.sin(t * 3.7) > -0.8; });
+    const mist = []; for (let k = 0; k < 6; k++) { const m = K.ball(0.16, c.dark ? 0x8a8e9a : 0xffffff, { cast: false, transparent: true, opacity: c.dark ? 0.25 : 0.45 }, 1); m.scale.set(1.6, 0.4, 1); c.g.add(m); mist.push(m); }
+    c.anim(t => mist.forEach((m, k) => { const p = c.at(-1 + ((t * 0.05 + k / 6) % 1) * 2, 0.25 + hash(k) * 0.4); m.position.set(p.x, 0.08 + hash(k + 3) * 0.08, p.z); }));
+    const mg = new THREE.Group(); const ring = K.mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 24), 0x3d342a); mg.add(ring);
+    const lens = K.cyl(0.1, 0.1, 0.01, 0xcfeaff, 20, { transparent: true, opacity: 0.45, roughness: 0.05, cast: false }); lens.rotation.x = Math.PI / 2; mg.add(lens);
+    const hd = K.rbox(0.035, 0.2, 0.035, 0x6b4a34, { r: 0.3 }); hd.position.y = -0.2; mg.add(hd); mg.rotation.set(-1.2, 0, 0.6);
+    K.place(mg, 0.6, 0.05, 0.08); c.anim(t => { mg.rotation.z = 0.6 + Math.sin(t * 0.8) * 0.15; });
+    const fp = []; for (let k = 0; k < 5; k++) { const f = K.cyl(0.025, 0.03, 0.006, c.dark ? 0x2a2a2a : 0x6b5a4a, 6, { cast: false }); f.scale.set(1, 1, 1.5); K.place(f, 0.15 + k * 0.12, -0.3 + (k % 2) * 0.07, 0.016); }
+    c.trees([[-1.0, 0.95], [1.0, 0.9], [-1.05, 0.15], [0.95, 0.4]]);
+  } },
+];
+const BYKEY = Object.fromEntries([...THEMES, ...MORE].map(t => [t.key, t]));
+// unit n of each level → the world that shows its topic (Level 1 is the original twelve, in order)
+const LEVEL_WORLDS = {
+  '2': ['cafe', 'homes', 'mountain', 'fair', 'office', 'clinic', 'mind', 'gallery', 'money', 'observatory', 'waterfall', 'studio'],
+  '3': ['cafe', 'mountain', 'airport', 'clock', 'office', 'sport', 'farm', 'observatory', 'gallery', 'maze'],
+  '4': ['cafe', 'homes', 'volcano', 'rocket', 'city', 'school', 'park', 'castle', 'market', 'studio'],
+};
+export function themeFor(n, lv) { const k = (LEVEL_WORLDS[lv] || [])[n - 1]; return (k && BYKEY[k]) || themeOf(n); }

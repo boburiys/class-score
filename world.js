@@ -7,7 +7,7 @@ import * as THREE from './vendor/three/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three/addons/RoundedBoxGeometry.js';
 import { RoomEnvironment } from './vendor/three/addons/RoomEnvironment.js';
 import { makeGround, makeTree, makeLamp, makePrecip, pal } from './lowpoly.js';
-import { themeOf, kit } from './islands.js';
+import { themeOf, themeFor, kit } from './islands.js';
 
 const U = new THREE.Vector3(-1, 0, -1).normalize();   // "up the screen": the way the path climbs
 const V = new THREE.Vector3(1, 0, -1).normalize();    // sideways on screen
@@ -106,7 +106,7 @@ export function mount(el, opts) {
         g.userData.houses = []; world.add(g); islands.push(g); return;
       }
       // the island: its own little world (islands.js), with five stepping stones along the front edge, one per class
-      const th = themeOf(u.n);
+      const th = themeFor(u.n, (window.LEVEL && window.LEVEL.id) || '1');
       const sand = th.sand ? (season === 'winter' ? P.grass : dark ? hsl(40, 0.2, 0.42) : hsl(42, 0.5, 0.78)) : undefined;
       const gnd = makeGround(mat, { R: IR, dark, seed: i * 3 + 1, segs: 16, lips: 12, season, debris: 3, grass: sand }); g.add(gnd); debris.push(...gnd.userData.debris);
       const ctx = { mat, dark, season, hue: u.hue, g, at: mini, ground: P.grass, anim: f => anims.push(f),
@@ -282,7 +282,7 @@ export function mount(el, opts) {
       p.userData.ring.scale.setScalar(1 + ((t * 0.7 + p.userData.phase) % 1) * 0.8);
       p.userData.ring.material.opacity = 0.55 * (1 - ((t * 0.7 + p.userData.phase) % 1));
     });
-    if (!still) { anims.forEach(f => f(t)); debris.forEach(d => { d.position.y = d.userData.base + Math.sin(t * 0.7 + d.userData.ph) * 0.06; }); if (precip) { precip.position.copy(target); precip.userData.step(Math.min(0.05, (now - (precip.userData.last || now)) / 1000), t); precip.userData.last = now; } }
+    if (!still) { anims.forEach(f => { try { f(t); } catch (e) { } }); debris.forEach(d => { d.position.y = d.userData.base + Math.sin(t * 0.7 + d.userData.ph) * 0.06; }); if (precip) { precip.position.copy(target); precip.userData.step(Math.min(0.05, (now - (precip.userData.last || now)) / 1000), t); precip.userData.last = now; } }
     else anims.forEach(f => f(0));
     if (!still) sheepObjs.forEach((sh, k) => { sh.userData.head.rotation.z = -0.45 + Math.sin(t * 1.3 + k * 1.7) * 0.35; });
     if (theme.dark) lamps.forEach((l, k) => { if (l.userData.halo && l.userData.halo.parent) l.userData.halo.material.opacity = 0.9 + Math.sin(t * 3.1 + k * 2) * 0.06; });
