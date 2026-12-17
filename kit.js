@@ -125,6 +125,54 @@ function renderSlides(arg) {
 }
 
 /* ---------- wrap-up: the lesson (or unit) on one page, as cards ---------- */
+/* Wrap-up: Print and Download PDF (always on white paper, cards never cut in half) */
+document.addEventListener('click', e => {
+  const pr = e.target.closest('[data-wrprint]'), pd = e.target.closest('[data-wrpdf]'); if (!pr && !pd) return;
+  const pg = document.querySelector('.wrap-pg'); if (!pg) return;
+  const name = (pg.querySelector('.wr-h1') || {}).textContent || 'Wrap-up';
+  if (pr) { const root = document.documentElement, th = root.dataset.theme; root.dataset.theme = 'light'; root.classList.add('wr-print');
+    const done = () => { root.classList.remove('wr-print'); if (th) root.dataset.theme = th; else delete root.dataset.theme; removeEventListener('afterprint', done); };
+    addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60); return; }
+  wrapPdf(pd, name.trim().replace(/[^\w .-]+/g, '').replace(/\s+/g, ' ') + '.pdf');
+});
+// html2canvas can't read color(srgb …) from color-mix(): bake plain rgba() into the copy
+function wrFixColors(root) {
+  const rx = /color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)/g, to = (m, r, g, b, a) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a == null ? 1 : a})`;
+  const props = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'box-shadow', 'outline-color', 'text-decoration-color', 'fill', 'stroke', 'caret-color', 'column-rule-color'];
+  [root, ...root.querySelectorAll('*')].forEach(el => { const cs = getComputedStyle(el);
+    props.forEach(pr => { const v = cs.getPropertyValue(pr); if (v && /color\(|oklch\(|oklab\(|lab\(|lch\(/.test(v)) { const nv = v.replace(rx, to); el.style.setProperty(pr, /color\(|ok|lab\(|lch\(/.test(nv) ? (pr === 'background-image' || pr === 'box-shadow' ? 'none' : 'transparent') : nv); } }); });
+}
+async function wrapPdf(btn, fname) {
+  btn.disabled = true; toast('Making the PDF…');
+  try {
+    await Promise.all([loadScript('vendor/html2canvas.min.js'), loadScript('vendor/jspdf.umd.min.js')]); if (document.fonts) await document.fonts.ready;
+    const W = 794, H = 1123, M = 36;   // A4 at 96 dpi, margin
+    const host = document.createElement('div'); host.className = 'wr-pdfhost';
+    host.style.cssText = `position:fixed;left:-10000px;top:0;width:${W - M * 2}px;padding:0 4px;box-sizing:border-box;background:#fff`;
+    const cl = document.querySelector('.wrap-pg').cloneNode(true); cl.querySelectorAll('.top').forEach(x => x.remove());
+    host.appendChild(cl); document.body.appendChild(host);
+    const root = document.documentElement, th = root.dataset.theme; root.dataset.theme = 'light'; root.classList.add('wr-print');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    wrFixColors(host);
+    const top0 = host.getBoundingClientRect().top, total = host.scrollHeight, ph = H - M * 2;
+    const blocks = [...host.querySelectorAll('.wr-c,.wr-h,.wr-h1,.wr-lead,.wr-crumb')].map(x => { const r = x.getBoundingClientRect(); return [r.top - top0, r.bottom - top0]; });
+    const cuts = [0]; let y = 0;
+    while (y + ph < total) { let c = y + ph;
+      for (let g = 0; g < 6; g++) { const span = blocks.filter(([a, b]) => a < c && (b > c || a > c - 48)); if (!span.length) break; const m = Math.min(...span.map(([a]) => a)) - 6; if (m <= y + 120 || m >= c) break; c = m; }
+      cuts.push(c); y = c; }
+    cuts.push(total);
+    const canvas = await html2canvas(host, { scale: 2, backgroundColor: '#ffffff', logging: false });
+    root.classList.remove('wr-print'); if (th) root.dataset.theme = th; else delete root.dataset.theme; host.remove();
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true }), k = canvas.width / (W - M * 2), mm = 210 / W;
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const sh = Math.round((cuts[i + 1] - cuts[i]) * k), part = document.createElement('canvas'); part.width = canvas.width; part.height = sh;
+      const cx = part.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, part.width, sh); cx.drawImage(canvas, 0, Math.round(cuts[i] * k), canvas.width, sh, 0, 0, canvas.width, sh);
+      if (i) pdf.addPage(); pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', M * mm, M * mm, (W - M * 2) * mm, (cuts[i + 1] - cuts[i]) * mm);
+    }
+    pdf.save(fname);
+  } catch (err) { console.warn(err); toast('Could not make the PDF. Use Print instead.'); document.documentElement.classList.remove('wr-print'); }
+  btn.disabled = false;
+}
 function renderWrap(arg) {
   const m = /^u(\d+)$/.exec(arg || '');
   if (m) return wrapUnit(+m[1]);
@@ -139,7 +187,7 @@ function renderWrap(arg) {
   const kindOf = s => /^read/i.test(s) ? 'Reading' : /^listen/i.test(s) ? 'Listening' : /^watch/i.test(s) ? 'Video' : /^Key skill/i.test(s) ? 'Key skill' : /^Speaking Hub/i.test(s) ? 'Speaking Hub' : /^write/i.test(s) ? 'Writing' : 'Speaking';
   const wchunks = W.length ? [W.slice(0, Math.ceil(W.length / 3)), W.slice(Math.ceil(W.length / 3), Math.ceil(2 * W.length / 3)), W.slice(Math.ceil(2 * W.length / 3))].filter(x => x.length) : [];
   app.innerHTML = `<div class="wrap-pg" style="--uh:${hue(u.n)}">
-    <div class="top"><a class="ibtn" href="#/toolbox" aria-label="Back">‹</a><span class="sp"></span><a class="ibtn" href="#/slides/${c}" aria-label="Student slides">${NL.ic('screens')}</a>${hasPlan(c) ? `<a class="ibtn" href="#/lesson/${c}" aria-label="Lesson plan">${NL.ic('plan')}</a>` : ''}</div>
+    <div class="top"><a class="ibtn" href="#/toolbox" aria-label="Back">‹</a><span class="sp"></span><button class="ibtn" data-wrprint aria-label="Print">${NL.ic('print')}</button><button class="ibtn" data-wrpdf aria-label="Download PDF">${NL.ic('down')}</button><a class="ibtn" href="#/slides/${c}" aria-label="Student slides">${NL.ic('screens')}</a>${hasPlan(c) ? `<a class="ibtn" href="#/lesson/${c}" aria-label="Lesson plan">${NL.ic('plan')}</a>` : ''}</div>
     <div class="wr-crumb">${esc(db.settings.grade || LEVEL.info.grade)} ${esc(db.settings.subject || 'English')} · Unit ${u.n} ${esc(u.t)}${ix >= 0 ? ` · Lesson ${ix + 1}` : ''}</div>
     <h1 class="wr-h1">${esc(label(it))} ${esc(it.review ? '' : it.t)}</h1>
     <p class="wr-lead">${esc(p.objectives || it.o)}</p>
@@ -164,7 +212,7 @@ function wrapUnit(n) {
   const sec = (t, body) => body ? `<h3 class="wr-h">${t}</h3><div class="wr-g">${body}</div>` : '';
   const taughtBy = groups().map(g => ({ g, t: taught(g.id) }));
   app.innerHTML = `<div class="wrap-pg" style="--uh:${hue(n)}">
-    <div class="top"><a class="ibtn" href="#/toolbox" aria-label="Back">‹</a><span class="sp"></span><a class="ibtn" href="#/slides/u${n}" aria-label="Unit slides">${NL.ic('screens')}</a><a class="ibtn" href="#/unit/${n}" aria-label="Unit island">${NL.ic('home')}</a></div>
+    <div class="top"><a class="ibtn" href="#/toolbox" aria-label="Back">‹</a><span class="sp"></span><button class="ibtn" data-wrprint aria-label="Print">${NL.ic('print')}</button><button class="ibtn" data-wrpdf aria-label="Download PDF">${NL.ic('down')}</button><a class="ibtn" href="#/slides/u${n}" aria-label="Unit slides">${NL.ic('screens')}</a><a class="ibtn" href="#/unit/${n}" aria-label="Unit island">${NL.ic('home')}</a></div>
     <div class="wr-crumb">${esc(db.settings.grade || LEVEL.info.grade)} ${esc(db.settings.subject || 'English')} · ${esc(LEVEL.info.book)} · SB p.${L[0].p}–${u.review + 1}</div>
     <h1 class="wr-h1">Unit ${n} · ${esc(u.t)}</h1>
     <p class="wr-lead">${esc(L.filter(i => !i.review).map(i => i.o).join(' · '))}</p>

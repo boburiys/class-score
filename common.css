@@ -1562,3 +1562,13 @@ html.mus-on .trk.on .trk-eq{opacity:1}
 .gt-next{flex:none;min-width:110px;padding:0 18px;background:var(--accent);color:#fff;margin-left:auto}
 .gt-skip+.gt-next,.gt-skip+.gt-back{margin-left:auto}
 @media (prefers-reduced-motion:reduce){.gt-hole,.gt-card{transition:none}.gt-card.in>*{animation:none}}
+/* Wrap-up print (v1.35) */
+@media print{
+  html.wr-print body>*:not(#app){display:none!important}
+  html.wr-print #app{padding:0!important;margin:0!important;max-width:none!important}
+  html.wr-print .wrap-pg .top,html.wr-print #tabs,html.wr-print .tabs{display:none!important}
+  html.wr-print .wr-c,html.wr-print .wr-h{break-inside:avoid;page-break-inside:avoid}
+  html.wr-print .wrap-pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html.wr-print .wr-g{grid-template-columns:repeat(4,1fr)!important}
+}
+html.wr-print .wr-pdfhost .wr-g{grid-template-columns:repeat(4,1fr)!important}
