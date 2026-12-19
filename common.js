@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.37';
+  NL.version = '1.38';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -449,10 +449,11 @@
     tabs.insertAdjacentHTML('afterbegin', '<i class="lens" aria-hidden="true"></i>');
     const lens = tabs.querySelector('.lens');
     const items = () => [...tabs.querySelectorAll('a[data-t],button[data-t]')];
-    let LW = 72; const LH = 56;
+    let LW = 72, LH = 56;
     // wide screens turn the bar into a vertical rail on the left (common.css); the lens then travels up and down
     const vert = () => getComputedStyle(tabs).flexDirection === 'column';
-    const fitLens = () => { const n = items().length || 1; LW = vert() ? tabs.clientWidth - 10 : Math.min(72, Math.round((tabs.clientWidth - 10) / n) + 4); lens.style.width = LW + 'px'; };
+    const fitLens = () => { const n = items().length || 1, pl = parseFloat(getComputedStyle(tabs).paddingLeft) || 5;
+      LW = vert() ? tabs.clientWidth - 2 * pl : Math.min(72, Math.round((tabs.clientWidth - 10) / n) + 4); lens.style.width = LW + 'px'; LH = lens.offsetHeight || 56; };
     fitLens();
     let curX = null, curEl = null;
     const center = el => vert() ? el.offsetTop + el.offsetHeight / 2 : el.offsetLeft + el.offsetWidth / 2;
@@ -656,6 +657,103 @@
       await this.take('before-restore'); if (s.nextLevel) localStorage.setItem('nextLevel', s.nextLevel); if (s.nextLevel2) localStorage.setItem('nextLevel.2', s.nextLevel2); if (s.nextLevel3) localStorage.setItem('nextLevel.3', s.nextLevel3); if (s.nextLevel4) localStorage.setItem('nextLevel.4', s.nextLevel4); if (s.classScore) localStorage.setItem('classScore', s.classScore); return true; },
     daily() { const k = new Date().toISOString().slice(0, 10); if (localStorage.getItem('nl.snapDay') === k) return; setTimeout(() => this.take().then(() => localStorage.setItem('nl.snapDay', k)), 2500); },
   };
-  const boot = () => { liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); NL.island.start(); NL.snaps.daily(); };
+  /* ---------- v1.38 desktop feel: sidebar extras, press ripple, hover light, tooltips, sticky header, scroll reveal ---------- */
+  NL.desk = (() => {
+    const fine = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
+    const wide = () => innerWidth >= 1024;
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    const TIP = { studio: ['Grammar Studio', 'G S'], grammar: ['Grammar', 'G G'], tools: ['Tools', ''], today: ['Home', 'G H'], home: ['Home', 'G H'], scores: ['Scores', ''], more: ['More', ''], course: ['Course map', 'G C'] };
+    function sidebar() {
+      const tabs = document.getElementById('tabs'); if (!tabs || tabs.querySelector('.nl-sb')) return;
+      const onIndex = typeof window.openSearch === 'function';
+      const lv = window.LEVEL && LEVEL.info ? LEVEL.info.name : 'Teacher planner';
+      tabs.insertAdjacentHTML('afterbegin', `<a class="nl-sb nl-sbb" href="index.html#/" data-tip="Next Level"><img src="icon-192.png" alt=""><span><b>Next Level</b><small>${lv}</small></span></a>`);
+      tabs.insertAdjacentHTML('beforeend', `<span class="nl-sb nl-sbsp" aria-hidden="true"></span>` + (onIndex
+        ? `<button class="nl-sb nl-sba" data-search data-tip="Search|${isMac ? '⌘' : 'Ctrl'} K">${NL.ic('search')}<span>Search</span><kbd>${isMac ? '⌘' : 'Ctrl'} K</kbd></button>
+           <button class="nl-sb nl-sba" id="sbKeys" data-tip="Keyboard shortcuts|?">${NL.ic('bolt')}<span>Shortcuts</span><kbd>?</kbd></button>`
+        : ''));
+      const k = tabs.querySelector('#sbKeys'); if (k) k.onclick = () => window.keysSheet && keysSheet();
+      tabs.querySelectorAll('[data-t]').forEach(a => { const t = TIP[a.dataset.t]; if (t) a.dataset.tip = t[0] + (t[1] ? '|' + t[1] : ''); });
+      dispatchEvent(new Event('resize'));   // the lens re-measures now that the brand sits above the tabs
+    }
+    // press ripple from the exact point
+    const RIP = '.kt,.bt,.gcard,.kt-for,.lvcard,.trk,.btn,.chip,.sbtn,.ibtn,.tgl,.ib,.sfield,.tt3 a,.tabs a,.tabs button,.moregrid .card,a.card';
+    addEventListener('pointerdown', e => {
+      if (e.button > 0) return; const el = e.target.closest(RIP); if (!el) return;
+      const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      el.style.setProperty('--rx', x + 'px'); el.style.setProperty('--ry', y + 'px');
+      el.style.setProperty('--rmax', Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 'px');
+      el.classList.remove('nl-rip'); void el.offsetWidth; el.classList.add('nl-rip');
+      clearTimeout(el._ripT); el._ripT = setTimeout(() => el.classList.remove('nl-rip'), 650);
+    }, { passive: true, capture: true });
+    // the light that follows the cursor over tiles
+    const GLOW = '.kt,.bt,.gcard,.kt-for,.lvcard,.trk,.moregrid .card,a.card,.grw,.les';
+    let gEl = null, raf = 0, lx = 0, ly = 0;
+    addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return; lx = e.clientX; ly = e.clientY;
+      if (raf) return; raf = requestAnimationFrame(() => { raf = 0;
+        const el = document.elementFromPoint(lx, ly); const t = el && el.closest && el.closest(GLOW);
+        if (t) { const r = t.getBoundingClientRect(); t.style.setProperty('--mx', (lx - r.left) + 'px'); t.style.setProperty('--my', (ly - r.top) + 'px'); }
+        gEl = t; tipMove(el);
+      });
+    }, { passive: true });
+    // tooltips: icon-only buttons (aria-label) and the sidebar
+    let tip = null, tipFor = null, tipT = 0;
+    function tipHide() { clearTimeout(tipT); tipFor = null; if (tip) tip.classList.remove('on'); }
+    function tipMove(el) {
+      const t = el && el.closest && el.closest('[data-tip],button[aria-label],a[aria-label]');
+      if (t === tipFor) return; tipHide(); if (!t || !fine()) return;
+      const inSide = !!t.closest('.tabs'); if (inSide && !wide()) return;
+      const exp = inSide && innerWidth >= 1280;            // expanded sidebar shows the label already: only the shortcut
+      let [txt, key] = (t.dataset.tip || t.getAttribute('aria-label') || '').split('|');
+      if (exp && !key) return; if (exp) txt = 'Shortcut';
+      if (!txt || (!inSide && t.textContent.trim().length > 2)) return;
+      tipFor = t;
+      tipT = setTimeout(() => {
+        if (tipFor !== t || !document.contains(t)) return;
+        if (!tip) { tip = document.createElement('div'); tip.className = 'nl-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+        tip.innerHTML = `${esc2(txt)}${key ? `<kbd>${esc2(key)}</kbd>` : ''}`;
+        const r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        let x, y;
+        if (inSide) { x = r.right + 10; y = r.top + r.height / 2 - h / 2; }
+        else { x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)); y = r.top - h - 8; if (y < 8) y = r.bottom + 8; }
+        tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on');
+      }, inSide ? 250 : 450);
+    }
+    const esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    addEventListener('pointerdown', tipHide, true); addEventListener('scroll', tipHide, { passive: true }); addEventListener('hashchange', tipHide);
+    document.addEventListener('pointerleave', tipHide);
+    // sticky header frosts once the page scrolls (with a little hysteresis so it never flickers)
+    let sc = false;
+    const onScroll = () => { const y = scrollY; const n = sc ? y > 4 : y > 24; if (n !== sc) { sc = n; document.documentElement.classList.toggle('nl-scrolled', n); } };
+    addEventListener('scroll', onScroll, { passive: true });
+    // scroll reveal: cards that start below the fold rise in as they arrive
+    const RV = '.kt,.bento>.bt,.card,.gcard,.unit,.lvcard,.trk,.grw,.strip,.ktg+h3,#app>h3';
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+      let i = 0; es.forEach(en => { if (!en.isIntersecting) return; const el = en.target; io.unobserve(el);
+        el.style.setProperty('--rd', Math.min(i++ * 0.045, 0.3) + 's'); el.classList.add('nl-in');
+        setTimeout(() => { el.classList.remove('nl-rv', 'nl-in'); el.style.removeProperty('--rd'); }, 1000); });
+    }, { rootMargin: '0px 0px -40px 0px' }) : null;
+    const NO_RV = /^#\/(wrap|deck|print|sheet|board|slides|live|course|unit)/;
+    function reveal() {
+      if (!io || !fine() || !wide() || matchMedia('(prefers-reduced-motion: reduce)').matches || NO_RV.test(location.hash)) return;
+      const app = document.getElementById('app'); if (!app) return;
+      const vh = innerHeight;
+      app.querySelectorAll(RV).forEach(el => {
+        if (el.classList.contains('nl-rv') || el.closest('.nl-rv') || el.closest('.sheet,.scrim')) return;
+        const r = el.getBoundingClientRect(); if (r.top < vh + 4 || r.height === 0) return;
+        el.classList.add('nl-rv'); io.observe(el);
+      });
+    }
+    let rvT = 0;
+    function watchApp() {
+      const app = document.getElementById('app'); if (!app) return;
+      new MutationObserver(() => { clearTimeout(rvT); rvT = setTimeout(reveal, 30); }).observe(app, { childList: true });
+      reveal(); onScroll();
+    }
+    return { boot() { sidebar(); watchApp(); } };
+  })();
+
+  const boot = () => { try { NL.desk.boot(); } catch (e) {} liquidTabs(document.getElementById('tabs')); NL.season.set(NL.cfg().season); NL.island.start(); NL.snaps.daily(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
