@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '9.1';
+const TS_VERSION = '10.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -23,8 +23,9 @@ function renderTS(arg, mode) {
   const st = tqState(), seen = st.seen || {};
   const units = [...new Set(tops.map(t => t.unit.n))];
   app.innerHTML = `<div class="top"><h1>Test Studio<small>Grammar, as simple as it gets · v${TS_VERSION}</small></h1></div>
-    ${cur ? `<a class="tq-now" href="#/ts/${cur.c}" style="--uh:${hue(cur.unit.n)}"><span class="tq-k">Next lesson · ${esc(label(cur))}</span><b>${esc(tqPlain(G()[cur.c].t))}</b><span class="tq-go">Open the brief ›</span></a>` : ''}
-    <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}</h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${seen[t.c] ? `<span class="tq-seen">${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
+    ${cur ? `<a class="tq-now" href="#/ts/${cur.c}${seen[cur.c] === today() ? '/class' : ''}" style="--uh:${hue(cur.unit.n)}"><span class="tq-k">Next lesson · ${esc(label(cur))}</span><b>${esc(tqPlain(G()[cur.c].t))}</b><span class="tq-go">${seen[cur.c] === today() ? `${NL.ic('check')} Prepared today · open the class view ›` : 'Open the brief ›'}</span></a>` : ''}
+    <p class="tq-sum">${Object.keys(seen).filter(c => tops.some(t => t.c === c)).length} of ${tops.length} topics prepared</p>
+    <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}</h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${seen[t.c] ? `<span class="tq-seen" title="Prepared ${esc(seen[t.c])}">${seen[t.c] === today() ? '<em>today</em>' : ''}${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
 
 /* ---- time-line pictures for tense topics. The title is read left to right; each tense found becomes one row.
@@ -211,6 +212,8 @@ function tqClass(code) {
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tq-code{color:hsl(var(--uh) 80% 72%);background:hsl(var(--uh) 60% 50% / .18)}}
 .tq-seen svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tq-hl{color:var(--accent)}
+.tq-sum{font-size:12.5px;opacity:.55;margin:0 4px 4px}.tq-seen{display:flex;align-items:center;gap:4px}.tq-seen em{font-style:normal;font-size:11px;font-weight:700;color:var(--green)}
+.tq-go{display:flex;align-items:center;gap:6px}.tq-go svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tq-hero{padding:20px;border-radius:20px;margin-bottom:14px;background:linear-gradient(150deg,hsl(var(--uh) 60% 46%),hsl(var(--uh) 55% 32%));color:#fff}
 .tq-hero .tq-k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
 .tq-hero h2{font-size:28px;line-height:1.1;margin:6px 0 8px}.tq-hero p{margin:0;font-size:15px;line-height:1.45;opacity:.95}
