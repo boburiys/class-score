@@ -600,11 +600,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: () => { renderMore(); bindAccountCard(); }, teachers: renderTeachers, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: () => { renderMore(); bindAccountCard(); }, teachers: renderTeachers, join: () => renderJoin(decodeURIComponent(arg)), bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -1301,7 +1301,8 @@ function renderToday() {
     return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id, slot: nextSlot(g.id) }; });
   if (!gs.length) {
     app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1><div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
-      <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a></div>`;
+      <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a>${SYNC.on && !SYNC.user ? `<button class="btn ghost" id="czHome">${NL.ic('key')} I have an account: sign in</button>` : ''}</div>`;
+    const czh = $('#czHome'); if (czh) czh.onclick = signInSheet;
     $('#themeBtn').onclick = rockerToggle; bindLv(); return;
   }
   // the hero: the class running now, else the next group that has not been taught today
@@ -2830,7 +2831,7 @@ function renderActivity(id) {
 (() => { const l = liveState(), it = l && item(l.c), g = l && groups().find(x => x.id === l.g);   // classes started before v0.4 get what the pill needs
   if (l && it && g && !l.steps) { Object.assign(l, { steps: liveSteps(l.c).map(({ m, t, end }) => ({ m, t, end })), title: `${label(it)} ${it.review ? '' : it.t}`.trim(), gname: g.name, uh: hue(it.unit.n) }); setLive(l); NL.island.paint(); } })();
 route(); animateIn();
-setTimeout(() => { if (!/#\/(live|edit|print)/.test(location.hash)) tour() || whatsNew(); }, 700);
+setTimeout(() => { if (!/#\/(live|edit|print|join)/.test(location.hash)) tour() || whatsNew(); }, 700);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 </script>
 </body>

@@ -112,12 +112,20 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
     school = data ? Object.assign(data, { isAdmin: data.admin === user.id }) : null; emit(); return school;
   }
 
+  /* an invite link (#/join/<code>) leaves the code here; it is used as soon as the teacher is signed in */
+  async function joinPending() {
+    const c = localStorage.getItem('nl.joinCode'); if (!c || !user) return;
+    localStorage.removeItem('nl.joinCode');
+    if (school && school.code === c.toUpperCase()) { if (location.hash.startsWith('#/join')) location.hash = '#/teachers'; return; }
+    try { const nm = await SYNC.joinSchool(c); typeof toast === 'function' && toast(`Welcome to ${nm}`); if (typeof route === 'function') location.hash = '#/teachers'; }
+    catch (e) { typeof toast === 'function' && toast(e.message || "Couldn't join the school"); if (location.hash.startsWith('#/join')) location.hash = '#/more'; }
+  }
   Object.assign(SYNC, {
     async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return data; },
     async signUp(email, password) { const { data, error } = await sb.auth.signUp({ email, password }); if (error) throw error; if (!data.session) throw new Error('Check your email to confirm, then sign in.'); return data; },
     async signOut() { await push().catch(() => {}); await sb.auth.signOut(); _del.call(localStorage, META); user = null; school = null; setState('off'); },
     async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
-    sync: () => pull(false), push, publishCard, loadSchool,
+    sync: () => pull(false), push, publishCard, loadSchool, joinPending,
     async createSchool(name) { const { data, error } = await sb.rpc('create_school', { school_name: name }); if (error) throw error; await publishCard(); await loadSchool(); return data; },
     async joinSchool(code) { const { data, error } = await sb.rpc('join_school', { school_code: code }); if (error) throw error; await publishCard(); await loadSchool(); return data; },
     async leaveSchool() { const { error } = await sb.rpc('leave_school'); if (error) throw error; school = null; emit(); },
@@ -128,7 +136,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
 
   sb.auth.onAuthStateChange((ev, session) => {
     const was = user && user.id; user = session ? session.user : null;
-    if (user && user.id !== was) { setState('saving'); setTimeout(async () => { await pull(true); await loadSchool(); if (ev === 'SIGNED_IN') publishCard(); }, 0); }
+    if (user && user.id !== was) { setState('saving'); setTimeout(async () => { await pull(true); await loadSchool(); if (ev === 'SIGNED_IN') publishCard(); await joinPending(); }, 0); }
     if (!user) setState('off');
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(false); else push(); });
@@ -185,6 +193,31 @@ function signInSheet() {
   });
 }
 
+/* #/join/<code>: what an invited teacher sees first */
+function renderJoin(code) {
+  code = (code || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (code) localStorage.setItem('nl.joinCode', code);
+  if (!SYNC.on) { location.hash = '#/'; return; }
+  if (SYNC.user) { app.innerHTML = `<div class="card muted" style="margin-top:40px">Joining your school…</div>`; SYNC.joinPending(); return; }
+  app.innerHTML = `<div class="cz-join">
+    <img class="cz-jlogo" src="icon-192.png" alt="">
+    <h1>You're invited to Next Level</h1>
+    <p>Lesson plans, scores, documents and a level map for every class, on your phone and laptop.${code ? ` Your school code <b class="cz-c">${esc(code)}</b> is already filled in.` : ''}</p>
+    <div class="card"><label class="f">Email</label><input type="email" id="czE" autocomplete="email" inputmode="email">
+      <label class="f">Password</label><input type="password" id="czP" autocomplete="new-password" placeholder="At least 6 characters">
+      <button class="btn" id="czUp">${NL.ic('plus')} Create my account</button>
+      <button class="btn ghost" id="czGo">${NL.ic('key')} I already have an account</button></div>
+    <p class="muted cz-jn">Used Next Level on this phone before? Sign in here and your groups, scores and plans are saved to your account automatically.</p>
+    <a class="lnk" href="#/" id="czSkip">Not now, just look around</a></div>`;
+  const go = async (fn, ok) => { const e = $('#czE').value.trim(), p = $('#czP').value; if (!e || p.length < 6) return toast('Email and a password of 6+ characters');
+    app.querySelectorAll('.btn').forEach(b => b.disabled = true);
+    try { await fn(e, p); toast(ok); app.querySelector('.cz-join .card').innerHTML = '<div class="muted">Setting up your account…</div>'; }
+    catch (er) { toast(er.message || "Couldn't sign in"); app.querySelectorAll('.btn').forEach(b => b.disabled = false); } };
+  $('#czUp').onclick = () => go(SYNC.signUp, 'Account created');
+  $('#czGo').onclick = () => go(SYNC.signIn, 'Signed in');
+  $('#czSkip').onclick = () => localStorage.removeItem('nl.joinCode');
+}
+
 async function renderTeachers() {
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>Loading…</small></h1></div><div class="card muted">Loading your school…</div>`;
   if (!SYNC.on || !SYNC.user) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">Sign in on the More page first. Then join your school with its code.</div>`; return; }
@@ -203,11 +236,11 @@ async function renderTeachers() {
           <span>${g.docs == null ? '' : `documents <i class="num">${g.docs}/${g.students}</i>`}</span></div>`).join('') : '<div class="muted">No groups yet.</div>'}
         <div class="cz-up">Updated ${czAgo(sums[p.id].updated_at)}</div></div>` : ''}</div>`; };
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>${esc(sc.name)} · ${list.length} teacher${list.length === 1 ? '' : 's'}</small></h1></div>
-    <button class="card cz-code" id="czCopy"><span>${NL.ic('users')}</span><div><b>Invite a colleague</b><span>They sign in on Next Level, tap Join my school and enter <b class="cz-c">${esc(sc.code)}</b></span></div><span class="lnk">Copy</span></button>
+    <button class="card cz-code" id="czCopy"><span>${NL.ic('users')}</span><div><b>Invite a colleague</b><span>Send them the link: it opens sign-up with your code <b class="cz-c">${esc(sc.code)}</b> filled in</span></div><span class="lnk">Copy</span></button>
     ${sc.isAdmin ? `<p class="muted cz-note">You're the admin, so you see each teacher's progress. Teachers see only the cards: name, levels and number of groups. Nobody sees anyone's students or scores.</p>` : `<p class="muted cz-note">You see colleagues' cards only. Their groups, students and scores stay private.</p>`}
     <div class="cz-list">${list.map(card).join('')}</div>
     <button class="btn ghost" id="czLeave" style="margin-top:16px">Leave ${esc(sc.name)}</button>`;
-  $('#czCopy').onclick = () => { const t = `Join ${sc.name} on Next Level: open ${location.origin + location.pathname}, sign in, go to More → Join my school and enter ${sc.code}`;
+  $('#czCopy').onclick = () => { const t = `Join ${sc.name} on Next Level. Open this link, create your account and you're in:\n${location.origin + location.pathname}#/join/${sc.code}`;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Invite copied'), () => toast(sc.code)); };
   $('#czLeave').onclick = () => ask(`Leave ${esc(sc.name)}?`, sc.isAdmin ? "You're the admin. The school stays, but you won't see the teachers until you join again with the code." : "You won't see your colleagues any more. Your own data isn't touched.", 'Leave', async () => { await SYNC.leaveSchool(); location.hash = '#/more'; }, true);
 }
@@ -236,6 +269,11 @@ async function renderTeachers() {
 .cz-sum{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column}
 .cz-g{display:grid;grid-template-columns:1.3fr 1fr;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .cz-g b{font-size:14px}.cz-g span{opacity:.8}.cz-g .num{font-style:normal;font-weight:800;font-size:15px}
+.cz-join{max-width:440px;margin:0 auto;padding:28px 0 140px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.cz-join .card{text-align:left;display:flex;flex-direction:column;gap:8px}
+.cz-jlogo{width:72px;height:72px;border-radius:20px;margin:0 auto}
+.cz-join h1{font-size:28px;line-height:1.15;margin:4px 0 0}.cz-join>p{opacity:.8;margin:0}
+.cz-jn{font-size:13px}
 .cz-up{font-size:11px;opacity:.5;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}`;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();
