@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '3.1';
+const TS_VERSION = '3.2';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -75,7 +75,7 @@ function tqClass(code) {
     if (sl.k === 'title') return `<div class="tq-s tq-st"><span class="tq-sk">Today</span><h1>${esc(sl.h)}</h1></div>`;
     if (sl.k === 'look') return `<div class="tq-s"><span class="tq-sk">Look · ${sl.n} / ${sl.of}</span><p class="tq-big">${tqMark(sl.x)}</p></div>`;
     if (sl.k === 'pattern') return `<div class="tq-s"><span class="tq-sk">The pattern</span>${tqPattern(sl.f)}</div>`;
-    if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Spot the mistake</span><p class="tq-big tq-bad">${esc(sl.w)}</p><button class="tq-rev">Show the right one</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
+    if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Right or wrong?</span><p class="tq-big tq-q">${esc(sl.w)}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
     return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
   };
@@ -84,7 +84,7 @@ function tqClass(code) {
     <div class="tq-slide" id="tqSl"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
-    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }); };
+    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad'); }); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
   const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Escape') location.hash = `#/ts/${code}`; };
