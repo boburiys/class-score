@@ -1591,24 +1591,21 @@ const CHANGES = [
   ['0.5', 'home', 'Bento Home', 'Your next class, this week, class average, students to watch, a hook idea.'],
   ['0.4', 'clock', 'Live pill', 'While a class runs, a small island shows the step and minutes left on every screen.'],
 ];
-const WN_STORY = '1.37';   // the release the What's new card is about; small releases don't show it again
+const WN_STORY = '1.39';   // the release the What's new card is about; small releases don't show it again
 function whatsNew(force) {
   let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
   const v = parseFloat(WN_STORY); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
   // one big story per release: no small fixes here
-  const ids = Object.keys(window.STUDIO || {}), mine = window.studioFor ? studioFor(LEVEL.id) : [];
-  const n = window.deckFor ? ids.reduce((a, id) => a + deckFor(id).slides.length, 0) : 0;
-  const here = mine.find(([, p]) => p.codes.includes(kitCode())) || mine[0];
-  if (window.studioCSS) studioCSS();
-  sheet(`<div class="sdi wnx"><div class="shero" style="--uh:${hue(3)}"><span class="kk">Next Level ${NL.version} · New</span><h2>Class slides</h2>
-      <p>Every Grammar Studio topic is now a slide deck for the screen. Tap through it with the class.</p><div class="sjm" id="sjm"></div></div>
-    <div class="wnx-n"><div><b class="num">${ids.length}</b><span>decks</span></div><div><b class="num">${n}</b><span>slides</span></div><div><b class="num">10–20</b><span>per topic</span></div></div>
-    <div class="wnx-l"><p>${NL.ic('teach')}<span><b>Teacher notes</b> on every slide: what to say, the answers, the timing.</span></p>
-      <p>${NL.ic('down')}<span><b>PDF</b> of any deck, with or without notes, to share with colleagues.</span></p>
-      <p>${NL.ic('screens')}<span>Open a Studio page and tap <b>Slides</b>.</span></p></div></div>
-    <button class="btn" id="wnGo">Open today’s slides</button><button class="btn ghost" data-close>Later</button>`, (el, close) => {
-    const off = window.studioIndexMount ? studioIndexMount(el) : () => {};
-    $('#wnGo', el).onclick = () => { off(); close(); location.hash = here ? '#/deck/' + here[0] : '#/studio'; };
+  const gs = groups(), I = gs.map(g => docInfo(g.id)), owe = I.reduce((a, i) => a + i.n - i.done, 0), first = gs[0];
+  const box = (on, k) => `<i class="wnd-c${on ? ' on' : ''}" style="animation-delay:${.35 + k * .18}s">${NL.ic('check')}</i>`;
+  sheet(`<div class="wnd"><div class="wnd-hero"><span class="kk">Next Level ${NL.version} · New</span><h2>Documents</h2>
+      <p>Contracts, application forms, photos and passport copies: tick what each student brings, right after roll call.</p>
+      <div class="wnd-demo"><div><b>Aziza</b>${[1, 1, 1, 1].map(box).join('')}</div><div><b>Bekzod</b>${[1, 1, 0, 0].map((o, k) => box(o, k + 4)).join('')}</div><div><b>Jasur</b>${[0, 0, 1, 0].map((o, k) => box(o, k + 8)).join('')}</div></div></div>
+    <div class="wnx-l"><p>${NL.ic('folder')}<span><b>On Home</b>: who still owes what, in every group, and the days left.</span></p>
+      <p>${NL.ic('cal')}<span><b>Your due date</b>: tap the date line to change it for each group.</span></p>
+      <p>${NL.ic('chat')}<span><b>Share the missing list</b> straight into the group chat.</span></p></div></div>
+    <button class="btn" id="wnGo">${owe ? `Open Documents · ${owe} still owe` : 'Open Documents'}</button><button class="btn ghost" data-close>Later</button>`, (el, close) => {
+    $('#wnGo', el).onclick = () => { close(); location.hash = first ? '#/docs/' + first.id : '#/docs'; };
   });
   try { localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
   return true;
@@ -1621,6 +1618,7 @@ const GUIDE = [
   { sel: '#lvBtn', t: 'Your level', d: 'Switch between F1, F2, PT1 and PT2. Each level has its own book, plans and groups.' },
   { sel: '#crsBtn', t: 'Course', d: 'Every unit with its progress, and the 3D level map. Tap a unit to walk into its village of lessons.' },
   { sel: '#uBtn', t: 'Teachers', d: 'Sharing this phone? Each teacher gets their own groups, plans and avatar, with an optional PIN.' },
+  { sel: '.dz-home', t: 'Documents', d: 'Who still owes a contract, form, photos or passport copy. Tick them off at the start of each lesson.' },
   { sel: '[data-search]', t: 'Find anything', d: 'Any lesson, grammar point, game or student, from one box.' },
   { sel: '#tabs a[data-t=studio]', t: 'Grammar Studio', d: 'Visual grammar for every unit. Put it on the board, play the game with the class, follow the ready plan.' },
   { sel: '#tabs a[data-t=grammar]', t: 'Grammar guide', d: 'Teacher notes for every grammar point: form, use, typical mistakes and concept questions.' },

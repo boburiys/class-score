@@ -159,6 +159,16 @@ function docsRollHTML(gid) {
 .dz-home.ok .dz-hi{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
 .dz-hi svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dz-chev{font-size:22px;opacity:.35}
+.wnd-hero{border-radius:20px;padding:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--green) 22%,var(--card)),var(--card2));margin-bottom:14px}
+.wnd-hero .kk{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.wnd-hero h2{font-size:30px;margin:4px 0 6px}.wnd-hero p{margin:0 0 14px;opacity:.8}
+.wnd-demo{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:14px;padding:12px}
+.wnd-demo div{display:grid;grid-template-columns:1fr repeat(4,34px);gap:6px;align-items:center}
+.wnd-c{height:30px;border-radius:9px;border:1.5px dashed var(--line);display:grid;place-items:center;color:transparent}
+.wnd-c svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.wnd-c.on{animation:wndTick .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wndTick{from{transform:scale(.6);background:transparent;color:transparent}to{transform:none;background:var(--green);border:1.5px solid var(--green);color:#fff}}
+@media (prefers-reduced-motion:reduce){.wnd-c.on{animation:none;background:var(--green);border:1.5px solid var(--green);color:#fff}}
 .dz-due{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dz-due svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .dz-win{display:flex;gap:12px;align-items:center}
