@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '17.1';
+const TS_VERSION = '18.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -29,6 +29,7 @@ function renderTS(arg, mode) {
   const st = tqState(), seen = st.seen || {};
   const units = [...new Set(tops.map(t => t.unit.n))];
   app.innerHTML = `<div class="top"><h1>Test Studio<small>Grammar, as simple as it gets · v${TS_VERSION}</small></h1></div>
+    <div class="seg tq-lv">${Object.entries(LEVEL.all).map(([id, L]) => `<button data-lv="${id}" class="${id === LEVEL.id ? 'on' : ''}">${esc(L.grade)}</button>`).join('')}</div>
     ${cur ? `<a class="tq-now" href="#/ts/${cur.c}${seen[cur.c] === today() ? '/class' : ''}" style="--uh:${hue(cur.unit.n)}"><span class="tq-k">Next lesson · ${esc(label(cur))}</span><b>${esc(tqPlain(G()[cur.c].t))}</b><span class="tq-go">${seen[cur.c] === today() ? `${NL.ic('check')} Prepared today · open the class view ›` : 'Open the brief ›'}</span></a>` : ''}
     ${(() => { const gs = groups(); if (gs.length < 2) return ''; const g = G();
       const chips = gs.map(gr => { const nx = nextFor(gr.id); if (!nx) return ''; const t = tops.find(x => x.c === nx.c) || tops.find(x => ITEMS.indexOf(x) >= ITEMS.indexOf(nx)); if (!t) return '';
@@ -36,6 +37,7 @@ function renderTS(arg, mode) {
       return chips ? `<div class="tq-gcs">${chips}</div>` : ''; })()}
     <p class="tq-sum">${Object.keys(seen).filter(c => tops.some(t => t.c === c)).length} of ${tops.length} topics prepared</p>
     <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}<span class="tq-ut">${esc((tops.find(t => t.unit.n === n) || {}).unit.t || '')}</span><a class="tq-rv" href="#/ts/U${n}/class">Review deck ›</a></h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}" style="--uh:${hue(n)}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${tqGlyph(G()[t.c].t)}${seen[t.c] ? `<span class="tq-seen" title="Prepared ${esc(seen[t.c])}">${seen[t.c] === today() ? '<em>today</em>' : ''}${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
+  tqLevelBind();
 }
 
 /* ---- time-line pictures for tense topics. The title is read left to right; each tense found becomes one row.
@@ -89,6 +91,10 @@ function tqPattern(f) {
 /* previous / next topic, same side */
 function tqNav(code, suffix) { const t = tqTopics(), i = t.findIndex(x => x.c === code), a = t[i - 1], b = t[i + 1];
   return `<div class="tq-nav">${a ? `<a href="#/ts/${a.c}${suffix}">‹ ${esc(a.c)} ${esc(tqPlain(G()[a.c].t))}</a>` : '<span></span>'}${b ? `<a href="#/ts/${b.c}${suffix}">${esc(b.c)} ${esc(tqPlain(G()[b.c].t))} ›</a>` : '<span></span>'}</div>`; }
+function tqLevelBind() {
+  app.querySelectorAll('.tq-lv button').forEach(b => b.onclick = () => { if (b.dataset.lv === LEVEL.id) return; LEVEL.set(b.dataset.lv); NL.haptic && NL.haptic();
+    document.documentElement.classList.add('lvswap'); setTimeout(() => { location.hash = '#/ts'; location.reload(); }, 200); });
+}
 function tqTeacher(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
   const st = tqState(); st.last = code; tqSave(st);
@@ -254,6 +260,7 @@ function tqClass(code) {
 .tq-gl{flex:none;width:58px;height:16px;fill:hsl(var(--uh,220) 55% 48%)}.tq-gl .a{stroke:var(--line);stroke-width:1.2}.tq-gl .n{stroke:var(--accent);stroke-width:1.2;stroke-dasharray:2 1.5}.tq-gl .w{fill:none;stroke:hsl(var(--uh,220) 55% 48%);stroke-width:2}
 .tq-gcs{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}.tq-gc{flex:none;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font-size:12.5px}.tq-gc span{opacity:.6}.tq-gc b{font-size:13px}.tq-gc svg{width:14px;height:14px;stroke:var(--green);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tq-units h3{display:flex;align-items:baseline}.tq-rv{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--accent);text-decoration:none}
+.tq-lv{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);margin-bottom:10px}.tq-lv button{flex:1;border:0;border-radius:9px;padding:7px;font:inherit;font-weight:800;font-size:13px;background:none;color:inherit;opacity:.55;cursor:pointer}.tq-lv button.on{background:var(--accent);color:#fff;opacity:1}
 .tq-sum{font-size:12.5px;opacity:.55;margin:0 4px 4px}.tq-seen{display:flex;align-items:center;gap:4px}.tq-seen em{font-style:normal;font-size:11px;font-weight:700;color:var(--green)}
 .tq-go{display:flex;align-items:center;gap:6px}.tq-go svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tq-hero{padding:20px;border-radius:20px;margin-bottom:14px;background:linear-gradient(150deg,hsl(var(--uh) 60% 46%),hsl(var(--uh) 55% 32%));color:#fff}
