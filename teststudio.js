@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '4.1';
+const TS_VERSION = '4.2';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -94,7 +94,7 @@ function tqClass(code) {
     if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Right or wrong?</span><p class="tq-big tq-q">${esc(sl.w)}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
     if (sl.k === 'build') return `<div class="tq-s"><span class="tq-sk">Build it</span><p class="tq-big tq-line" id="tqLine">&nbsp;</p>
-      <div class="tq-tiles">${sl.w.map((w, k) => `<button class="tq-tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><button class="tq-rev tq-again" id="tqAgain" hidden>Try again</button></div>`;
+      <div class="tq-tiles">${sl.w.map((w, k) => `<button class="tq-tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
     return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
   };
   document.documentElement.classList.add('tq-full');
