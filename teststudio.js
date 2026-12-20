@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '10.3';
+const TS_VERSION = '11.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -162,9 +162,16 @@ function tqHandout(code, it) {
   const done = () => { h.classList.remove('tq-hprint'); el.remove(); document.title = 'Next Level'; removeEventListener('afterprint', done); };
   addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60);
 }
+/* who answers? a random present student of the current group, no repeats until everyone has had a turn (per page visit) */
+function tqPicker() {
+  let pool = [], used = new Set();
+  const all = () => { try { return presentStudents(toolsGid()).map(st => st.name); } catch (e) { return []; } };
+  return { has: () => all().length > 0, next: () => { const a = all(); if (!a.length) return ''; pool = a.filter(n => !used.has(n)); if (!pool.length) { used.clear(); pool = a; }
+    const n = pool[Math.floor(Math.random() * pool.length)]; used.add(n); return n; } };
+}
 function tqClass(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
-  const S = tqSlides(code); let i = 0;
+  const S = tqSlides(code), pick = tqPicker(); let i = 0;
   const html = sl => {
     if (sl.k === 'title') return `<div class="tq-s tq-st"><span class="tq-sk">Today</span><h1>${esc(sl.h)}</h1></div>`;
     if (sl.k === 'look') return `<div class="tq-s"><span class="tq-sk">Look · ${sl.n} / ${sl.of}</span><p class="tq-big">${tqMark(sl.x)}</p></div>`;
@@ -181,7 +188,8 @@ function tqClass(code) {
   app.innerHTML = `<div class="tq-stage" style="--tqz:${tqZoom()};--uh:${hue(it.unit.n)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
     <div class="tq-slide" id="tqSl"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
-  const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
+  const show = () => { $('#tqSl').innerHTML = html(S[i]) + (pick.has() && /^(gap|ab|build)$/.test(S[i].k) ? `<button class="tq-who" id="tqWho">${NL.ic('users')}<span>Who answers?</span></button>` : '');
+    const w = $('#tqWho'); if (w) w.onclick = () => { const n = pick.next(); w.querySelector('span').textContent = n; w.classList.remove('pop'); void w.offsetWidth; w.classList.add('pop'); }; app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
     app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad');
       b.parentNode.querySelectorAll('.tq-opt').forEach(o => o.classList.add(o.dataset.ok === '1' ? 'ok' : 'no')); });
     if (S[i].k === 'build') tqBuild(S[i]); };
@@ -345,6 +353,9 @@ function tqClass(code) {
   .tq-hw{display:block;font-weight:600;letter-spacing:.02em}.tq-hline{display:block;border-bottom:1px solid #999;height:20px}
   .tq-hand *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.tq-slide{position:relative}.tq-who{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:0;background:var(--card);color:inherit;font:inherit;font-weight:700;font-size:clamp(14px,2vw,22px);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.tq-who svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tq-who.pop{animation:tqPop2 .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tqPop2{from{transform:translateX(-50%) scale(.7)}to{transform:translateX(-50%) scale(1)}}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
