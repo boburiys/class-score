@@ -1,12 +1,16 @@
-/* ---------- TEST STUDIO (#/ts, #/ts/<code>, #/ts/<code>/class) ----------
-   A separate grammar studio. It only READS the app's grammar notes (G(), ITEMS, CURRICULUM) and never writes
-   to the app's data. Two sides per topic:
-     Teacher (#/ts/<code>)        : the 2-minute brief before the lesson, everything the teacher needs and nothing more.
-     Class   (#/ts/<code>/class)  : what the room sees. Built only from student-safe fields (examples, the form table,
-                                    wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
-                                    "why" of each trap are never put in the class DOM.
-   Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '19.1';
+/* ---------- TEST STUDIO (#/ts, #/ts/<code>, #/ts/<code>/class, #/ts/U<n>/class) ----------
+   A separate grammar studio, built overnight in 20 versions. It only READS the app's grammar notes (G(), ITEMS,
+   CURRICULUM) and never writes to the app's data. Its own state is localStorage 'nl.ts' (seen, quick, zoom).
+   List      : level chips, next lesson (Prepared today → straight to class), one chip per group, topics by unit
+               with time-line glyphs, a review deck per unit.
+   Teacher   : #/ts/<code>, the 2-minute brief (30-second mode): gist, time-line picture, pattern, wrong → right,
+               teaching moves, CCQs with answers, today / not today, tip. Prints as one A4 page.
+   Class     : #/ts/<code>/class, full-screen slides built ONLY from student-safe fields (title, examples, form table,
+               wrong/right pairs without the "why"): picture, look, pattern, which is right (A/B), your turn (gap),
+               build it (word tiles), pair-talk timer. Who answers?, text size, swipe, keys, student handout print.
+               Teacher notes, CCQ answers, tips and trap explanations never reach the class DOM (checked by _ts.mjs).
+   Classes are prefixed tq-. */
+const TS_VERSION = '20.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
