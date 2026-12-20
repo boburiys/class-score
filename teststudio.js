@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '1.3';
+const TS_VERSION = '2.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -25,12 +25,32 @@ function renderTS(arg, mode) {
     <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}</h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${seen[t.c] ? `<span class="tq-seen">${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
 
+/* a CCQ "Question? (answer)" → [question, answer] */
+const tqCCQ = q => { const m = String(q).match(/^(.*?)\s*\(([^()]+)\)\s*$/); return m ? [m[1], m[2]] : [q, '']; };
+/* the form table as a visual grid: one column per form, the target words as accent chips */
+function tqPattern(f) {
+  if (!f || !f.rows) return '';
+  const head = f.head || [], cols = head.length || (f.rows[0] || []).length;
+  return `<div class="tq-pat" style="--cols:${Math.max(1, cols - 1)}">
+    ${head.length ? `<div class="tq-ph"><span></span>${head.slice(1).map(h => `<span>${esc(tqPlain(h))}</span>`).join('')}</div>` : ''}
+    ${f.rows.map(r => `<div class="tq-pr"><span class="tq-pk">${esc(tqPlain(r[0]))}</span>${r.slice(1).map((c, i) => `<span class="tq-pc"><i class="tq-pl">${esc(tqPlain(head[i + 1] || ''))}</i>${tqMark(c)}</span>`).join('')}</div>`).join('')}</div>`;
+}
 function tqTeacher(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
   const st = tqState(); st.last = code; tqSave(st);
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(tqPlain(e.t))}<small>${esc(label(it))} · teacher brief</small></h1></div>
-    <div class="card"><p>${tqMark(e.gist)}</p></div>
-    <a class="btn" href="#/ts/${code}/class">${NL.ic('screens')} Open the class view</a>`;
+  const sec = (ic, t, body, cls = '') => body ? `<section class="tq-sec ${cls}"><h4>${NL.ic(ic)}${t}</h4>${body}</section>` : '';
+  const traps = (e.traps || []).slice(0, 4), steps = e.teach || [], ccq = (e.ccq || []).map(tqCCQ);
+  const scope = (e.scope || []).map(x => String(x).replace(/^(Do|Leave):\s*/i, (m, k) => `${k}|`).split('|'));
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(label(it))}<small>Teacher brief · about 2 minutes</small></h1></div>
+    <div class="tq-hero" style="--uh:${hue(it.unit.n)}"><span class="tq-k">Unit ${it.unit.n} · ${esc(it.t)}</span><h2>${esc(tqPlain(e.t))}</h2><p>${tqMark(e.gist)}</p></div>
+    ${sec('layers', 'The pattern', tqPattern(e.form))}
+    ${sec('warn', 'They will say · you want', traps.length ? `<div class="tq-traps">${traps.map(([w, r, why]) => `<div class="tq-trap"><span class="tq-w">${esc(tqPlain(w))}</span><span class="tq-arr">→</span><span class="tq-r">${tqMark(r)}</span>${why ? `<small>${esc(tqPlain(why))}</small>` : ''}</div>`).join('')}</div>` : '')}
+    ${sec('teach', `Teach it in ${steps.length} moves`, steps.length ? `<ol class="tq-steps">${steps.map(x => `<li>${tqMark(x)}</li>`).join('')}</ol>` : '')}
+    ${sec('help', 'Check they get it', ccq.length ? `<div class="tq-ccq">${ccq.map(([q, a]) => `<p>${tqMark(q)}${a ? `<b>${esc(a)}</b>` : ''}</p>`).join('')}</div>` : '')}
+    ${sec('target', 'Today · not today', scope.length ? `<div class="tq-scope">${scope.map(([k, v]) => `<p class="${/leave/i.test(k) ? 'no' : 'yes'}">${v == null ? tqMark(k) : `<b>${/leave/i.test(k) ? 'Not today' : 'Today'}</b>${tqMark(v)}`}</p>`).join('')}</div>` : '')}
+    ${e.tip ? `<div class="tq-tip">${NL.ic('bulb')}<p>${tqMark(e.tip)}</p></div>` : ''}
+    <button class="btn" id="tqReady">${NL.ic('check')} I'm ready · open the class view</button>`;
+  $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
 function tqClass(code) {
@@ -54,6 +74,34 @@ function tqClass(code) {
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tq-code{color:hsl(var(--uh) 80% 72%);background:hsl(var(--uh) 60% 50% / .18)}}
 .tq-seen svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tq-hl{color:var(--accent)}
+.tq-hero{padding:20px;border-radius:20px;margin-bottom:14px;background:linear-gradient(150deg,hsl(var(--uh) 60% 46%),hsl(var(--uh) 55% 32%));color:#fff}
+.tq-hero .tq-k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.tq-hero h2{font-size:28px;line-height:1.1;margin:6px 0 8px}.tq-hero p{margin:0;font-size:15px;line-height:1.45;opacity:.95}
+.tq-hero .tq-hl{color:#fff;background:rgba(255,255,255,.18);padding:0 4px;border-radius:5px}
+.tq-sec{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.tq-sec h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.65}
+.tq-sec h4 svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tq-pat{display:flex;flex-direction:column;gap:6px}
+.tq-ph,.tq-pr{display:grid;grid-template-columns:76px repeat(var(--cols),minmax(0,1fr));gap:8px;align-items:center}
+.tq-ph span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.55}
+.tq-pk{font-weight:800;font-size:13px;opacity:.7}
+.tq-pc{background:var(--card2);border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.35}
+.tq-pl{display:none;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.5}
+.tq-pc .tq-hl{background:color-mix(in srgb,var(--accent) 14%,transparent);padding:0 3px;border-radius:4px}
+@media (max-width:560px){.tq-ph{display:none}.tq-pr{grid-template-columns:1fr}.tq-pk{margin-top:6px}.tq-pl{display:block}}
+.tq-traps{display:flex;flex-direction:column;gap:10px}
+.tq-trap{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline}
+.tq-w{color:var(--accent);text-decoration:line-through;text-decoration-thickness:2px;font-weight:600}
+.tq-arr{opacity:.4}.tq-r{color:var(--green);font-weight:700}.tq-r .tq-hl{color:inherit;text-decoration:underline}
+.tq-trap small{grid-column:1/-1;font-size:12.5px;opacity:.65}
+.tq-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.4}
+.tq-ccq p{margin:0 0 8px;font-size:14.5px}.tq-ccq b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.tq-scope{display:grid;gap:8px}.tq-scope p{margin:0;font-size:14px;line-height:1.4;padding:8px 10px;border-radius:10px;background:var(--card2)}
+.tq-scope b{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.tq-scope .yes b{color:var(--green)}.tq-scope .no b{color:var(--amber)}
+@media (min-width:700px){.tq-scope{grid-template-columns:1fr 1fr}}
+.tq-tip{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:14px;margin-bottom:14px;background:color-mix(in srgb,var(--amber) 12%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
+.tq-tip svg{width:20px;height:20px;flex:none;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tq-tip p{margin:0;font-size:14.5px;line-height:1.4}
 @media (min-width:1024px){.tq-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 18px}}
 .tq-ex{font-size:18px;margin:6px 0}`;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
