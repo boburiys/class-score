@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '12.1';
+const TS_VERSION = '13.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -271,6 +271,10 @@ function tqClass(code) {
 .tq-mode{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);margin-bottom:12px}.tq-mode button{flex:1;border:0;border-radius:9px;padding:8px;font:inherit;font-weight:700;font-size:13px;background:none;color:inherit;opacity:.6;cursor:pointer}.tq-mode button.on{background:var(--card2);opacity:1}
 .tq-quick .tq-sec:not(.tq-keep){display:none}.tq-quick .tq-trap small{display:none}
 @media print{html.tq-print .tq-mode{display:none!important}html.tq-print .tq-quick .tq-sec{display:block!important}html.tq-print .tq-quick .tq-trap small{display:block!important}}
+.tq-wrap .tq-time svg{max-height:84px}
+@media (min-width:1100px){.tq-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start;max-width:1240px}
+  .tq-wrap>:is(.tq-mode,.tq-hero,.btn,.tq-nav,.tq-tip){grid-column:1/-1}.tq-wrap>.tq-sec:has(.tq-time),.tq-wrap>.tq-sec:has(.tq-pat){grid-column:1/-1}}
+@media print{html.tq-print #app>.tq-wrap{display:block!important}}
 .tq-nav{display:flex;justify-content:space-between;gap:12px;margin:14px 2px 0;font-size:13px}.tq-nav a{color:inherit;opacity:.65;text-decoration:none;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tq-nav a:last-child{text-align:right}
 .tq-full .dock{display:none!important}
 .tq-full body{padding-left:0!important}
