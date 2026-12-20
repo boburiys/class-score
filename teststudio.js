@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '4.2';
+const TS_VERSION = '4.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -188,6 +188,11 @@ function tqClass(code) {
 @keyframes tqIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes tqNo{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){.tq-line span,.tq-tile.nope{animation:none}}
+:root[data-theme=dark] .tq-sk,.tq-big .tq-hl,.tq-gap{color:hsl(var(--uh) 75% 72%)}
+:root[data-theme=dark] .tq-tile{background:#2a2925;box-shadow:0 2px 0 #3a3934}
+:root[data-theme=dark] .tq-dots i.on{background:hsl(var(--uh) 70% 62%)}
+:root[data-theme=dark] .tq-n{background:hsl(var(--uh) 60% 52%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tq-sk,.tq-big .tq-hl,.tq-gap{color:hsl(var(--uh) 75% 72%)}:root:not([data-theme=light]) .tq-tile{background:#2a2925;box-shadow:0 2px 0 #3a3934}:root:not([data-theme=light]) .tq-dots i.on{background:hsl(var(--uh) 70% 62%)}:root:not([data-theme=light]) .tq-n{background:hsl(var(--uh) 60% 52%)}}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
