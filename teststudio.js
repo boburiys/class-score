@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '1.2';
+const TS_VERSION = '1.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -22,7 +22,7 @@ function renderTS(arg, mode) {
   const units = [...new Set(tops.map(t => t.unit.n))];
   app.innerHTML = `<div class="top"><h1>Test Studio<small>Grammar, as simple as it gets · v${TS_VERSION}</small></h1></div>
     ${cur ? `<a class="tq-now" href="#/ts/${cur.c}" style="--uh:${hue(cur.unit.n)}"><span class="tq-k">Next lesson · ${esc(label(cur))}</span><b>${esc(tqPlain(G()[cur.c].t))}</b><span class="tq-go">Open the brief ›</span></a>` : ''}
-    ${units.map(n => `<h3>Unit ${n}</h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${seen[t.c] ? `<span class="tq-seen">${NL.ic('check')}</span>` : ''}</a>`).join('')}</div>`).join('')}`;
+    <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}</h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${seen[t.c] ? `<span class="tq-seen">${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
 
 function tqTeacher(code) {
@@ -54,6 +54,7 @@ function tqClass(code) {
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tq-code{color:hsl(var(--uh) 80% 72%);background:hsl(var(--uh) 60% 50% / .18)}}
 .tq-seen svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tq-hl{color:var(--accent)}
+@media (min-width:1024px){.tq-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 18px}}
 .tq-ex{font-size:18px;margin:6px 0}`;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();
