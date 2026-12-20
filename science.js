@@ -8,7 +8,7 @@ const SX_CHAPTERS = [
   [5, 'matter', 'Building Blocks of Matter', 46], [6, 'matter', 'Physical Changes in Matter', 56], [7, 'matter', 'Understanding Electricity', 68], [8, 'matter', 'Sources of Energy', 83],
   [10, 'earth', 'Cleaning Up the Earth', 101], [12, 'earth', 'Beyond the Solar System', 113],
   [13, 'body', 'Support and Movement', 130], [14, 'body', 'Transport Systems', 144]].map(([n, s, t, p]) => ({ n, s, t, p }));
-const SX_DEFAULT = { from: '2026-12-21', to: '2027-02-28', days: [1, 3, 5], off: ['2027-01-01'], startAt: '1.1', done: {}, skip: {} };
+const SX_DEFAULT = { from: '2026-12-21', to: '2027-03-01', days: [1, 3, 5], off: ['2027-01-01'], startAt: '1.1', done: {}, skip: {} };
 const sxState = () => { try { return Object.assign({}, SX_DEFAULT, JSON.parse(localStorage.getItem('nl.sci')) || {}); } catch (e) { return { ...SX_DEFAULT }; } };
 const sxSave = s => { try { localStorage.setItem('nl.sci', JSON.stringify(s)); } catch (e) {} };
 const sxHue = ch => SX_SECTIONS[(SX_CHAPTERS.find(c => c.n === ch) || SX_CHAPTERS[0]).s][1];
