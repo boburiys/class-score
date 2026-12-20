@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '2.1';
+const TS_VERSION = '2.2';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -31,7 +31,7 @@ const tqCCQ = q => { const m = String(q).match(/^(.*?)\s*\(([^()]+)\)\s*$/); ret
 function tqPattern(f) {
   if (!f || !f.rows) return '';
   const head = f.head || [], cols = head.length || (f.rows[0] || []).length;
-  return `<div class="tq-pat" style="--cols:${Math.max(1, cols - 1)}">
+  return `<div class="tq-pat${cols - 1 > 2 ? ' wide' : ''}" style="--cols:${Math.max(1, cols - 1)}">
     ${head.length ? `<div class="tq-ph"><span></span>${head.slice(1).map(h => `<span>${esc(tqPlain(h))}</span>`).join('')}</div>` : ''}
     ${f.rows.map(r => `<div class="tq-pr"><span class="tq-pk">${esc(tqPlain(r[0]))}</span>${r.slice(1).map((c, i) => `<span class="tq-pc"><i class="tq-pl">${esc(tqPlain(head[i + 1] || ''))}</i>${tqMark(c)}</span>`).join('')}</div>`).join('')}</div>`;
 }
@@ -87,8 +87,9 @@ function tqClass(code) {
 .tq-pk{font-weight:800;font-size:13px;opacity:.7}
 .tq-pc{background:var(--card2);border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.35}
 .tq-pl{display:none;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.5}
-.tq-pc .tq-hl{background:color-mix(in srgb,var(--accent) 14%,transparent);padding:0 3px;border-radius:4px}
-@media (max-width:560px){.tq-ph{display:none}.tq-pr{grid-template-columns:1fr}.tq-pk{margin-top:6px}.tq-pl{display:block}}
+.tq-pc .tq-hl{background:color-mix(in srgb,var(--accent) 14%,transparent);padding:0 1px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+@media (max-width:560px){.tq-ph,.tq-pr{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.tq-ph span:first-child{display:none}.tq-pk{grid-column:1/-1;margin-top:4px}.tq-pc{font-size:14px;padding:7px 8px}
+  .tq-pat.wide .tq-ph{display:none}.tq-pat.wide .tq-pr{grid-template-columns:1fr}.tq-pat.wide .tq-pl{display:block}}
 .tq-traps{display:flex;flex-direction:column;gap:10px}
 .tq-trap{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline}
 .tq-w{color:var(--accent);text-decoration:line-through;text-decoration-thickness:2px;font-weight:600}
