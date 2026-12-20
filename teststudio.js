@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '13.1';
+const TS_VERSION = '14.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -194,12 +194,12 @@ function tqClass(code) {
     return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p><button class="tq-timer" id="tqTim"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" pathLength="100"/></svg><span>1:00</span></button></div>`;
   };
   document.documentElement.classList.add('tq-full');
-  app.innerHTML = `<div class="tq-stage" style="--tqz:${tqZoom()};--uh:${hue(it.unit.n)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
-    <div class="tq-slide" id="tqSl"></div>
+  app.innerHTML = `<div class="tq-stage" style="--tqz:${tqZoom()};--uh:${hue(it.unit.n)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}" role="button" tabindex="-1" aria-label="Slide ${k + 1} of ${S.length}"></i>`).join('')}</div></div>
+    <div class="tq-slide" id="tqSl" role="region" aria-live="polite" aria-label="Slide"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = html(S[i]) + (pick.has() && /^(gap|ab|build)$/.test(S[i].k) ? `<button class="tq-who" id="tqWho">${NL.ic('users')}<span>Who answers?</span></button>` : '');
     const w = $('#tqWho'); if (w) w.onclick = () => { const n = pick.next(); w.querySelector('span').textContent = n; w.classList.remove('pop'); void w.offsetWidth; w.classList.add('pop'); }; app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
-    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad');
+    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; b.nextElementSibling.tabIndex = -1; b.nextElementSibling.focus({ preventScroll: true }); const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad');
       b.parentNode.querySelectorAll('.tq-opt').forEach(o => o.classList.add(o.dataset.ok === '1' ? 'ok' : 'no')); });
     if (S[i].k === 'build') tqBuild(S[i]);
     const tm = $('#tqTim'); if (tm) tm.onclick = () => tqTimer(tm, 60); };
@@ -373,6 +373,7 @@ function tqClass(code) {
 .tq-timer{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;border-radius:999px;border:0;background:var(--card);color:inherit;font:inherit;font-weight:800;font-size:clamp(20px,3vw,34px);cursor:pointer;font-variant-numeric:tabular-nums}
 .tq-timer svg{width:clamp(40px,6vw,64px);height:clamp(40px,6vw,64px);transform:rotate(-90deg)}.tq-timer .bg{fill:none;stroke:var(--line);stroke-width:4}
 .tq-timer .fg{fill:none;stroke:hsl(var(--uh) 60% 50%);stroke-width:4;stroke-dasharray:100;stroke-dashoffset:0;stroke-linecap:round;transition:stroke-dashoffset .25s linear}.tq-timer.done{color:var(--accent)}
+.tq-s :focus{outline:none}.tq-s :focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
