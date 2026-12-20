@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '7.3';
+const TS_VERSION = '8.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -175,8 +175,10 @@ function tqClass(code) {
     if (S[i].k === 'build') tqBuild(S[i]); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqHand').onclick = () => tqHandout(code, it);
+  app.querySelectorAll('.tq-dots i').forEach(d => d.onclick = () => { i = +d.dataset.k; show(); });
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
-  const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/ts/${code}`; } };
+  const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Home') { i = 0; show(); } else if (ev.key === 'End') { i = S.length - 1; show(); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/ts/${code}`; } };
   addEventListener('keydown', key, true);
   /* swipe, or tap the side edges of the slide (buttons inside the slide keep their own taps) */
   const sl = $('#tqSl'); let x0 = null, y0 = 0;
@@ -237,7 +239,7 @@ function tqClass(code) {
 .tq-stage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .tq-bar{display:flex;align-items:center;gap:14px}
 .tq-x{font-size:30px;line-height:1;color:inherit;text-decoration:none;opacity:.5;width:36px}
-.tq-dots{flex:1;display:flex;gap:4px}.tq-dots i{flex:1;height:4px;border-radius:4px;background:var(--line)}.tq-dots i.on{background:hsl(var(--uh) 60% 50%)}
+.tq-dots{flex:1;display:flex;gap:4px}.tq-dots i{flex:1;height:4px;border-radius:4px;background:var(--line);cursor:pointer;background-clip:content-box;padding:8px 0;margin:-8px 0}.tq-dots i.on{background:hsl(var(--uh) 60% 50%)}
 .tq-slide{flex:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;overflow:auto}
 .tq-s{width:min(100%,980px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
 .tq-sk{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:hsl(var(--uh) 55% 45%)}
