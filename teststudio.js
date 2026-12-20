@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '6.3';
+const TS_VERSION = '7.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -82,7 +82,7 @@ function tqTeacher(code) {
   const sec = (ic, t, body, cls = '') => body ? `<section class="tq-sec ${cls}"><h4>${NL.ic(ic)}${t}</h4>${body}</section>` : '';
   const traps = (e.traps || []).slice(0, 4), steps = e.teach || [], ccq = (e.ccq || []).map(tqCCQ);
   const scope = (e.scope || []).map(x => String(x).replace(/^(Do|Leave):\s*/i, (m, k) => `${k}|`).split('|'));
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(label(it))}<small>Teacher brief · about 2 minutes</small></h1></div>
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(label(it))}<small>Teacher brief · about 2 minutes</small></h1><button class="ibtn" id="tqPr" aria-label="Print the brief">${NL.ic('print')}</button></div>
     <div class="tq-wrap" style="--uh:${hue(it.unit.n)}"><div class="tq-hero"><span class="tq-k">Unit ${it.unit.n} · ${esc(it.t)}</span><h2>${esc(tqPlain(e.t))}</h2><p>${tqMark(e.gist)}</p></div>
     ${sec('clock', 'The picture', tqTime(e.t))}
     ${sec('layers', 'The pattern', tqPattern(e.form))}
@@ -93,6 +93,9 @@ function tqTeacher(code) {
     ${e.tip ? `<div class="tq-tip">${NL.ic('bulb')}<p>${tqMark(e.tip)}</p></div>` : ''}
     <button class="btn" id="tqReady">${NL.ic('check')} I'm ready · open the class view</button>
     ${tqNav(code, '')}</div>`;
+  $('#tqPr').onclick = () => { const h = document.documentElement; h.classList.add('tq-print'); document.title = `Brief ${label(it)} – ${tqPlain(e.t)}`;
+    const done = () => { h.classList.remove('tq-print'); document.title = 'Next Level'; removeEventListener('afterprint', done); };
+    addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60); };
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
@@ -263,6 +266,18 @@ function tqClass(code) {
 .tq-s .tq-td.sm:nth-of-type(2){animation-delay:.7s}.tq-s .tq-td.sm:nth-of-type(3){animation-delay:.8s}.tq-s .tq-td.sm:nth-of-type(4){animation-delay:.9s}.tq-s .tq-td.sm:nth-of-type(5){animation-delay:1s}.tq-s .tq-td.sm:nth-of-type(6){animation-delay:1.1s}.tq-s .tq-td.sm:nth-of-type(7){animation-delay:1.2s}
 @keyframes tqDraw{to{stroke-dashoffset:0}}@keyframes tqPop{to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.tq-s .tq-tw{animation:none;stroke-dashoffset:0}.tq-s .tq-td{animation:none;transform:none}}.tq-s .tq-tn{font-size:clamp(14px,2.2vw,22px)}.tq-s .tq-tn small{font-size:clamp(12px,1.6vw,16px)}
+@media print{
+  html.tq-print,html.tq-print body{background:#fff!important;color:#111!important}
+  html.tq-print body>*:not(#app),html.tq-print #app>*:not(.tq-wrap),html.tq-print .tq-wrap>.btn,html.tq-print .tq-nav{display:none!important}
+  html.tq-print #app{padding:0!important;max-width:none!important;margin:0!important}
+  html.tq-print #app>.tq-wrap{display:block!important;padding:11mm 13mm;columns:2;column-gap:8mm;font-size:10.5pt}
+  html.tq-print .tq-hero{column-span:all;background:none!important;color:#111;border:2px solid hsl(var(--uh) 55% 40%);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+  html.tq-print .tq-hero h2{font-size:18pt;color:hsl(var(--uh) 55% 35%)}html.tq-print .tq-hero .tq-hl{background:none;color:hsl(var(--uh) 55% 35%);font-weight:800}
+  html.tq-print .tq-sec,html.tq-print .tq-tip{break-inside:avoid;background:none!important;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:0 0 8px}
+  html.tq-print .tq-pc,html.tq-print .tq-scope p{background:#f4f4f2!important;font-size:9.5pt;padding:5px 7px}
+  html.tq-print .tq-steps,html.tq-print .tq-ccq p{font-size:9.5pt}html.tq-print .tq-time .tq-trow{grid-template-columns:1fr}
+  html.tq-print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
