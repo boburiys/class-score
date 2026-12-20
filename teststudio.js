@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '2.3';
+const TS_VERSION = '3.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -57,10 +57,40 @@ function tqTeacher(code) {
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
+/* student-safe slides: built ONLY from title, examples, the form table and wrong/right pairs */
+function tqSlides(code) {
+  const e = G()[code], S = [];
+  S.push({ k: 'title', h: tqPlain(e.t) });
+  (e.ex || []).forEach((x, i) => S.push({ k: 'look', n: i + 1, of: e.ex.length, x }));
+  if (e.form && e.form.rows) S.push({ k: 'pattern', f: e.form });
+  (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r) S.push({ k: 'spot', w: tqPlain(w), r }); });
+  (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (m && m[1].length <= 18) S.push({ k: 'gap', q: String(x).replace(m[0], '_____'), a: m[1], full: x }); });
+  S.push({ k: 'end', h: tqPlain(e.t) });
+  return S;
+}
 function tqClass(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts/${code}" aria-label="Back">‹</a><h1>${esc(tqPlain(e.t))}<small>${esc(label(it))} · class</small></h1></div>
-    <div class="card">${(e.ex || []).map(x => `<p class="tq-ex">${tqMark(x)}</p>`).join('')}</div>`;
+  const S = tqSlides(code); let i = 0;
+  const html = sl => {
+    if (sl.k === 'title') return `<div class="tq-s tq-st"><span class="tq-sk">Today</span><h1>${esc(sl.h)}</h1></div>`;
+    if (sl.k === 'look') return `<div class="tq-s"><span class="tq-sk">Look · ${sl.n} / ${sl.of}</span><p class="tq-big">${tqMark(sl.x)}</p></div>`;
+    if (sl.k === 'pattern') return `<div class="tq-s"><span class="tq-sk">The pattern</span>${tqPattern(sl.f)}</div>`;
+    if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Spot the mistake</span><p class="tq-big tq-bad">${esc(sl.w)}</p><button class="tq-rev">Show the right one</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
+    if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
+    return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
+  };
+  document.documentElement.classList.add('tq-full');
+  app.innerHTML = `<div class="tq-stage" style="--uh:${hue(it.unit.n)}"><div class="tq-bar"><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
+    <div class="tq-slide" id="tqSl"></div>
+    <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
+  const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
+    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }); };
+  const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
+  $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
+  const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Escape') location.hash = `#/ts/${code}`; };
+  addEventListener('keydown', key);
+  const prev = pageCleanup; pageCleanup = () => { removeEventListener('keydown', key); document.documentElement.classList.remove('tq-full'); prev && prev(); };
+  show();
 }
 
 (function () {
@@ -107,6 +137,27 @@ function tqClass(code) {
 .tq-scope .yes b{color:var(--green)}.tq-scope .no b{color:var(--amber)}
 @media (min-width:700px){.tq-scope{grid-template-columns:1fr 1fr}}
 .tq-nav{display:flex;justify-content:space-between;gap:12px;margin:14px 2px 0;font-size:13px}.tq-nav a{color:inherit;opacity:.65;text-decoration:none;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tq-nav a:last-child{text-align:right}
+.tq-full .dock{display:none!important}
+.tq-full body{padding-left:0!important}
+.tq-stage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.tq-bar{display:flex;align-items:center;gap:14px}
+.tq-x{font-size:30px;line-height:1;color:inherit;text-decoration:none;opacity:.5;width:36px}
+.tq-dots{flex:1;display:flex;gap:4px}.tq-dots i{flex:1;height:4px;border-radius:4px;background:var(--line)}.tq-dots i.on{background:hsl(var(--uh) 60% 50%)}
+.tq-slide{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto}
+.tq-s{width:min(100%,980px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.tq-sk{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:hsl(var(--uh) 55% 45%)}
+.tq-st h1{font-size:clamp(34px,8vw,84px);line-height:1.05;margin:0}
+.tq-sub{font-size:clamp(16px,2.4vw,24px);opacity:.7;margin:0}
+.tq-big{font-size:clamp(26px,5.2vw,60px);line-height:1.2;margin:0;font-weight:600}
+.tq-big .tq-hl{color:hsl(var(--uh) 60% 45%)}
+.tq-bad{text-decoration:line-through wavy color-mix(in srgb,var(--accent) 70%,transparent);text-decoration-thickness:2px}
+.tq-good{color:var(--green)}.tq-good .tq-hl{color:inherit;text-decoration:underline}
+.tq-gap{color:hsl(var(--uh) 60% 45%);letter-spacing:.05em}
+.tq-rev{font:inherit;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:inherit;cursor:pointer}
+.tq-s .tq-pat{width:100%;text-align:left}.tq-s .tq-pc{font-size:clamp(16px,2.6vw,28px)}
+.tq-ctl{display:flex;justify-content:space-between;gap:12px}
+.tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
 .tq-tip{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:14px;margin-bottom:14px;background:color-mix(in srgb,var(--amber) 12%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
 .tq-tip svg{width:20px;height:20px;flex:none;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tq-tip p{margin:0;font-size:14.5px;line-height:1.4}
 @media (min-width:1024px){.tq-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 18px}}
