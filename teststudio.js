@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '5.2';
+const TS_VERSION = '5.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -246,7 +246,13 @@ function tqClass(code) {
 .tq-tb{fill:none;stroke:hsl(var(--uh,220) 60% 50%);stroke-width:2;opacity:.45}
 .tq-tk{stroke:currentColor;stroke-width:2;opacity:.55}.tq-tl{fill:currentColor;opacity:.6;font:600 11px system-ui;text-anchor:middle}.tq-tl.end{opacity:.35;text-anchor:start}.tq-tl.end:last-of-type{text-anchor:end}
 @media (max-width:560px){.tq-trow{grid-template-columns:1fr;gap:2px}}
-.tq-s .tq-time{max-width:820px}.tq-s .tq-tn{font-size:clamp(14px,2.2vw,22px)}.tq-s .tq-tn small{font-size:clamp(12px,1.6vw,16px)}
+.tq-s .tq-time{max-width:1200px;gap:clamp(10px,3vh,34px)}.tq-s .tq-trow{grid-template-columns:minmax(150px,24%) 1fr}
+.tq-s .tq-tl{font-size:14px}.tq-s .tq-nl{font-size:13px}
+.tq-s .tq-tw{stroke-dasharray:600;stroke-dashoffset:600;animation:tqDraw .9s .25s ease-out forwards}
+.tq-s .tq-td{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:tqPop .35s .6s cubic-bezier(.3,1.6,.5,1) forwards}
+.tq-s .tq-td.sm:nth-of-type(2){animation-delay:.7s}.tq-s .tq-td.sm:nth-of-type(3){animation-delay:.8s}.tq-s .tq-td.sm:nth-of-type(4){animation-delay:.9s}.tq-s .tq-td.sm:nth-of-type(5){animation-delay:1s}.tq-s .tq-td.sm:nth-of-type(6){animation-delay:1.1s}.tq-s .tq-td.sm:nth-of-type(7){animation-delay:1.2s}
+@keyframes tqDraw{to{stroke-dashoffset:0}}@keyframes tqPop{to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tq-s .tq-tw{animation:none;stroke-dashoffset:0}.tq-s .tq-td{animation:none;transform:none}}.tq-s .tq-tn{font-size:clamp(14px,2.2vw,22px)}.tq-s .tq-tn small{font-size:clamp(12px,1.6vw,16px)}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
