@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '7.1';
+const TS_VERSION = '7.2';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -267,7 +267,8 @@ function tqClass(code) {
 @keyframes tqDraw{to{stroke-dashoffset:0}}@keyframes tqPop{to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.tq-s .tq-tw{animation:none;stroke-dashoffset:0}.tq-s .tq-td{animation:none;transform:none}}.tq-s .tq-tn{font-size:clamp(14px,2.2vw,22px)}.tq-s .tq-tn small{font-size:clamp(12px,1.6vw,16px)}
 @media print{
-  html.tq-print,html.tq-print body{background:#fff!important;color:#111!important}
+  html.tq-print{--accent:#c8402a;--green:#1d7f46;--amber:#a86d12;--line:#d9d6cf;--card:#fff;--card2:#f4f4f2;--text:#111;color-scheme:light}
+  html.tq-print,html.tq-print body{background:#fff!important;color:#111!important;border:0!important;outline:0!important;box-shadow:none!important}
   html.tq-print body>*:not(#app),html.tq-print #app>*:not(.tq-wrap),html.tq-print .tq-wrap>.btn,html.tq-print .tq-nav{display:none!important}
   html.tq-print #app{padding:0!important;max-width:none!important;margin:0!important}
   html.tq-print #app>.tq-wrap{display:block!important;padding:11mm 13mm;columns:2;column-gap:8mm;font-size:10.5pt}
