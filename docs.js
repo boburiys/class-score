@@ -12,7 +12,7 @@ const DOC_ITEMS = [
 function docsDb() {
   const d = db.docs || (db.docs = {});
   if (!Array.isArray(d.items) || !d.items.length) d.items = DOC_ITEMS.map(x => Object.assign({}, x));
-  d.marks = d.marks || {}; d.start = d.start || {};
+  d.marks = d.marks || {}; d.start = d.start || {}; d.due = d.due || {};
   return d;
 }
 function docStudents(gid) { const sg = (scoreDb().groups || []).find(x => x.id === gid); return sg ? sg.students.filter(st => st.active) : []; }
@@ -26,7 +26,7 @@ function docStart(gid) {
 function docInfo(gid) {
   const d = docsDb(), items = d.items, m = d.marks[gid] || {}, sts = docStudents(gid);
   const rows = sts.map(st => { const got = items.filter(it => (m[st.id] || {})[it.id]).length; return { st, got, miss: items.length - got }; });
-  const due = dateStr(addDays(parseDate(docStart(gid)), DOC_DAYS));
+  const due = d.due[gid] || dateStr(addDays(parseDate(docStart(gid)), DOC_DAYS));
   const left = Math.round((parseDate(due) - parseDate(today())) / 864e5);
   return { items, rows, n: rows.length, done: rows.filter(r => !r.miss).length, none: rows.filter(r => !r.got).length,
     missing: rows.reduce((a, r) => a + r.miss, 0), due, left };
@@ -50,7 +50,7 @@ function renderDocs(arg) {
       <b class="dz-nm">${esc(r.st.name)}<small>${r.miss ? (r.got ? `${r.miss} missing` : 'nothing yet') : 'all in'}</small></b>
       ${items.map(it => { const on = !!(marks[r.st.id] || {})[it.id]; return `<button class="dz-c${on ? ' on' : ''}" data-i="${it.id}" aria-pressed="${on}" aria-label="${esc(it.t)} for ${esc(r.st.name)}">${NL.ic('check')}</button>`; }).join('')}</div>`;
   const head = `<div class="dz-row dz-hd"><span class="dz-nm"></span>${items.map(it => `<span class="dz-h" title="${esc(it.t)}">${esc(it.s || it.t)}</span>`).join('')}</div>`;
-  app.innerHTML = `<div class="top"><a class="ibtn" href="${back.startsWith('#/docs') ? '#/toolbox' : back}" aria-label="Back">‹</a><h1>Documents<small>${esc(g.name)} · ${dueTxt}</small></h1><button class="ibtn" id="dzSet" aria-label="Settings">${NL.ic('edit')}</button></div>
+  app.innerHTML = `<div class="top"><a class="ibtn" href="${back.startsWith('#/docs') ? '#/toolbox' : back}" aria-label="Back">‹</a><h1>Documents<small><button class="dz-due" id="dzDueB" aria-label="Change the due date">${esc(g.name)} · ${dueTxt} ${NL.ic('edit')}</button></small></h1><button class="ibtn" id="dzSet" aria-label="Settings">${NL.ic('edit')}</button></div>
     ${gs.length > 1 ? `<div class="dz-gs">${gs.map(x => { const i = docInfo(x.id); return `<a class="dz-g${x.id === g.id ? ' on' : ''}" href="#/docs/${x.id}">${esc(x.name)}<span>${i.done}/${i.n}</span></a>`; }).join('')}</div>` : ''}
     <div class="card dz-sum" style="--p:${I.n ? I.done / I.n * 100 : 0}%">
       <div><span class="num">${I.done}<small>/${I.n}</small></span><span class="numl">complete</span></div>
@@ -79,25 +79,29 @@ function renderDocs(arg) {
     else navigator.clipboard.writeText(text).then(() => toast('Copied. Paste it into the group chat.'), () => toast("Couldn't copy"));
   };
   $('#dzSet').onclick = () => docsSettings(g);
+  $('#dzDueB').onclick = () => sheet(`<h4>Due date · ${esc(g.name)}</h4><label class="f">Bring everything by</label><input type="date" id="dzD1" value="${I.due}">
+    <button class="btn" id="dzD1ok">${NL.ic('save')} Save</button>${d.due[g.id] ? `<button class="btn ghost" id="dzD1x">Back to ${DOC_DAYS} days after the first class</button>` : ''}`, (el, close) => {
+    $('#dzD1ok', el).onclick = () => { const v = $('#dzD1', el).value; if (v) d.due[g.id] = v; save(); close(); renderDocs(g.id); };
+    const x = $('#dzD1x', el); if (x) x.onclick = () => { delete d.due[g.id]; save(); close(); renderDocs(g.id); }; });
 }
 
 function docsSettings(g) {
   const d = docsDb();
   sheet(`<h4>Documents · ${esc(g.name)}</h4>
-    <label class="f">Group started</label><input type="date" id="dzSt" value="${docStart(g.id)}">
-    <p class="muted" style="margin:4px 0 12px">Students have ${DOC_DAYS} days from this date to bring everything.</p>
+    <label class="f">Due date</label><input type="date" id="dzDue" value="${docInfo(g.id).due}">
+    <p class="muted" style="margin:4px 0 12px">The last day to bring everything. If you don't set one, it's ${DOC_DAYS} days after the group's first class.</p>
     <label class="f">What students bring (one per line, for all groups)</label>
     <textarea id="dzIt" rows="5">${d.items.map(x => esc(x.t)).join('\n')}</textarea>
     <button class="btn" id="dzOk">${NL.ic('save')} Save</button>
     <button class="btn danger" id="dzClr">Clear ticks for ${esc(g.name)}</button>`, (el, close) => {
     $('#dzOk', el).onclick = () => {
-      const st = $('#dzSt', el).value; if (st) d.start[g.id] = st;
+      const du = $('#dzDue', el).value; if (du) d.due[g.id] = du; else delete d.due[g.id];
       const names = $('#dzIt', el).value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8);
       if (names.length) d.items = names.map(t => { const old = d.items.find(x => x.t === t) || DOC_ITEMS.find(x => x.t === t);
         return old ? Object.assign({}, old, { t }) : { id: t.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) || Math.random().toString(36).slice(2, 7), t, s: t.split(/[\s(]/)[0].slice(0, 7) }; });
       save(); close(); renderDocs(g.id); };
     $('#dzClr', el).onclick = () => { close(); ask(`Clear all ticks for ${esc(g.name)}?`, 'Use this when the group starts a new term. You can undo it for a few seconds.', 'Clear', () =>
-      { undoable(`${g.name}: ticks cleared`, () => { delete docsDb().marks[g.id]; delete docsDb().start[g.id]; }); route(); }, true); };
+      { undoable(`${g.name}: ticks cleared`, () => { delete docsDb().marks[g.id]; delete docsDb().start[g.id]; delete docsDb().due[g.id]; }); route(); }, true); };
   });
 }
 
@@ -155,6 +159,8 @@ function docsRollHTML(gid) {
 .dz-home.ok .dz-hi{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
 .dz-hi svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dz-chev{font-size:22px;opacity:.35}
+.dz-due{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-due svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .dz-win{display:flex;gap:12px;align-items:center}
 .dz-win>svg{width:28px;height:28px;flex:none;stroke:var(--green);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .dz-win div{display:flex;flex-direction:column;gap:2px}.dz-win span{font-size:13px;opacity:.7}
