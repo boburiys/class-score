@@ -323,6 +323,7 @@ a.strip{text-decoration:none;color:inherit}
 <script src="deck.js"></script>
 <script src="defs.js"></script>
 <script src="defs2.js"></script>
+<script src="docs.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -597,11 +598,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: renderMore, bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -610,7 +611,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1210,7 +1211,7 @@ function rollCall(gid, code, after) {
   sheet(`<h4>Who's here?</h4><p class="muted" style="margin-bottom:10px">Tap a name to mark them absent.${hw ? ` Tick <b>HW</b> for homework done (${label(item(hw.c) || { c: hw.c })}: ${esc(hw.text.slice(0, 60))}${hw.text.length > 60 ? '…' : ''}).` : ''}</p>
     <div class="roll">${sts.map(st => { const r = rec(st.id); return `<div class="rc${r.absent ? ' ab' : ''}" data-s="${st.id}"><button class="rn">${esc(st.name)}<small>${r.absent ? 'absent' : r.late ? 'late' : 'here'}</small></button>${hw ? `<button class="rh2${r.H >= 2 ? ' on' : ''}" aria-label="Homework done">HW</button>` : ''}</div>`; }).join('')}</div>
     <div class="rsum" id="rsum"></div>
-    <button class="btn" data-close>${NL.ic('check')} Done</button>`, (el, close) => {
+    <button class="btn" data-close>${NL.ic('check')} Done</button>${docsRollHTML(gid)}`, (el, close) => {
     const sum = () => { const ab = el.querySelectorAll('.rc.ab').length, hd = el.querySelectorAll('.rh2.on').length;
       $('#rsum', el).textContent = `${sts.length - ab} of ${sts.length} here${hw ? ` · ${hd} did the homework` : ''}`; };
     el.querySelectorAll('.rc').forEach(row => { const sid = row.dataset.s;
@@ -1220,6 +1221,7 @@ function rollCall(gid, code, after) {
         writeScore(gid, se2 => { const r = se2.records[sid] || (se2.records[sid] = blankRec()); r.H = on ? 2 : 0; }, code); NL.haptic(); sum(); }; });
     sum();
     el.querySelector('[data-close]').addEventListener('click', () => { const L = liveState(); if (L) { L.roll = 1; setLive(L); } after && after(); });
+    const dz = el.querySelector('.dz-roll'); if (dz) dz.addEventListener('click', () => { const L = liveState(); if (L) { L.roll = 1; setLive(L); } });
   });
 }
 function rollInfo(gid) { const sg = (scoreDb().groups || []).find(x => x.id === gid); if (!sg) return null;
@@ -1352,6 +1354,7 @@ function renderToday() {
         return `<section class="bt t-tmr"><div class="tk">${NL.ic('bag')} Tomorrow · get ready</div>${tl.map(x => { const pl = db.plans[x.it.c], hw = lastHw(x.g.id), mat = pl && firstLine(pl.materials);
           return `<a class="tm" href="#/lesson/${x.it.c}"><span class="tt2">${hm(x.at)}</span><span class="tb"><b>${label(x.it)} ${esc(x.it.review ? '' : x.it.t)}</b><span>${esc(x.g.name)} · ${hasPlan(x.it.c) ? 'plan ready' : '<em>no plan yet</em>'}${mat ? ' · ' + esc(mat) : ''}</span>${hw ? `<span>Check HW: ${esc(hw.text)}</span>` : ''}</span><span class="tok ${hasPlan(x.it.c) ? 'ok' : ''}">${NL.ic(hasPlan(x.it.c) ? 'check' : 'plus')}</span></a>`; }).join('')}</section>` + tiles; })()}</div>
     ${(() => { const bad = gs.filter(g => { const P = pace(g.id); return P && P.spare < 0; }); return bad.length ? `<a class="strip prep" href="#/month" style="text-decoration:none;color:inherit"><span>${NL.ic('warn')}</span><div><b>Behind for the end of term</b><div>${bad.map(g => `${esc(g.name)}: ${-pace(g.id).spare} class${pace(g.id).spare === -1 ? '' : 'es'} short`).join(' · ')}. Plan a double lesson or merge a Café Hub.</div></div></a>` : ''; })()}
+    ${docsStripHTML()}
     ${backupDue() ? `<button class="strip prep bkp" id="bkp"><span>${NL.ic('down')}</span><div><b>Back up your work</b><div>Last backup: ${backupDue()}. Everything lives only on this phone. One tap saves a file.</div></div></button>` : ''}
     ${others ? `<h3>Other groups</h3><div class="card glist">${others}</div>` : ''}
     <a class="linkbtn" href="#/report">${NL.ic('up')} This week's report</a>

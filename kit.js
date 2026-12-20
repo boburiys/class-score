@@ -44,6 +44,7 @@ function renderToolbox() {
     <div class="ktg">
       ${tile('scores.html', 'check', 'Scores', 'H · HA · P · NT · M for every class', 'k-track')}
       ${tile('#/tests', 'target', 'Tests', 'Marks, averages, who passed', 'k-track')}
+      ${tile('#/docs', 'folder', 'Documents', 'Contracts, forms, photos, passport copies: who still owes what', 'k-track')}
       ${tile('#/report', 'chat', 'Weekly report', 'A picture to share with parents or the school', 'k-track')}
       ${tile('#/insights', 'bolt', 'Insights', 'Who needs help, attendance, trends', 'k-track')}
     </div>
