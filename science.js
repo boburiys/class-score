@@ -1,7 +1,7 @@
 /* ---------- SCIENCE (#/sci, #/sci/plan, #/sci/<code>, #/sci/<code>/show) ----------
    A separate page reached from Home. Its lesson data (sci-1/2/3.js) loads only when the page opens.
    Own state in localStorage 'nl.sci' (plan settings, sessions done, skipped lessons). Classes are prefixed sx-. */
-const SX_VERSION = '1.2';
+const SX_VERSION = '1.3';
 const SX_SECTIONS = { living: ['The Living World', 145], matter: ['Matter & Energy', 222], earth: ['Earth & Space', 268], body: ['The Human Body', 12] };
 const SX_CHAPTERS = [
   [1, 'living', 'Activities of Green Plants', 6], [2, 'living', 'Animals Without a Backbone', 18], [3, 'living', 'Animals With a Backbone', 33],
@@ -157,9 +157,9 @@ function sxVis(v, blank) {
       const liq = [[14, 62], [28, 70], [42, 64], [58, 72], [72, 66], [20, 78], [36, 80], [52, 82], [68, 80], [80, 78], [12, 48], [30, 52], [48, 50], [64, 54], [78, 50]];
       const gas = [[12, 14], [60, 20], [30, 48], [76, 60], [16, 80], [50, 76]];
       return `<div class="sx-svgw"><svg viewBox="0 0 330 190">${box(10, 'solid', grid)}${box(120, 'liquid', liq)}${box(230, 'gas', gas)}
-        <text x="55" y="166" class="sx-sm c">fixed shape · fixed volume</text><text x="165" y="166" class="sx-sm c">takes the container's shape</text><text x="275" y="166" class="sx-sm c">fills any space</text>
+        <text x="55" y="160" class="sx-sm c">fixed shape</text><text x="55" y="173" class="sx-sm c">fixed volume</text><text x="165" y="160" class="sx-sm c">flows, takes the</text><text x="165" y="173" class="sx-sm c">container's shape</text><text x="275" y="160" class="sx-sm c">spreads out,</text><text x="275" y="173" class="sx-sm c">fills any space</text>
         <text x="110" y="18" class="sx-sm c">melting →</text><text x="220" y="18" class="sx-sm c">evaporation →</text></svg></div>`; },
-    charges: () => { const at = (x, name, e) => `<circle cx="${x}" cy="80" r="44" class="sx-orb"/><circle cx="${x}" cy="80" r="14" class="sx-p"/><text x="${x}" y="85" class="sx-q">3+</text>${Array.from({ length: e }, (_, k) => { const a = k * 2 * Math.PI / e; return `<circle cx="${x + 44 * Math.cos(a)}" cy="${80 + 44 * Math.sin(a)}" r="7" class="sx-e"/>`; }).join('')}<text x="${x}" y="150" class="sx-tx c">${name}</text><text x="${x}" y="166" class="sx-sm c">3 protons · ${e} electrons</text>`;
+    charges: () => { const at = (x, name, e) => `<circle cx="${x}" cy="80" r="44" class="sx-orb"/><circle cx="${x}" cy="80" r="14" class="sx-p"/><text x="${x}" y="85" class="sx-q">3+</text>${Array.from({ length: e }, (_, k) => { const a = k * 2 * Math.PI / e; return `<circle cx="${x + 44 * Math.cos(a)}" cy="${80 + 44 * Math.sin(a)}" r="7" class="sx-e"/>`; }).join('')}<text x="${x}" y="150" class="sx-tx c">${name}</text><text x="${x}" y="166" class="sx-sm c">3+ and ${e}−</text>`;
       return `<div class="sx-svgw"><svg viewBox="0 0 330 180">${at(55, 'neutral', 3)}${at(165, 'negative', 5)}${at(275, 'positive', 1)}</svg></div>`; },
     circuit: () => { const bulb = (x, y) => `<circle cx="${x}" cy="${y}" r="10" class="sx-bulb"/><path d="M${x - 6} ${y - 6} l12 12 M${x + 6} ${y - 6} l-12 12" class="sx-ln"/>`, bat = (x, y) => `<path d="M${x - 4} ${y - 12} v24 M${x + 4} ${y - 7} v14" class="sx-ln thick"/>`;
       return `<div class="sx-svgw"><svg viewBox="0 0 340 170"><path d="M20 30 h120 v100 h-120 z" class="sx-wire"/>${bat(20, 80)}${bulb(60, 30)}${bulb(100, 30)}<text x="80" y="160" class="sx-tx c">series: one path</text>
@@ -171,8 +171,8 @@ function sxVis(v, blank) {
       const el = Array.from({ length: 80 }, (_, k) => { const a = k * 2.399, r = Math.sqrt(k / 80) * 40; return `<circle cx="${170 + r * Math.cos(a) * 1.3}" cy="${80 + r * Math.sin(a) * .8}" r="1.8" class="sx-st"/>`; }).join('');
       const ir = Array.from({ length: 50 }, (_, k) => `<circle cx="${255 + ((k * 37) % 60)}" cy="${55 + ((k * 53) % 50)}" r="1.8" class="sx-st"/>`).join('');
       return `<div class="sx-svgw"><svg viewBox="0 0 330 160">${sp}${el}${ir}<text x="60" y="150" class="sx-tx c">spiral</text><text x="170" y="150" class="sx-tx c">elliptical</text><text x="285" y="150" class="sx-tx c">irregular</text></svg></div>`; },
-    stars: () => { const S = [[40, 120], [80, 112], [112, 118], [140, 100], [150, 60], [200, 66], [196, 108]], P = [260, 30];
-      return `<div class="sx-svgw"><svg viewBox="0 0 330 160"><path d="M${S.map(p => p.join(' ')).join(' L')} L140 100" class="sx-ln"/><path d="M200 66 L${P.join(' ')}" class="sx-ln dash"/>${S.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" class="sx-star"/>`).join('')}<circle cx="${P[0]}" cy="${P[1]}" r="6" class="sx-star big"/><text x="${P[0] + 12}" y="${P[1] + 4}" class="sx-tx">Polaris (north)</text><text x="90" y="150" class="sx-tx c">Big Dipper (part of the Great Bear)</text></svg></div>`; } };
+    stars: () => { const S = [[30, 120], [70, 112], [102, 118], [130, 100], [140, 64], [196, 70], [192, 108]], P = [202, 12];
+      return `<div class="sx-svgw"><svg viewBox="0 0 330 160"><path d="M${S.map(p => p.join(' ')).join(' L')} L130 100" class="sx-ln"/><path d="M196 70 L${P.join(' ')}" class="sx-ln dash"/>${S.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" class="sx-star"/>`).join('')}<circle cx="${P[0]}" cy="${P[1]}" r="6" class="sx-star big"/><text x="${P[0] + 12}" y="${P[1] + 4}" class="sx-tx">Polaris (north)</text><text x="90" y="150" class="sx-tx c">Big Dipper (part of the Great Bear)</text></svg></div>`; } };
   return `<figure class="sx-vis">${T[v.type] ? T[v.type]() : ''}<figcaption>${esc(v.title || '')}</figcaption></figure>`;
 }
 /* every label that a blanked visual hides, in the same order as its numbers */
