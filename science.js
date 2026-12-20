@@ -1,7 +1,7 @@
 /* ---------- SCIENCE (#/sci, #/sci/plan, #/sci/<code>, #/sci/<code>/show) ----------
    A separate page reached from Home. Its lesson data (sci-1/2/3.js) loads only when the page opens.
    Own state in localStorage 'nl.sci' (plan settings, sessions done, skipped lessons). Classes are prefixed sx-. */
-const SX_VERSION = '1.0';
+const SX_VERSION = '1.1';
 const SX_SECTIONS = { living: ['The Living World', 145], matter: ['Matter & Energy', 222], earth: ['Earth & Space', 268], body: ['The Human Body', 12] };
 const SX_CHAPTERS = [
   [1, 'living', 'Activities of Green Plants', 6], [2, 'living', 'Animals Without a Backbone', 18], [3, 'living', 'Animals With a Backbone', 33],
@@ -133,15 +133,15 @@ function sxPlanPage() {
 const sxArrow = '<svg class="sx-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
 function sxVis(v, blank) {
   if (!v) return '';
-  const lab = (x, k) => blank ? `<span class="sx-blank">${k + 1}</span>` : esc(x);
+  const lab = (x, k, num) => blank ? `<span class="sx-blank">${num ? k + 1 : ''}</span>` : esc(x);
   const T = { flow: () => `<div class="sx-flow">${v.items.map((x, k) => `${k ? sxArrow : ''}<span class="sx-node"><i>${k + 1}</i>${lab(x, k)}</span>`).join('')}</div>`,
     cycle: () => { const n = v.items.length, R = 92, pts = v.items.map((_, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / n; return [130 + R * Math.cos(a), 120 + R * Math.sin(a)]; });
       const arcs = pts.map((p, k) => { const q = pts[(k + 1) % n], a1 = Math.atan2(p[1] - 120, p[0] - 130) + .28, a2 = Math.atan2(q[1] - 120, q[0] - 130) - .28; const e = [130 + R * Math.cos(a2), 120 + R * Math.sin(a2)], s = [130 + R * Math.cos(a1), 120 + R * Math.sin(a1)]; return `<path d="M${s[0].toFixed(1)} ${s[1].toFixed(1)} A${R} ${R} 0 0 1 ${e[0].toFixed(1)} ${e[1].toFixed(1)}" marker-end="url(#sxM)"/>`; }).join('');
       return `<div class="sx-cyc"><svg viewBox="0 0 260 240" aria-hidden="true"><defs><marker id="sxM" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" class="sx-mk"/></marker></defs><g class="sx-arc">${arcs}</g>${pts.map((p, k) => `<circle cx="${p[0]}" cy="${p[1]}" r="17" class="sx-dot"/><text x="${p[0]}" y="${p[1] + 5}" class="sx-dn">${k + 1}</text>`).join('')}</svg><ol>${v.items.map((x, k) => `<li>${lab(x, k)}</li>`).join('')}</ol></div>`; },
-    equation: () => `<div class="sx-eq">${v.in.map((x, k) => `${k ? '<b class="sx-op">+</b>' : ''}<span class="sx-chip in">${lab(x, k)}</span>`).join('')}<span class="sx-yield"><small>${esc(v.over || '')}</small>${sxArrow}</span>${v.out.map((x, k) => `${k ? '<b class="sx-op">+</b>' : ''}<span class="sx-chip out">${lab(x, v.in.length + k)}</span>`).join('')}</div>`,
-    tree: () => `<div class="sx-tree"><span class="sx-root">${esc(v.root)}</span><div class="sx-kids" style="--n:${v.kids.length}">${v.kids.map(([n, d, ex], k) => `<div class="sx-kid"><b>${lab(n, k)}</b>${d ? `<small>${esc(d)}</small>` : ''}<span>${(ex || []).map(esc).join(' · ')}</span></div>`).join('')}</div></div>`,
-    compare: () => `<div class="sx-cmp" style="--c:${v.cols.length}"><span></span>${v.cols.map((c, k) => `<b class="sx-ch2">${lab(c, k)}</b>`).join('')}${v.rows.map(r => `<span class="sx-rk">${esc(r[0])}</span>${r.slice(1).map(x => `<span class="sx-cell">${esc(x)}</span>`).join('')}`).join('')}</div>`,
-    cards: () => `<div class="sx-cards">${v.items.map(([a, b], k) => `<div class="sx-card"><b>${lab(a, k)}</b><small>${esc(b)}</small></div>`).join('')}</div>`,
+    equation: () => `<div class="sx-eq"><span class="sx-eg">${v.in.map((x, k) => `${k ? '<b class="sx-op">+</b>' : ''}<span class="sx-chip in">${lab(x, k, 1)}</span>`).join('')}</span><span class="sx-yield"><small>${esc(v.over || '')}</small>${sxArrow}</span><span class="sx-eg">${v.out.map((x, k) => `${k ? '<b class="sx-op">+</b>' : ''}<span class="sx-chip out">${lab(x, v.in.length + k, 1)}</span>`).join('')}</span></div>`,
+    tree: () => `<div class="sx-tree"><span class="sx-root">${esc(v.root)}</span><div class="sx-kids" style="--n:${v.kids.length}">${v.kids.map(([n, d, ex], k) => `<div class="sx-kid"><b>${lab(n, k, 1)}</b>${d ? `<small>${esc(d)}</small>` : ''}<span>${(ex || []).map(esc).join(' · ')}</span></div>`).join('')}</div></div>`,
+    compare: () => `<div class="sx-cmp" style="--c:${v.cols.length}"><span></span>${v.cols.map((c, k) => `<b class="sx-ch2">${lab(c, k, 1)}</b>`).join('')}${v.rows.map(r => `<span class="sx-rk">${esc(r[0])}</span>${r.slice(1).map(x => `<span class="sx-cell">${esc(x)}</span>`).join('')}`).join('')}</div>`,
+    cards: () => `<div class="sx-cards">${v.items.map(([a, b], k) => `<div class="sx-card"><b>${lab(a, k, 1)}</b><small>${esc(b)}</small></div>`).join('')}</div>`,
     formula: () => `<div class="sx-form">${v.items.map(([f, name, atoms]) => `<div class="sx-fm"><b>${esc(f)}</b><small>${esc(name)}</small><span class="sx-atoms">${atoms.map(([el, n]) => `<span class="sx-el el-${el}">${Array.from({ length: Math.min(n, 12) }, () => `<i>${el}</i>`).join('')}${n > 12 ? `<em>×${n}</em>` : ''}</span>`).join('')}</span></div>`).join('')}</div>`,
     bars: () => { const vals = v.items.map(i => v.log ? Math.log10(i[1] + 1) : i[1]), mx = Math.max(...vals);
       return `<div class="sx-bars">${v.items.map((it, k) => `<div class="sx-bar"><span>${esc(it[0])}</span><i style="--w:${Math.max(3, vals[k] / mx * 100).toFixed(1)}%"></i><b>${esc(it[2] || (it[1].toLocaleString() + ' ' + v.unit).trim())}</b></div>`).join('')}${v.log ? '<small class="sx-note">bars use a log scale: each step is many times bigger</small>' : ''}</div>`; },
@@ -257,7 +257,7 @@ function sxWorksheet(codes, title, chapter) {
     ${fills.length ? `${H('Complete the sentences')}<div class="sx-wbank">${bank.map(esc).join(' · ')}</div><ol>${fills.map(f => `<li>${esc(f[0]).replace('___', '<span class="sx-gap"></span>')}</li>`).join('')}</ol>` : ''}
     ${tf.length ? `${H('True or false? Circle T or F')}<ol>${tf.map(t => `<li>${esc(t[0])} <span class="sx-tf">T &nbsp; F</span></li>`).join('')}</ol>` : ''}
     ${qs.length ? `${H('Answer the questions')}<ol class="sx-lines">${qs.map(q => `<li>${esc(q[0])}<span class="sx-wl"></span><span class="sx-wl"></span></li>`).join('')}</ol>` : ''}
-    ${talk ? `${H('Think and write')}<p>${esc(talk)}</p><span class="sx-wl"></span><span class="sx-wl"></span><span class="sx-wl"></span>` : ''}</div>`;
+    ${talk ? `${H('Think and write')}<p>${esc(talk)}</p><span class="sx-wl"></span><span class="sx-wl"></span>` : ''}</div>`;
   if (labels.length) key.push(`<b>Label:</b> ${labels.map((x, k) => `${k + 1} ${esc(x)}`).join(' · ')}`);
   if (kw.length) key.push(`<b>Match:</b> ${kw.map((k, i) => `${i + 1}${'abcdefghij'[defs.findIndex(d => d[1] === i)]}`).join(' · ')}`);
   if (fills.length) key.push(`<b>Complete:</b> ${fills.map((f, i) => `${i + 1} ${esc(f[1])}`).join(' · ')}`);
@@ -302,7 +302,7 @@ function sxPrint(cls, title, el) {
 .sx-s.next{outline:2px solid var(--accent)}.sx-s.done{opacity:.55}.sx-s.late .sx-dt{color:var(--amber)}
 .sx-tick{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:none;color:transparent;display:grid;place-items:center;cursor:pointer;margin-top:1px}
 .sx-tick svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.sx-s.done .sx-tick{background:var(--green);border-color:var(--green);color:#fff}
-.sx-dt{flex:none;width:92px;font-size:12.5px;opacity:.8;padding-top:5px}.sx-dt b{display:inline-block;min-width:22px;opacity:.5}
+.sx-dt{flex:none;width:104px;font-size:12.5px;opacity:.8;padding-top:5px}.sx-dt b{display:inline-block;min-width:22px;opacity:.5}
 .sx-its{flex:1;display:flex;flex-wrap:wrap;gap:5px}.sx-its em{font-size:13px;opacity:.5;padding-top:5px}
 .sx-its a{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:999px;background:var(--card2);color:inherit;text-decoration:none;font-size:12.5px}
 .sx-its a i{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:hsl(var(--sh) 60% 50% / .15);color:hsl(var(--sh) 50% 40%)}.sx-its small{opacity:.55}
@@ -321,7 +321,8 @@ function sxPrint(cls, title, el) {
 .sx-dot{fill:hsl(var(--sh) 50% 45%)}.sx-dn{fill:#fff;font:800 14px system-ui;text-anchor:middle}
 .sx-eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .sx-chip{padding:9px 13px;border-radius:12px;font-weight:700;font-size:15px}.sx-chip.in{background:hsl(var(--sh) 60% 50% / .12)}.sx-chip.out{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
-.sx-op{opacity:.5;font-size:18px}.sx-yield{display:flex;flex-direction:column;align-items:center;margin:0 4px}.sx-yield small{font-size:11px;opacity:.6;font-weight:600}.sx-yield .sx-ar{width:34px;height:26px}
+.sx-eg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}.sx-op{opacity:.5;font-size:18px}
+@media (max-width:560px){.sx-eq{flex-direction:column}.sx-yield .sx-ar{transform:rotate(90deg)}}.sx-yield{display:flex;flex-direction:column;align-items:center;margin:0 4px}.sx-yield small{font-size:11px;opacity:.6;font-weight:600}.sx-yield .sx-ar{width:34px;height:26px}
 .sx-tree{display:flex;flex-direction:column;align-items:center;gap:12px}
 .sx-root{padding:8px 16px;border-radius:12px;font-weight:800;color:#fff;background:hsl(var(--sh) 50% 45%);position:relative}
 .sx-kids{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;width:100%;position:relative;padding-top:12px;border-top:2px solid hsl(var(--sh) 40% 60% / .5)}
@@ -378,14 +379,16 @@ function sxPrint(cls, title, el) {
   html.sx-pon body,html.sx-pplan body{background:#fff!important;color:#111!important}
   html.sx-pon body>*:not(#sxPrintEl){display:none!important}
   html.sx-pon body>#sxPrintEl{display:block!important;color:#111}
-  .sx-ws{padding:11mm 13mm;font-size:11pt;break-after:page}.sx-ws:last-child{break-after:auto}
+  .sx-ws{padding:10mm 13mm 0;font-size:10.5pt}.sx-ws.sx-key{break-before:page}
+  .sx-arc path{stroke-width:2}
   .sx-ws header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid hsl(var(--sh) 50% 38%);padding-bottom:6px;margin-bottom:8px}
   .sx-ws header span{font-size:9pt;letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--sh) 50% 35%);font-weight:700}.sx-ws h1{font-size:17pt;margin:2px 0 0}.sx-ws header p{margin:0;font-size:9.5pt;text-align:right;line-height:1.7}
-  .sx-ws h3{font-size:11pt;margin:12px 0 5px;color:hsl(var(--sh) 50% 33%)}
-  .sx-ws ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+  .sx-ws h3{font-size:10.5pt;margin:9px 0 4px;color:hsl(var(--sh) 50% 33%)}
+  .sx-ws ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+  .sx-ws .sx-cyc{grid-template-columns:150px 1fr}
   .sx-wbank{display:inline-block;border:1.3px solid #555;border-radius:6px;padding:4px 10px;font-size:10pt;margin-bottom:6px}
   .sx-ws .sx-vis{background:none;padding:4px 0;margin:0;break-inside:avoid}.sx-ws .sx-vis figcaption{display:none}
-  .sx-blank{display:inline-block;min-width:26mm;border-bottom:1.2px solid #333;color:#888;font-size:9pt}
+  .sx-blank{display:inline-block;min-width:26mm;border-bottom:1.2px solid #333;color:#888;font-size:9pt}.sx-ch2 .sx-blank,.sx-root .sx-blank{border-color:#fff;color:#fff;min-width:18mm}
   .sx-match{display:grid;grid-template-columns:1fr 2fr;gap:14px;font-size:10.5pt}.sx-box{display:inline-block;width:16px;height:16px;border:1.2px solid #333;border-radius:3px;vertical-align:-3px;margin-left:6px}
   .sx-gap{display:inline-block;width:28mm;border-bottom:1px solid #333}.sx-tf{float:right;font-weight:700;letter-spacing:.1em}
   .sx-wl{display:block;border-bottom:1px solid #999;height:19px}.sx-lines li{gap:0}
