@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '2.2';
+const TS_VERSION = '2.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -35,6 +35,9 @@ function tqPattern(f) {
     ${head.length ? `<div class="tq-ph"><span></span>${head.slice(1).map(h => `<span>${esc(tqPlain(h))}</span>`).join('')}</div>` : ''}
     ${f.rows.map(r => `<div class="tq-pr"><span class="tq-pk">${esc(tqPlain(r[0]))}</span>${r.slice(1).map((c, i) => `<span class="tq-pc"><i class="tq-pl">${esc(tqPlain(head[i + 1] || ''))}</i>${tqMark(c)}</span>`).join('')}</div>`).join('')}</div>`;
 }
+/* previous / next topic, same side */
+function tqNav(code, suffix) { const t = tqTopics(), i = t.findIndex(x => x.c === code), a = t[i - 1], b = t[i + 1];
+  return `<div class="tq-nav">${a ? `<a href="#/ts/${a.c}${suffix}">‹ ${esc(a.c)} ${esc(tqPlain(G()[a.c].t))}</a>` : '<span></span>'}${b ? `<a href="#/ts/${b.c}${suffix}">${esc(b.c)} ${esc(tqPlain(G()[b.c].t))} ›</a>` : '<span></span>'}</div>`; }
 function tqTeacher(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
   const st = tqState(); st.last = code; tqSave(st);
@@ -49,7 +52,8 @@ function tqTeacher(code) {
     ${sec('help', 'Check they get it', ccq.length ? `<div class="tq-ccq">${ccq.map(([q, a]) => `<p>${tqMark(q)}${a ? `<b>${esc(a)}</b>` : ''}</p>`).join('')}</div>` : '')}
     ${sec('target', 'Today · not today', scope.length ? `<div class="tq-scope">${scope.map(([k, v]) => `<p class="${/leave/i.test(k) ? 'no' : 'yes'}">${v == null ? tqMark(k) : `<b>${/leave/i.test(k) ? 'Not today' : 'Today'}</b>${tqMark(v)}`}</p>`).join('')}</div>` : '')}
     ${e.tip ? `<div class="tq-tip">${NL.ic('bulb')}<p>${tqMark(e.tip)}</p></div>` : ''}
-    <button class="btn" id="tqReady">${NL.ic('check')} I'm ready · open the class view</button>`;
+    <button class="btn" id="tqReady">${NL.ic('check')} I'm ready · open the class view</button>
+    ${tqNav(code, '')}`;
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
@@ -82,7 +86,8 @@ function tqClass(code) {
 .tq-sec h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.65}
 .tq-sec h4 svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tq-pat{display:flex;flex-direction:column;gap:6px}
-.tq-ph,.tq-pr{display:grid;grid-template-columns:76px repeat(var(--cols),minmax(0,1fr));gap:8px;align-items:center}
+.tq-ph,.tq-pr{display:grid;grid-template-columns:76px repeat(var(--cols),minmax(0,1fr));gap:8px;align-items:stretch}
+.tq-pk{align-self:center}
 .tq-ph span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.55}
 .tq-pk{font-weight:800;font-size:13px;opacity:.7}
 .tq-pc{background:var(--card2);border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.35}
@@ -101,6 +106,7 @@ function tqClass(code) {
 .tq-scope b{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
 .tq-scope .yes b{color:var(--green)}.tq-scope .no b{color:var(--amber)}
 @media (min-width:700px){.tq-scope{grid-template-columns:1fr 1fr}}
+.tq-nav{display:flex;justify-content:space-between;gap:12px;margin:14px 2px 0;font-size:13px}.tq-nav a{color:inherit;opacity:.65;text-decoration:none;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tq-nav a:last-child{text-align:right}
 .tq-tip{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:14px;margin-bottom:14px;background:color-mix(in srgb,var(--amber) 12%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
 .tq-tip svg{width:20px;height:20px;flex:none;stroke:var(--amber);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tq-tip p{margin:0;font-size:14.5px;line-height:1.4}
 @media (min-width:1024px){.tq-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 18px}}
