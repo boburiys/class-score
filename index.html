@@ -328,6 +328,7 @@ a.strip{text-decoration:none;color:inherit}
 <script src="vendor/supabase.js"></script>
 <script src="sync.js"></script>
 <script src="teststudio.js"></script>
+<script src="science.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -602,11 +603,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', ts: 'ts', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', ts: 'ts', sci: 'today', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: () => { renderMore(); bindAccountCard(); }, teachers: renderTeachers, join: () => renderJoin(decodeURIComponent(arg)), ts: () => renderTS(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: () => { renderMore(); bindAccountCard(); }, teachers: renderTeachers, join: () => renderJoin(decodeURIComponent(arg)), ts: () => renderTS(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), sci: () => renderSci(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -615,7 +616,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, teachers: 1, ts: (a ? 2 : 0), words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, teachers: 1, ts: (a ? 2 : 0), sci: (a ? 2 : 1), words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1355,6 +1356,7 @@ function renderToday() {
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
     <div id="czJoinHome"></div>
     ${docsStripHTML()}
+    ${sciHomeHTML()}
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div><a class="w3d-full" href="#/course" aria-label="Open the full level map">${NL.ic('layers')}<span>Full map</span></a></div>
       ${(() => { const tl = new Date().getHours() >= 15 ? tomorrowList() : []; if (!tl.length) return tiles;
