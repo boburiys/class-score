@@ -6,13 +6,15 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '8.2';
+const TS_VERSION = '8.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
 function tqTopics() { const g = G(); return ITEMS.filter(it => g[it.c] && !g[it.c].cafe); }
 /* **bold** → the target form, *x* → plain (the notes use *…* for example phrases) */
 const tqMark = s => esc(String(s || '')).replace(/\*\*(.+?)\*\*/g, '<b class="tq-hl">$1</b>').replace(/\*(.+?)\*/g, '$1');
+/* projector text size: 1 → 1.2 → 1.4 → 1, remembered */
+const tqZoom = step => { const st = tqState(), z = [1, 1.2, 1.4], cur = z.indexOf(st.zoom) < 0 ? 0 : z.indexOf(st.zoom); if (!step) return z[cur]; st.zoom = z[(cur + 1) % 3]; tqSave(st); return st.zoom; };
 const tqPlain = s => String(s || '').replace(/\*\*?/g, '');
 
 function renderTS(arg, mode) {
@@ -166,7 +168,7 @@ function tqClass(code) {
     return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
   };
   document.documentElement.classList.add('tq-full');
-  app.innerHTML = `<div class="tq-stage" style="--uh:${hue(it.unit.n)}"><div class="tq-bar"><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
+  app.innerHTML = `<div class="tq-stage" style="--tqz:${tqZoom()};--uh:${hue(it.unit.n)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
     <div class="tq-slide" id="tqSl"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
@@ -176,6 +178,7 @@ function tqClass(code) {
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqHand').onclick = () => tqHandout(code, it);
   app.querySelectorAll('.tq-dots i').forEach(d => d.onclick = () => { i = +d.dataset.k; show(); });
+  app.querySelector('.tq-zb').onclick = () => { const z = tqZoom(1); app.querySelector('.tq-stage').style.setProperty('--tqz', z); };
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
   const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Home') { i = 0; show(); } else if (ev.key === 'End') { i = S.length - 1; show(); }
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/ts/${code}`; } };
@@ -239,7 +242,9 @@ function tqClass(code) {
 .tq-stage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .tq-bar{display:flex;align-items:center;gap:14px}
 .tq-x{font-size:30px;line-height:1;color:inherit;text-decoration:none;opacity:.5;width:36px}
-.tq-dots{flex:1;display:flex;gap:4px}.tq-dots i{flex:1;height:4px;border-radius:4px;background:var(--line);cursor:pointer;background-clip:content-box;padding:8px 0;margin:-8px 0}.tq-dots i.on{background:hsl(var(--uh) 60% 50%)}
+.tq-dots{flex:1;display:flex;gap:4px}.tq-dots i{flex:1;height:4px;border-radius:4px;background:var(--line);cursor:pointer;position:relative}.tq-dots i::after{content:'';position:absolute;inset:-12px 0}.tq-dots i.on{background:hsl(var(--uh) 60% 50%)}
+.tq-zb{order:2;width:auto!important;padding:0 8px;font:800 15px system-ui;margin-left:auto}.tq-zb+.tq-x{order:0}.tq-hp:not(.tq-zb){margin-left:0}
+.tq-s{zoom:var(--tqz,1)}
 .tq-slide{flex:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;overflow:auto}
 .tq-s{width:min(100%,980px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
 .tq-sk{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:hsl(var(--uh) 55% 45%)}

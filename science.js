@@ -241,11 +241,12 @@ function sxShow(code) {
 function sxStage(code, u, S) {
   let i = 0;
   document.documentElement.classList.add('tq-full');
-  app.innerHTML = `<div class="tq-stage sx-stage" style="--uh:${sxHue(u.ch)}"><div class="tq-bar"><a class="tq-x" href="#/sci/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
+  app.innerHTML = `<div class="tq-stage sx-stage" style="--tqz:${tqZoom()};--uh:${sxHue(u.ch)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/sci/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
     <div class="tq-slide" id="tqSl"></div><div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = `<div class="tq-s">${S[i]}</div>`; app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
     app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
+  app.querySelector('.tq-zb').onclick = () => { const z = tqZoom(1); app.querySelector('.tq-stage').style.setProperty('--tqz', z); };
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
   app.querySelectorAll('.tq-dots i').forEach(d => d.onclick = () => { i = +d.dataset.k; show(); });
   const sl = $('#tqSl'); let x0 = null, y0 = 0;
