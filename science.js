@@ -247,7 +247,13 @@ function sxStage(code, u, S) {
     app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
-  const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/sci/${code}`; } };
+  app.querySelectorAll('.tq-dots i').forEach(d => d.onclick = () => { i = +d.dataset.k; show(); });
+  const sl = $('#tqSl'); let x0 = null, y0 = 0;
+  sl.addEventListener('pointerdown', ev => { x0 = ev.clientX; y0 = ev.clientY; });
+  sl.addEventListener('pointerup', ev => { if (x0 == null || ev.target.closest('button,a,summary')) { x0 = null; return; } const dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); });
+  const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1);
+    else if (ev.key === 'Home') { i = 0; show(); } else if (ev.key === 'End') { i = S.length - 1; show(); } else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/sci/${code}`; } };
   addEventListener('keydown', key, true);
   const prevC = pageCleanup; pageCleanup = () => { removeEventListener('keydown', key, true); document.documentElement.classList.remove('tq-full'); prevC && prevC(); };
   show();
