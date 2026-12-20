@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '8.3';
+const TS_VERSION = '9.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -81,11 +81,11 @@ function tqNav(code, suffix) { const t = tqTopics(), i = t.findIndex(x => x.c ==
 function tqTeacher(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
   const st = tqState(); st.last = code; tqSave(st);
-  const sec = (ic, t, body, cls = '') => body ? `<section class="tq-sec ${cls}"><h4>${NL.ic(ic)}${t}</h4>${body}</section>` : '';
+  const sec = (ic, t, body, cls = '') => body ? `<section class="tq-sec ${cls}${/^(clock|warn)$/.test(ic) ? ' tq-keep' : ''}"><h4>${NL.ic(ic)}${t}</h4>${body}</section>` : '';
   const traps = (e.traps || []).slice(0, 4), steps = e.teach || [], ccq = (e.ccq || []).map(tqCCQ);
   const scope = (e.scope || []).map(x => String(x).replace(/^(Do|Leave):\s*/i, (m, k) => `${k}|`).split('|'));
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(label(it))}<small>Teacher brief · about 2 minutes</small></h1><button class="ibtn" id="tqPr" aria-label="Print the brief">${NL.ic('print')}</button></div>
-    <div class="tq-wrap" style="--uh:${hue(it.unit.n)}"><div class="tq-hero"><span class="tq-k">Unit ${it.unit.n} · ${esc(it.t)}</span><h2>${esc(tqPlain(e.t))}</h2><p>${tqMark(e.gist)}</p></div>
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(label(it))}<small id="tqLen">${st.quick ? 'Teacher brief · 30 seconds' : 'Teacher brief · about 2 minutes'}</small></h1><button class="ibtn" id="tqPr" aria-label="Print the brief">${NL.ic('print')}</button></div>
+    <div class="tq-wrap${st.quick ? ' tq-quick' : ''}" style="--uh:${hue(it.unit.n)}"><div class="seg tq-mode" role="tablist"><button data-q="1" class="${st.quick ? 'on' : ''}">30 seconds</button><button data-q="0" class="${st.quick ? '' : 'on'}">Full brief</button></div><div class="tq-hero"><span class="tq-k">Unit ${it.unit.n} · ${esc(it.t)}</span><h2>${esc(tqPlain(e.t))}</h2><p>${tqMark(e.gist)}</p></div>
     ${sec('clock', 'The picture', tqTime(e.t))}
     ${sec('layers', 'The pattern', tqPattern(e.form))}
     ${sec('warn', 'They will say · you want', traps.length ? `<div class="tq-traps">${traps.map(([w, r, why]) => `<div class="tq-trap"><span class="tq-w">${esc(tqPlain(w))}</span><span class="tq-arr">→</span><span class="tq-r">${tqMark(r)}</span>${why ? `<small>${esc(tqPlain(why))}</small>` : ''}</div>`).join('')}</div>` : '')}
@@ -95,6 +95,9 @@ function tqTeacher(code) {
     ${e.tip ? `<div class="tq-tip">${NL.ic('bulb')}<p>${tqMark(e.tip)}</p></div>` : ''}
     <button class="btn" id="tqReady">${NL.ic('check')} I'm ready · open the class view</button>
     ${tqNav(code, '')}</div>`;
+  app.querySelectorAll('.tq-mode button').forEach(b => b.onclick = () => { const q = b.dataset.q === '1', s2 = tqState(); s2.quick = q; tqSave(s2);
+    app.querySelector('.tq-wrap').classList.toggle('tq-quick', q); app.querySelectorAll('.tq-mode button').forEach(x => x.classList.toggle('on', x === b));
+    $('#tqLen').textContent = q ? 'Teacher brief · 30 seconds' : 'Teacher brief · about 2 minutes'; });
   $('#tqPr').onclick = () => { const h = document.documentElement; h.classList.add('tq-print'); document.title = `Brief ${label(it)} – ${tqPlain(e.t)}`;
     const done = () => { h.classList.remove('tq-print'); document.title = 'Next Level'; removeEventListener('afterprint', done); };
     addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60); };
@@ -236,6 +239,9 @@ function tqClass(code) {
 .tq-scope b{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
 .tq-scope .yes b{color:var(--green)}.tq-scope .no b{color:var(--amber)}
 @media (min-width:700px){.tq-scope{grid-template-columns:1fr 1fr}}
+.tq-mode{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);margin-bottom:12px}.tq-mode button{flex:1;border:0;border-radius:9px;padding:8px;font:inherit;font-weight:700;font-size:13px;background:none;color:inherit;opacity:.6;cursor:pointer}.tq-mode button.on{background:var(--card2);opacity:1}
+.tq-quick .tq-sec:not(.tq-keep){display:none}.tq-quick .tq-trap small{display:none}
+@media print{html.tq-print .tq-mode{display:none!important}html.tq-print .tq-quick .tq-sec{display:block!important}html.tq-print .tq-quick .tq-trap small{display:block!important}}
 .tq-nav{display:flex;justify-content:space-between;gap:12px;margin:14px 2px 0;font-size:13px}.tq-nav a{color:inherit;opacity:.65;text-decoration:none;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tq-nav a:last-child{text-align:right}
 .tq-full .dock{display:none!important}
 .tq-full body{padding-left:0!important}
