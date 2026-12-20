@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '5.1';
+const TS_VERSION = '5.2';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -61,7 +61,7 @@ function tqTime(title) {
   const ks = tqTenses(title); if (!ks.length) return '';
   return `<div class="tq-time">${ks.map(k => `<div class="tq-trow"><span class="tq-tn">${TQ_NAME[k]}<small>${TQ_TENSES.find(t => t[0] === k)[2]}</small></span>
     <svg viewBox="0 0 620 64" role="img" aria-label="${TQ_NAME[k]} on a time line"><line class="tq-ax" x1="20" y1="30" x2="600" y2="30"/><path class="tq-ax" d="M592 25 l8 5 -8 5"/>
-    <line class="tq-now" x1="360" y1="10" x2="360" y2="50"/><text class="tq-nl" x="360" y="8">NOW</text>${tqTimeRow(k)}</svg></div>`).join('')}</div>`;
+    <line class="tq-now" x1="360" y1="10" x2="360" y2="50"/><text class="tq-nl" x="360" y="8">NOW</text><text class="tq-tl end" x="22" y="58">past</text><text class="tq-tl end" x="598" y="58">future</text>${tqTimeRow(k)}</svg></div>`).join('')}</div>`;
 }
 /* a CCQ "Question? (answer)" → [question, answer] */
 const tqCCQ = q => { const m = String(q).match(/^(.*?)\s*\(([^()]+)\)\s*$/); return m ? [m[1], m[2]] : [q, '']; };
@@ -192,7 +192,7 @@ function tqClass(code) {
 @media (max-width:560px){.tq-ph,.tq-pr{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.tq-ph span:first-child{display:none}.tq-pk{grid-column:1/-1;margin-top:4px}.tq-pc{font-size:14px;padding:7px 8px}
   .tq-pat.wide .tq-ph{display:none}.tq-pat.wide .tq-pr{grid-template-columns:1fr}.tq-pat.wide .tq-pl{display:block}}
 .tq-traps{display:flex;flex-direction:column;gap:10px}
-.tq-trap{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline}
+.tq-trap{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:2px;align-items:baseline}.tq-trap small{flex-basis:100%}
 .tq-w{color:var(--accent);text-decoration:line-through;text-decoration-thickness:2px;font-weight:600}
 .tq-arr{opacity:.4}.tq-r{color:var(--green);font-weight:700}.tq-r .tq-hl{color:inherit;text-decoration:underline}
 .tq-trap small{grid-column:1/-1;font-size:12.5px;opacity:.65}
@@ -244,7 +244,7 @@ function tqClass(code) {
 .tq-tw{fill:none;stroke:hsl(var(--uh,220) 60% 50%);stroke-width:3;stroke-linecap:round}
 .tq-ts{stroke:hsl(var(--uh,220) 60% 50%);stroke-width:3}.tq-ts.dash{stroke-dasharray:4 6;opacity:.6}.tq-ta{fill:hsl(var(--uh,220) 60% 50%)}
 .tq-tb{fill:none;stroke:hsl(var(--uh,220) 60% 50%);stroke-width:2;opacity:.45}
-.tq-tk{stroke:currentColor;stroke-width:2;opacity:.55}.tq-tl{fill:currentColor;opacity:.6;font:600 11px system-ui;text-anchor:middle}
+.tq-tk{stroke:currentColor;stroke-width:2;opacity:.55}.tq-tl{fill:currentColor;opacity:.6;font:600 11px system-ui;text-anchor:middle}.tq-tl.end{opacity:.35;text-anchor:start}.tq-tl.end:last-of-type{text-anchor:end}
 @media (max-width:560px){.tq-trow{grid-template-columns:1fr;gap:2px}}
 .tq-s .tq-time{max-width:820px}.tq-s .tq-tn{font-size:clamp(14px,2.2vw,22px)}.tq-s .tq-tn small{font-size:clamp(12px,1.6vw,16px)}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
