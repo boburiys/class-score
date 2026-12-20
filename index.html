@@ -101,7 +101,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted
 .steps li:first-child{border-top:0}
 .steps .m{width:34px;flex:none;font-weight:800;color:var(--soft);text-align:right}
 .steps li.brk{color:var(--amber)}
-input[type=text],input[type=date],input[type=password],textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;outline:none}
+input[type=text],input[type=email],input[type=date],input[type=password],textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-height:44px;outline:none}
 input:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:90px;resize:vertical;line-height:1.4}
 label.f{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:12px 2px 5px}
@@ -2577,6 +2577,7 @@ function renderMore() {
   const au = NL.cfg();
   const planned = ITEMS.filter(i => hasPlan(i.c)).length;
   app.innerHTML = `<div class="top"><h1>More</h1></div>
+    ${accountCardHTML()}
     <div class="moregrid"><a class="card" style="display:block;text-decoration:none" href="#/bank"><b>Hooks & energizers</b><div class="sub">${(window.BANK || []).length} games and starters as envelope cards</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/keys"><b>Keyboard shortcuts</b><div class="sub">On a laptop: press ? anywhere</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/tests"><b>Tests</b><div class="sub">Unit tests and quizzes: marks, average, who passed, histogram, CSV</div></a>
@@ -2584,7 +2585,6 @@ function renderMore() {
     <a class="card" style="display:block;text-decoration:none" href="#/planner"><b>Planners</b><div class="sub">Weekly and monthly planners that fill themselves in, your own paper templates</div></a>
     <a class="card" style="display:block;text-decoration:none" href="#/week"><b>Timetable</b><div class="sub">Class days and times, cancelled days, when each group finishes the book</div></a>
     <a class="card" style="display:block;text-decoration:none" href="scores.html"><b>Scores</b><div class="sub">Groups, students, H · HA · P · NT · M, history and stats</div></a></div>
-    ${accountCardHTML()}
     <h3>Users</h3>
     <div class="card usr">${USERS.all().map(u => `<button class="usr-r${u.id === USERS.active().id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${USERS.avatar(u)}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === USERS.active().id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span>${u.id === USERS.active().id ? `<span class="usr-k">${NL.ic('edit')}</span>` : `<span class="usr-k">${NL.ic('users')}</span>`}</button>`).join('')}
       <button class="btn ghost" id="usrAdd">${NL.ic('plus')} Add a teacher</button>

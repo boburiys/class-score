@@ -5,7 +5,7 @@
    Nothing here runs until NL_CLOUD has a url and key. The SQL lives in supabase/schema.sql.
    Device-local state: 'nl.sync' = { synced: { key: ms }, dirty: { key: ms } }; the session is in 'nl.sb.auth'.
    Both start with nl., so profiles.js keeps them per local user. Classes are prefixed cz- (no clashes). */
-const NL_CLOUD = { url: '', key: '' };
+const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_publishable_91G879r43GXnL5eNIYXpdw_ZanCBxrl' };
 (function () {
   const ON = !!(NL_CLOUD.url && NL_CLOUD.key && window.supabase);
   const KEYS = /^(nextLevel(\.\d)?|classScore|nl\.comments)$/;
