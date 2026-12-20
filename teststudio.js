@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '7.2';
+const TS_VERSION = '7.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -99,6 +99,14 @@ function tqTeacher(code) {
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
+/* a trap pair made fit for students: the "(on the phone)" note becomes a separate situation line, notes in the right
+   answer are dropped, and pairs that are not a clean wrong/right choice ("Both OK…", "…is wrong?") are skipped */
+function tqPair(w, r) {
+  if (!w || !r || /^both\b/i.test(tqPlain(r)) || /is wrong\?/.test(w)) return null;
+  const m = String(w).match(/\(([^()]+)\)/), ctx = m ? m[1].trim().replace(/^=\s*/, 'meaning: ') : '';
+  const W = tqPlain(w).replace(/\s*\([^()]*\)/g, '').trim(), R = String(r).replace(/\s*\([^()]*\)/g, '').trim();
+  return W && tqPlain(R) && W !== tqPlain(R) ? { w: W, r: R, ctx } : null;
+}
 const tqHash = str => { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 function tqShuffle(a, seed) { let h = 7; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const r = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296; const o = a.slice();
@@ -111,7 +119,7 @@ function tqSlides(code) {
   if (tqTenses(e.t).length) S.push({ k: 'time', t: e.t });
   (e.ex || []).forEach((x, i) => S.push({ k: 'look', n: i + 1, of: e.ex.length, x }));
   if (e.form && e.form.rows) S.push({ k: 'pattern', f: e.form });
-  (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r && tqPlain(w) !== tqPlain(r)) S.push({ k: 'ab', w: tqPlain(w), r, rightFirst: tqHash(w + r) % 2 === 0 }); });
+  (e.traps || []).slice(0, 4).forEach(([w0, r0]) => { const c = tqPair(w0, r0); if (c) S.push({ k: 'ab', w: c.w, r: c.r, ctx: c.ctx, rightFirst: tqHash(w0 + r0) % 2 === 0 }); });
   (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (m && m[1].length <= 18) S.push({ k: 'gap', q: String(x).replace(m[0], '_____'), a: m[1], full: x }); });
   /* build it: up to two examples of 4–9 words, shuffled the same way every time (seeded by the sentence) */
   (e.ex || []).map(x => tqPlain(x).trim()).filter(x => { const n = x.split(/\s+/).length; return n >= 4 && n <= 9 && !/[\/…()]/.test(x); }).slice(0, 2)
@@ -128,6 +136,20 @@ function tqBuild(sl) {
       if (got.length === want.length) { line.classList.add('done'); NL.sfx && NL.sfx('done'); } }
     else { t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope'); } });
 }
+/* student handout: the same student-safe slides, printed without any answers */
+function tqHandout(code, it) {
+  const e = G()[code], S = tqSlides(code), gaps = S.filter(x => x.k === 'gap'), abs = S.filter(x => x.k === 'ab'), bs = S.filter(x => x.k === 'build');
+  const el = document.createElement('div'); el.className = 'tq-hand'; el.id = 'tqHandout'; el.style.setProperty('--uh', hue(it.unit.n));
+  el.innerHTML = `<header><h1>${esc(tqPlain(e.t))}</h1><span>Name ______________________ &nbsp; Date __________</span></header>
+    ${tqTime(e.t)}${e.form ? tqPattern(e.form) : ''}
+    ${gaps.length ? `<h3>1 · Complete</h3><ol>${gaps.map(g => `<li>${esc(tqPlain(g.q)).replace('_____', '<span class="tq-hgap"></span>')}</li>`).join('')}</ol>` : ''}
+    ${abs.length ? `<h3>${gaps.length ? 2 : 1} · Tick the right one</h3><ol>${abs.map(a => { const o = a.rightFirst ? [tqPlain(a.r), a.w] : [a.w, tqPlain(a.r)]; return `<li>${a.ctx ? `<i class="tq-hctx">${esc(a.ctx)}</i><br>` : ''}<span class="tq-hbox"></span>${esc(o[0])}<br><span class="tq-hbox"></span>${esc(o[1])}</li>`; }).join('')}</ol>` : ''}
+    ${bs.length ? `<h3>${1 + !!gaps.length + !!abs.length} · Put the words in order</h3><ol>${bs.map(x => `<li><span class="tq-hw">${x.w.map(esc).join(' / ')}</span><span class="tq-hline"></span></li>`).join('')}</ol>` : ''}
+    <h3>Your turn · write two sentences about you</h3><div class="tq-hline"></div><div class="tq-hline"></div>`;
+  document.body.appendChild(el); const h = document.documentElement; h.classList.add('tq-hprint'); document.title = `Handout ${label(it)} – ${tqPlain(e.t)}`;
+  const done = () => { h.classList.remove('tq-hprint'); el.remove(); document.title = 'Next Level'; removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60);
+}
 function tqClass(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
   const S = tqSlides(code); let i = 0;
@@ -137,14 +159,14 @@ function tqClass(code) {
     if (sl.k === 'time') return `<div class="tq-s"><span class="tq-sk">Picture it</span>${tqTime(sl.t)}</div>`;
     if (sl.k === 'pattern') return `<div class="tq-s"><span class="tq-sk">The pattern</span>${tqPattern(sl.f)}</div>`;
     if (sl.k === 'ab') { const A = sl.rightFirst ? [tqMark(sl.r), 1] : [esc(sl.w), 0], B = sl.rightFirst ? [esc(sl.w), 0] : [tqMark(sl.r), 1];
-      return `<div class="tq-s"><span class="tq-sk">Which is right?</span><div class="tq-ab">${[A, B].map(([h, ok], k) => `<div class="tq-opt" data-ok="${ok}"><span class="tq-L">${'AB'[k]}</span><p>${h}</p></div>`).join('')}</div><button class="tq-rev">Show the answer</button><span hidden></span></div>`; }
+      return `<div class="tq-s"><span class="tq-sk">Which is right?</span>${sl.ctx ? `<span class="tq-ctx">${esc(sl.ctx)}</span>` : ''}<div class="tq-ab">${[A, B].map(([h, ok], k) => `<div class="tq-opt" data-ok="${ok}"><span class="tq-L">${'AB'[k]}</span><p>${h}</p></div>`).join('')}</div><button class="tq-rev">Show the answer</button><span hidden></span></div>`; }
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
     if (sl.k === 'build') return `<div class="tq-s"><span class="tq-sk">Build it</span><p class="tq-big tq-line" id="tqLine">&nbsp;</p>
       <div class="tq-tiles">${sl.w.map((w, k) => `<button class="tq-tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
     return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
   };
   document.documentElement.classList.add('tq-full');
-  app.innerHTML = `<div class="tq-stage" style="--uh:${hue(it.unit.n)}"><div class="tq-bar"><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
+  app.innerHTML = `<div class="tq-stage" style="--uh:${hue(it.unit.n)}"><div class="tq-bar"><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
     <div class="tq-slide" id="tqSl"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
@@ -152,6 +174,7 @@ function tqClass(code) {
       b.parentNode.querySelectorAll('.tq-opt').forEach(o => o.classList.add(o.dataset.ok === '1' ? 'ok' : 'no')); });
     if (S[i].k === 'build') tqBuild(S[i]); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
+  $('#tqHand').onclick = () => tqHandout(code, it);
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
   const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/ts/${code}`; } };
   addEventListener('keydown', key, true);
@@ -227,6 +250,7 @@ function tqClass(code) {
 .tq-gap{color:hsl(var(--uh) 60% 45%);letter-spacing:.05em}
 .tq-rev{font:inherit;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:inherit;cursor:pointer}
 .tq-s .tq-pat{width:100%;text-align:left}.tq-s .tq-pc{font-size:clamp(16px,2.6vw,28px)}
+.tq-ctx{font-size:clamp(14px,2vw,22px);font-style:italic;opacity:.7;margin-top:-8px}
 .tq-ab{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,24px);width:100%}
 .tq-opt{position:relative;padding:clamp(16px,3vw,36px) clamp(14px,2.4vw,28px) clamp(14px,2.4vw,28px);border-radius:20px;background:var(--card);border:3px solid transparent;transition:border-color .25s,opacity .25s,transform .25s}
 .tq-L{position:absolute;top:10px;left:14px;font-weight:800;font-size:clamp(14px,1.8vw,20px);opacity:.45}
@@ -278,6 +302,24 @@ function tqClass(code) {
   html.tq-print .tq-pc,html.tq-print .tq-scope p{background:#f4f4f2!important;font-size:9.5pt;padding:5px 7px}
   html.tq-print .tq-steps,html.tq-print .tq-ccq p{font-size:9.5pt}html.tq-print .tq-time .tq-trow{grid-template-columns:1fr}
   html.tq-print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.tq-hp{margin-left:auto;order:3;width:36px;height:36px;border:0;background:none;color:inherit;opacity:.45;cursor:pointer}.tq-hp svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tq-hand{display:none}
+@media print{
+  html.tq-hprint{--accent:#c8402a;--green:#1d7f46;--line:#d9d6cf;--card:#fff;--card2:#f4f4f2;--text:#111;color-scheme:light}
+  html.tq-hprint body{background:#fff!important;color:#111!important}
+  html.tq-hprint body>*:not(.tq-hand){display:none!important}
+  html.tq-hprint body>#tqHandout{display:block!important;padding:12mm 14mm;font-size:11.5pt;color:#111}
+  .tq-hand header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid hsl(var(--uh) 55% 40%);padding-bottom:6px;margin-bottom:10px}
+  .tq-hand h1{font-size:18pt;margin:0;color:hsl(var(--uh) 55% 35%)}.tq-hand header span{font-size:10pt}
+  .tq-hand h3{font-size:11.5pt;margin:12px 0 6px;color:hsl(var(--uh) 55% 35%)}
+  .tq-hand ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px}
+  .tq-hand .tq-time,.tq-hand .tq-pat{margin-bottom:8px;break-inside:avoid}.tq-hand .tq-pc{background:#f4f4f2!important;font-size:10pt;padding:5px 7px}
+  .tq-hgap{display:inline-block;width:32mm;border-bottom:1px solid #333;margin:0 3px}
+  .tq-hbox{display:inline-block;width:10px;height:10px;border:1.3px solid #333;border-radius:2px;margin-right:7px;vertical-align:-1px}
+  .tq-hctx{font-size:10pt;opacity:.7}
+  .tq-hw{display:block;font-weight:600;letter-spacing:.02em}.tq-hline{display:block;border-bottom:1px solid #999;height:20px}
+  .tq-hand *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
