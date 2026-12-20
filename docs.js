@@ -43,8 +43,7 @@ function renderDocs(arg) {
   const g = gs.find(x => x.id === gid) || gs[0];
   const back = sessionStorage.getItem('nl.prevHash') || '#/toolbox';
   const I = docInfo(g.id), items = I.items, marks = d.marks[g.id] || (d.marks[g.id] = {});
-  const order = I.rows.slice().sort((a, b) => b.miss - a.miss || a.st.name.localeCompare(b.st.name));
-  const todo = order.filter(r => r.miss), done = order.filter(r => !r.miss);
+  const order = I.rows;   // the group's own order: ticking never moves a row
   const pd = x => pretty(x, { day: 'numeric', month: 'short' });
   const dueTxt = I.left > 1 ? `${I.left} days left · due ${pd(I.due)}` : I.left === 1 ? `Due tomorrow` : I.left === 0 ? 'Due today' : `${-I.left} day${I.left === -1 ? '' : 's'} overdue · was due ${pd(I.due)}`;
   const row = r => `<div class="dz-row${r.miss ? (r.got ? '' : ' dz-none') : ' dz-all'}" data-s="${r.st.id}">
@@ -59,10 +58,9 @@ function renderDocs(arg) {
       <div><span class="num" style="color:${I.none ? 'var(--accent)' : 'inherit'}">${I.none}</span><span class="numl">brought nothing</span></div>
       <i class="dz-bar"></i></div>
     ${!I.n ? `<div class="card muted">${esc(g.name)} has no students yet. Add them in Scores.</div>` : `
-    ${todo.length ? `<h3>Still to bring<span class="dz-cnt">${todo.length}</span></h3><div class="card dz-tab" style="--dzn:${items.length}">${head}${todo.map(row).join('')}</div>`
-      : `<div class="card dz-win">${NL.ic('check')}<div><b>Everyone's paperwork is in.</b><span>${esc(g.name)} is done. Nothing to ask for next lesson.</span></div></div>`}
-    ${done.length ? `<h3>All in<span class="dz-cnt ok">${done.length}</span></h3><div class="card dz-tab dz-done" style="--dzn:${items.length}">${todo.length ? '' : head}${done.map(row).join('')}</div>` : ''}
-    ${todo.length ? `<button class="btn ghost" id="dzShare">${NL.ic('chat')} Share the "still missing" list</button>` : ''}`}`;
+    ${I.done === I.n ? `<div class="card dz-win">${NL.ic('check')}<div><b>Everyone's paperwork is in.</b><span>${esc(g.name)} is done. Nothing to ask for next lesson.</span></div></div>` : ''}
+    <div class="card dz-tab" style="--dzn:${items.length}">${head}${order.map(row).join('')}</div>
+    ${I.done < I.n ? `<button class="btn ghost" id="dzShare">${NL.ic('chat')} Share the "still missing" list</button>` : ''}`}`;
 
   app.querySelectorAll('.dz-row[data-s] .dz-c').forEach(b => b.onclick = () => {
     const sid = b.closest('.dz-row').dataset.s, it = b.dataset.i, m = marks[sid] || (marks[sid] = {});
@@ -71,8 +69,8 @@ function renderDocs(arg) {
     save(); NL.haptic();
     const wasAll = b.closest('.dz-all'), nowAll = items.every(x => m[x.id]);
     if (nowAll && !wasAll) { NL.sfx && NL.sfx('done'); const r = b.getBoundingClientRect(); NL.burst && NL.burst(r.left + r.width / 2, r.top + r.height / 2);
-      toast(`${docStudents(g.id).find(s => s.id === sid)?.name || 'Student'}: all documents in`); setTimeout(() => renderDocs(g.id), 380); }
-    else renderDocs(g.id);
+      toast(`${docStudents(g.id).find(s => s.id === sid)?.name || 'Student'}: all documents in`); }
+    renderDocs(g.id); return;
   });
   const sh = $('#dzShare'); if (sh) sh.onclick = () => {
     const lines = items.map(it => { const who = I.rows.filter(r => !(marks[r.st.id] || {})[it.id]).map(r => r.st.name); return who.length ? `${it.t}: ${who.join(', ')}` : ''; }).filter(Boolean);
@@ -105,11 +103,13 @@ function docsSettings(g) {
 
 /* the strip on Home and the button in roll call */
 function docsStripHTML() {
-  const d = docsDb(); if (!Object.keys(d.marks).length && !Object.keys(d.start).length) return '';   // only once the teacher has started using it
-  const o = docsOpen(); if (!o.length) return '';
-  const miss = o.reduce((a, x) => a + (x.i.n - x.i.done), 0), soon = Math.min(...o.map(x => x.i.left));
-  return `<a class="strip prep dz-strip" href="#/docs/${o[0].g.id}"><span>${NL.ic('folder')}</span><div><b>Documents · ${miss} student${miss === 1 ? '' : 's'} still owe${miss === 1 ? 's' : ''}</b>
-    <div>${o.map(x => `${esc(x.g.name)} ${x.i.done}/${x.i.n}`).join(' · ')} · ${soon > 0 ? `${soon} day${soon === 1 ? '' : 's'} left` : soon === 0 ? 'due today' : 'overdue'}</div></div></a>`;
+  const all = groups().map(g => ({ g, i: docInfo(g.id) })).filter(x => x.i.n); if (!all.length) return '';
+  const open = all.filter(x => x.i.done < x.i.n), miss = open.reduce((a, x) => a + (x.i.n - x.i.done), 0);
+  const first = (open[0] || all[0]).g.id, soon = open.length ? Math.min(...open.map(x => x.i.left)) : null;
+  const when = soon == null ? '' : soon > 0 ? ` · ${soon} day${soon === 1 ? '' : 's'} left` : soon === 0 ? ' · due today' : ' · overdue';
+  return `<a class="dz-home${open.length ? '' : ' ok'}" href="#/docs/${first}"><span class="dz-hi">${NL.ic(open.length ? 'folder' : 'check')}</span>
+    <div><b>${open.length ? `Documents · ${miss} student${miss === 1 ? '' : 's'} still owe${miss === 1 ? 's' : ''}` : 'Documents · everyone is complete'}</b>
+    <span>${all.map(x => `${esc(x.g.name)} ${x.i.done}/${x.i.n}`).join(' · ')}${when}</span></div><span class="dz-chev">›</span></a>`;
 }
 function docsRollHTML(gid) {
   const i = docInfo(gid); if (!i.n || i.done === i.n || i.left < -21) return '';
@@ -145,8 +145,16 @@ function docsRollHTML(gid) {
 .dz-c:active{transform:scale(.92)}
 .dz-c.on{background:var(--green);border:1.5px solid var(--green);color:#fff}
 .dz-none .dz-c{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-.dz-done .dz-row{opacity:.72}
-.dz-done .dz-c.on{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green);border-color:transparent}
+.dz-all{background:color-mix(in srgb,var(--green) 9%,transparent);margin:0 -12px;padding:6px 12px}
+.dz-all .dz-c.on{background:color-mix(in srgb,var(--green) 22%,transparent);color:var(--green);border-color:transparent}
+.dz-home{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--amber) 45%,var(--line));color:inherit;text-decoration:none}
+.dz-home.ok{border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+.dz-home>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dz-home b{font-size:15px}.dz-home>div>span{font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz-hi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+.dz-home.ok .dz-hi{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.dz-hi svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dz-chev{font-size:22px;opacity:.35}
 .dz-win{display:flex;gap:12px;align-items:center}
 .dz-win>svg{width:28px;height:28px;flex:none;stroke:var(--green);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .dz-win div{display:flex;flex-direction:column;gap:2px}.dz-win span{font-size:13px;opacity:.7}

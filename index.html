@@ -1351,13 +1351,13 @@ function renderToday() {
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       <div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
+    ${docsStripHTML()}
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div><a class="w3d-full" href="#/course" aria-label="Open the full level map">${NL.ic('layers')}<span>Full map</span></a></div>
       ${(() => { const tl = new Date().getHours() >= 15 ? tomorrowList() : []; if (!tl.length) return tiles;
         return `<section class="bt t-tmr"><div class="tk">${NL.ic('bag')} Tomorrow · get ready</div>${tl.map(x => { const pl = db.plans[x.it.c], hw = lastHw(x.g.id), mat = pl && firstLine(pl.materials);
           return `<a class="tm" href="#/lesson/${x.it.c}"><span class="tt2">${hm(x.at)}</span><span class="tb"><b>${label(x.it)} ${esc(x.it.review ? '' : x.it.t)}</b><span>${esc(x.g.name)} · ${hasPlan(x.it.c) ? 'plan ready' : '<em>no plan yet</em>'}${mat ? ' · ' + esc(mat) : ''}</span>${hw ? `<span>Check HW: ${esc(hw.text)}</span>` : ''}</span><span class="tok ${hasPlan(x.it.c) ? 'ok' : ''}">${NL.ic(hasPlan(x.it.c) ? 'check' : 'plus')}</span></a>`; }).join('')}</section>` + tiles; })()}</div>
     ${(() => { const bad = gs.filter(g => { const P = pace(g.id); return P && P.spare < 0; }); return bad.length ? `<a class="strip prep" href="#/month" style="text-decoration:none;color:inherit"><span>${NL.ic('warn')}</span><div><b>Behind for the end of term</b><div>${bad.map(g => `${esc(g.name)}: ${-pace(g.id).spare} class${pace(g.id).spare === -1 ? '' : 'es'} short`).join(' · ')}. Plan a double lesson or merge a Café Hub.</div></div></a>` : ''; })()}
-    ${docsStripHTML()}
     ${backupDue() ? `<button class="strip prep bkp" id="bkp"><span>${NL.ic('down')}</span><div><b>Back up your work</b><div>Last backup: ${backupDue()}. Everything lives only on this phone. One tap saves a file.</div></div></button>` : ''}
     ${others ? `<h3>Other groups</h3><div class="card glist">${others}</div>` : ''}
     <a class="linkbtn" href="#/report">${NL.ic('up')} This week's report</a>
