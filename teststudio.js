@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '6.2';
+const TS_VERSION = '6.3';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -96,6 +96,7 @@ function tqTeacher(code) {
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
+const tqHash = str => { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 function tqShuffle(a, seed) { let h = 7; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const r = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296; const o = a.slice();
   for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
@@ -107,7 +108,7 @@ function tqSlides(code) {
   if (tqTenses(e.t).length) S.push({ k: 'time', t: e.t });
   (e.ex || []).forEach((x, i) => S.push({ k: 'look', n: i + 1, of: e.ex.length, x }));
   if (e.form && e.form.rows) S.push({ k: 'pattern', f: e.form });
-  (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r && tqPlain(w) !== tqPlain(r)) S.push({ k: 'ab', w: tqPlain(w), r, rightFirst: tqShuffle([0, 1], w + r)[0] === 1 }); });
+  (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r && tqPlain(w) !== tqPlain(r)) S.push({ k: 'ab', w: tqPlain(w), r, rightFirst: tqHash(w + r) % 2 === 0 }); });
   (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (m && m[1].length <= 18) S.push({ k: 'gap', q: String(x).replace(m[0], '_____'), a: m[1], full: x }); });
   /* build it: up to two examples of 4–9 words, shuffled the same way every time (seeded by the sentence) */
   (e.ex || []).map(x => tqPlain(x).trim()).filter(x => { const n = x.split(/\s+/).length; return n >= 4 && n <= 9 && !/[\/…()]/.test(x); }).slice(0, 2)
