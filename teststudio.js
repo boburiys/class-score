@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '11.1';
+const TS_VERSION = '12.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -169,6 +169,15 @@ function tqPicker() {
   return { has: () => all().length > 0, next: () => { const a = all(); if (!a.length) return ''; pool = a.filter(n => !used.has(n)); if (!pool.length) { used.clear(); pool = a; }
     const n = pool[Math.floor(Math.random() * pool.length)]; used.add(n); return n; } };
 }
+/* pair-talk countdown on the last slide; tap again to restart */
+let tqTick = null;
+function tqTimer(el, secs) {
+  clearInterval(tqTick); const end = Date.now() + secs * 1000, lab = el.querySelector('span'), fg = el.querySelector('.fg'); el.classList.remove('done'); el.classList.add('run');
+  const draw = () => { const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); if (!el.isConnected) { clearInterval(tqTick); return; }
+    lab.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; fg.style.strokeDashoffset = 100 - left / secs * 100;
+    if (!left) { clearInterval(tqTick); el.classList.remove('run'); el.classList.add('done'); lab.textContent = 'Time!'; try { NL.sfx && NL.sfx('chime'); } catch (e) {} } };
+  draw(); tqTick = setInterval(draw, 250);
+}
 function tqClass(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
   const S = tqSlides(code), pick = tqPicker(); let i = 0;
@@ -182,7 +191,7 @@ function tqClass(code) {
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
     if (sl.k === 'build') return `<div class="tq-s"><span class="tq-sk">Build it</span><p class="tq-big tq-line" id="tqLine">&nbsp;</p>
       <div class="tq-tiles">${sl.w.map((w, k) => `<button class="tq-tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
-    return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
+    return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p><button class="tq-timer" id="tqTim"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" pathLength="100"/></svg><span>1:00</span></button></div>`;
   };
   document.documentElement.classList.add('tq-full');
   app.innerHTML = `<div class="tq-stage" style="--tqz:${tqZoom()};--uh:${hue(it.unit.n)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/ts/${code}" aria-label="Close">×</a><button class="tq-hp" id="tqHand" aria-label="Print a student handout">${NL.ic('print')}</button><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
@@ -192,7 +201,8 @@ function tqClass(code) {
     const w = $('#tqWho'); if (w) w.onclick = () => { const n = pick.next(); w.querySelector('span').textContent = n; w.classList.remove('pop'); void w.offsetWidth; w.classList.add('pop'); }; app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
     app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad');
       b.parentNode.querySelectorAll('.tq-opt').forEach(o => o.classList.add(o.dataset.ok === '1' ? 'ok' : 'no')); });
-    if (S[i].k === 'build') tqBuild(S[i]); };
+    if (S[i].k === 'build') tqBuild(S[i]);
+    const tm = $('#tqTim'); if (tm) tm.onclick = () => tqTimer(tm, 60); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqHand').onclick = () => tqHandout(code, it);
   app.querySelectorAll('.tq-dots i').forEach(d => d.onclick = () => { i = +d.dataset.k; show(); });
@@ -207,7 +217,7 @@ function tqClass(code) {
   sl.addEventListener('pointerup', ev => { if (x0 == null || ev.target.closest('button')) { x0 = null; return; } const dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
     else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { const w = sl.clientWidth; if (ev.clientX > w * .72) go(1); else if (ev.clientX < w * .28) go(-1); } });
-  const prev = pageCleanup; pageCleanup = () => { removeEventListener('keydown', key, true); document.documentElement.classList.remove('tq-full'); prev && prev(); };
+  const prev = pageCleanup; pageCleanup = () => { clearInterval(tqTick); removeEventListener('keydown', key, true); document.documentElement.classList.remove('tq-full'); prev && prev(); };
   show();
 }
 
@@ -356,6 +366,9 @@ function tqClass(code) {
 .tq-slide{position:relative}.tq-who{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:0;background:var(--card);color:inherit;font:inherit;font-weight:700;font-size:clamp(14px,2vw,22px);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-who svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tq-who.pop{animation:tqPop2 .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes tqPop2{from{transform:translateX(-50%) scale(.7)}to{transform:translateX(-50%) scale(1)}}
+.tq-timer{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;border-radius:999px;border:0;background:var(--card);color:inherit;font:inherit;font-weight:800;font-size:clamp(20px,3vw,34px);cursor:pointer;font-variant-numeric:tabular-nums}
+.tq-timer svg{width:clamp(40px,6vw,64px);height:clamp(40px,6vw,64px);transform:rotate(-90deg)}.tq-timer .bg{fill:none;stroke:var(--line);stroke-width:4}
+.tq-timer .fg{fill:none;stroke:hsl(var(--uh) 60% 50%);stroke-width:4;stroke-dasharray:100;stroke-dashoffset:0;stroke-linecap:round;transition:stroke-dashoffset .25s linear}.tq-timer.done{color:var(--accent)}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
