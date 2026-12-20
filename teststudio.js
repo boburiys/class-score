@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '5.3';
+const TS_VERSION = '6.2';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -107,7 +107,7 @@ function tqSlides(code) {
   if (tqTenses(e.t).length) S.push({ k: 'time', t: e.t });
   (e.ex || []).forEach((x, i) => S.push({ k: 'look', n: i + 1, of: e.ex.length, x }));
   if (e.form && e.form.rows) S.push({ k: 'pattern', f: e.form });
-  (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r) S.push({ k: 'spot', w: tqPlain(w), r }); });
+  (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r && tqPlain(w) !== tqPlain(r)) S.push({ k: 'ab', w: tqPlain(w), r, rightFirst: tqShuffle([0, 1], w + r)[0] === 1 }); });
   (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (m && m[1].length <= 18) S.push({ k: 'gap', q: String(x).replace(m[0], '_____'), a: m[1], full: x }); });
   /* build it: up to two examples of 4–9 words, shuffled the same way every time (seeded by the sentence) */
   (e.ex || []).map(x => tqPlain(x).trim()).filter(x => { const n = x.split(/\s+/).length; return n >= 4 && n <= 9 && !/[\/…()]/.test(x); }).slice(0, 2)
@@ -132,7 +132,8 @@ function tqClass(code) {
     if (sl.k === 'look') return `<div class="tq-s"><span class="tq-sk">Look · ${sl.n} / ${sl.of}</span><p class="tq-big">${tqMark(sl.x)}</p></div>`;
     if (sl.k === 'time') return `<div class="tq-s"><span class="tq-sk">Picture it</span>${tqTime(sl.t)}</div>`;
     if (sl.k === 'pattern') return `<div class="tq-s"><span class="tq-sk">The pattern</span>${tqPattern(sl.f)}</div>`;
-    if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Right or wrong?</span><p class="tq-big tq-q">${esc(sl.w)}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
+    if (sl.k === 'ab') { const A = sl.rightFirst ? [tqMark(sl.r), 1] : [esc(sl.w), 0], B = sl.rightFirst ? [esc(sl.w), 0] : [tqMark(sl.r), 1];
+      return `<div class="tq-s"><span class="tq-sk">Which is right?</span><div class="tq-ab">${[A, B].map(([h, ok], k) => `<div class="tq-opt" data-ok="${ok}"><span class="tq-L">${'AB'[k]}</span><p>${h}</p></div>`).join('')}</div><button class="tq-rev">Show the answer</button><span hidden></span></div>`; }
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
     if (sl.k === 'build') return `<div class="tq-s"><span class="tq-sk">Build it</span><p class="tq-big tq-line" id="tqLine">&nbsp;</p>
       <div class="tq-tiles">${sl.w.map((w, k) => `<button class="tq-tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
@@ -143,7 +144,8 @@ function tqClass(code) {
     <div class="tq-slide" id="tqSl"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
-    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad'); });
+    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad');
+      b.parentNode.querySelectorAll('.tq-opt').forEach(o => o.classList.add(o.dataset.ok === '1' ? 'ok' : 'no')); });
     if (S[i].k === 'build') tqBuild(S[i]); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
@@ -221,6 +223,13 @@ function tqClass(code) {
 .tq-gap{color:hsl(var(--uh) 60% 45%);letter-spacing:.05em}
 .tq-rev{font:inherit;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:inherit;cursor:pointer}
 .tq-s .tq-pat{width:100%;text-align:left}.tq-s .tq-pc{font-size:clamp(16px,2.6vw,28px)}
+.tq-ab{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,24px);width:100%}
+.tq-opt{position:relative;padding:clamp(16px,3vw,36px) clamp(14px,2.4vw,28px) clamp(14px,2.4vw,28px);border-radius:20px;background:var(--card);border:3px solid transparent;transition:border-color .25s,opacity .25s,transform .25s}
+.tq-L{position:absolute;top:10px;left:14px;font-weight:800;font-size:clamp(14px,1.8vw,20px);opacity:.45}
+.tq-opt p{margin:0;font-size:clamp(20px,3.6vw,44px);font-weight:600;line-height:1.2}.tq-opt .tq-hl{color:inherit;font-weight:inherit}
+.tq-opt.ok{border-color:var(--green)}.tq-opt.ok p{color:var(--green)}.tq-opt.ok .tq-hl{text-decoration:underline}
+.tq-opt.no{opacity:.45}.tq-opt.no p{text-decoration:line-through;text-decoration-color:var(--accent)}
+@media (max-width:560px){.tq-ab{grid-template-columns:1fr}}
 .tq-line{min-height:1.3em;border-bottom:3px dashed var(--line);padding:0 12px;transition:color .3s}
 .tq-line span{animation:tqIn .25s cubic-bezier(.2,.8,.2,1)}.tq-line.done{color:var(--green);border-color:transparent}
 .tq-tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
