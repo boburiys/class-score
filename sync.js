@@ -1,0 +1,241 @@
+/* ---------- CLOUD SYNC + TEACHERS (Supabase) ----------
+   Each teacher signs in with email + password. Their app data (the localStorage keys below) is copied to the
+   `states` table, one row per key, and pulled back on their other devices. Last change wins per key.
+   Teachers who share a school code see each other's cards (#/teachers). The school admin also sees summaries.
+   Nothing here runs until NL_CLOUD has a url and key. The SQL lives in supabase/schema.sql.
+   Device-local state: 'nl.sync' = { synced: { key: ms }, dirty: { key: ms } }; the session is in 'nl.sb.auth'.
+   Both start with nl., so profiles.js keeps them per local user. Classes are prefixed cz- (no clashes). */
+const NL_CLOUD = { url: '', key: '' };
+(function () {
+  const ON = !!(NL_CLOUD.url && NL_CLOUD.key && window.supabase);
+  const KEYS = /^(nextLevel(\.\d)?|classScore|nl\.comments)$/;
+  const META = 'nl.sync';
+  const meta = () => { try { return Object.assign({ synced: {}, dirty: {} }, JSON.parse(localStorage.getItem(META))); } catch (e) { return { synced: {}, dirty: {} }; } };
+  const setMeta = m => { try { _set.call(localStorage, META, JSON.stringify(m)); } catch (e) {} };
+  const _set = Storage.prototype.setItem, _del = Storage.prototype.removeItem;
+  let applying = false, pushT = 0, sumT = 0, user = null, state = 'off', lastSync = 0, school = null;
+  const listeners = new Set(); const emit = () => listeners.forEach(f => { try { f(); } catch (e) {} });
+  const setState = s => { state = s; emit(); };
+
+  window.SYNC = { on: ON, get user() { return user; }, get state() { return state; }, get last() { return lastSync; }, get school() { return school; }, listen: f => (listeners.add(f), () => listeners.delete(f)) };
+  if (!ON) return;
+
+  const sb = window.supabase.createClient(NL_CLOUD.url, NL_CLOUD.key, { auth: { storageKey: 'nl.sb.auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  SYNC.sb = sb;
+
+  /* every save of a synced key marks it dirty and schedules a push */
+  Storage.prototype.setItem = function (k, v) {
+    _set.call(this, k, v);
+    if (this === localStorage && !applying && KEYS.test(k)) { const m = meta(); m.dirty[k] = Date.now(); setMeta(m); schedule(); }
+  };
+  const schedule = () => { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 1500); clearTimeout(sumT); sumT = setTimeout(publishCard, 8000); };
+
+  async function push() {
+    if (!user || !navigator.onLine) return;
+    const m = meta(), keys = Object.keys(m.dirty); if (!keys.length) return;
+    setState('saving');
+    const rows = keys.map(k => ({ user_id: user.id, key: k, data: localStorage.getItem(k) || '', updated_at: new Date(m.dirty[k]).toISOString() })).filter(r => r.data);
+    const { error } = await sb.from('states').upsert(rows);
+    if (error) { setState('error'); console.warn('sync push', error.message); return; }
+    const m2 = meta(); rows.forEach(r => { const t = Date.parse(r.updated_at); m2.synced[r.key] = t; if (m2.dirty[r.key] === t) delete m2.dirty[r.key]; }); setMeta(m2);
+    lastSync = Date.now(); setState('ok');
+  }
+
+  /* pull: anything newer in the cloud replaces this device's copy, then the page reloads to show it */
+  async function pull(first) {
+    if (!user || !navigator.onLine) return;
+    const { data: list, error } = await sb.from('states').select('key,updated_at').eq('user_id', user.id);
+    if (error) { setState('error'); console.warn('sync pull', error.message); return; }
+    const m = meta(), remote = Object.fromEntries(list.map(r => [r.key, Date.parse(r.updated_at)]));
+    if (first && !Object.keys(m.synced).length) {          // this device has never synced with this account
+      const localHas = (() => { try { return (JSON.parse(localStorage.getItem('classScore')) || {}).groups.length > 0; } catch (e) { return false; } })();
+      if (!list.length) { markAllDirty(); await push(); return publishCard(); }
+      if (localHas) return chooseSide(list.length);
+    }
+    const take = Object.keys(remote).filter(k => KEYS.test(k) && remote[k] > (m.synced[k] || 0) && !(m.dirty[k] && m.dirty[k] >= remote[k]));
+    if (take.length) await download(take, remote);
+    if (Object.keys(meta().dirty).length) await push();
+    lastSync = Date.now(); setState('ok');
+  }
+  async function download(keys, remote) {
+    const { data, error } = await sb.from('states').select('key,data,updated_at').eq('user_id', user.id).in('key', keys);
+    if (error || !data) return;
+    const m = meta(); applying = true;
+    try { data.forEach(r => { _set.call(localStorage, r.key, r.data); m.synced[r.key] = Date.parse(r.updated_at); delete m.dirty[r.key]; }); } finally { applying = false; }
+    setMeta(m);
+    if (data.length) { sessionStorage.setItem('nl.syncToast', '1'); location.reload(); }
+  }
+  function markAllDirty() { const m = meta(), t = Date.now(); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEYS.test(k)) m.dirty[k] = t; } setMeta(m); }
+  function chooseSide(n) {
+    if (typeof sheet !== 'function') return;
+    sheet(`<h4>Which data should we keep?</h4><p class="muted" style="margin-bottom:12px">Your account already has data from another device, and this device has its own groups too.</p>
+      <button class="btn" id="czCloud">${NL.ic('down')} Use my account's data</button><p class="muted" style="margin:4px 0 12px;font-size:13px">Best on a new phone or laptop. This device's groups are replaced.</p>
+      <button class="btn ghost" id="czMine">${NL.ic('up')} Use this device's data</button><p class="muted" style="margin:4px 0 0;font-size:13px">Best if this is your main device. The account's copy is replaced.</p>`, (el, close) => {
+      $('#czCloud', el).onclick = async () => { close(); const { data } = await sb.from('states').select('key,updated_at').eq('user_id', user.id); await download(data.map(r => r.key), {}); };
+      $('#czMine', el).onclick = async () => { close(); markAllDirty(); await push(); publishCard(); toast('Saved this device to your account'); };
+    });
+  }
+
+  /* ---------- the teacher card + summary ---------- */
+  function readAll() {
+    const lv = {}; Object.entries((window.LEVEL && LEVEL.all) || { 1: { key: 'nextLevel' } }).forEach(([id, L]) => { try { lv[id] = JSON.parse(localStorage.getItem(L.key)) || {}; } catch (e) { lv[id] = {}; } });
+    let sc = {}; try { sc = JSON.parse(localStorage.getItem('classScore')) || {}; } catch (e) {}
+    return { lv, groups: (sc.groups || []).filter(g => g.id !== 'demo-group') };
+  }
+  function summary() {
+    const { lv, groups } = readAll(), now = Date.now(), wk = 7 * 864e5, two = 14 * 864e5;
+    const pts = r => r && !r.absent ? (r.H || 0) + (r.HA || 0) + (r.P || 0) + (r.NT || 0) + (r.M || 0) : null;
+    return { at: new Date().toISOString(), groups: groups.map(g => {
+      const L = (g.level || '1'), d = lv[L] || {}, prog = (d.progress || {})[g.id] || {}, dates = Object.values(prog).map(x => x.date).filter(Boolean).sort();
+      const sts = (g.students || []).filter(s => s.active), docs = (d.docs || {}), dm = (docs.marks || {})[g.id] || {}, nItems = (docs.items || []).length || 4;
+      const recent = (g.sessions || []).filter(s => now - Date.parse(s.date) < two).flatMap(s => Object.values(s.records || {}).map(pts)).filter(x => x != null);
+      return { name: g.name, level: L, students: sts.length, taught: dates.length, last: dates[dates.length - 1] || null,
+        week: dates.filter(x => now - Date.parse(x) < wk).length,
+        docs: Object.keys(docs).length ? sts.filter(s => Object.keys(dm[s.id] || {}).length >= nItems).length : null,
+        avg: recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length * 10) / 10 : null };
+    }) };
+  }
+  async function publishCard() {
+    if (!user) return;
+    const u = window.USERS ? USERS.active() : {}, { groups } = readAll();
+    const card = { id: user.id, name: (u.name || '').trim() || user.email.split('@')[0], av: window.USERS ? USERS.pose(u) : null, color: window.USERS ? USERS.color(u.id) : null,
+      levels: [...new Set(groups.map(g => g.level || '1'))].sort(), groups: groups.length, last_active: new Date().toISOString() };
+    const { error } = await sb.from('profiles').upsert(card);
+    if (error) console.warn('profile', error.message);
+    await sb.from('summaries').upsert({ user_id: user.id, data: summary(), updated_at: new Date().toISOString() });
+  }
+  async function loadSchool() {
+    if (!user) { school = null; return null; }
+    const { data: me } = await sb.from('profiles').select('school_id').eq('id', user.id).maybeSingle();
+    if (!me || !me.school_id) { school = null; emit(); return null; }
+    const { data } = await sb.from('schools').select('id,code,name,admin').eq('id', me.school_id).maybeSingle();
+    school = data ? Object.assign(data, { isAdmin: data.admin === user.id }) : null; emit(); return school;
+  }
+
+  Object.assign(SYNC, {
+    async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return data; },
+    async signUp(email, password) { const { data, error } = await sb.auth.signUp({ email, password }); if (error) throw error; if (!data.session) throw new Error('Check your email to confirm, then sign in.'); return data; },
+    async signOut() { await push().catch(() => {}); await sb.auth.signOut(); _del.call(localStorage, META); user = null; school = null; setState('off'); },
+    async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
+    sync: () => pull(false), push, publishCard, loadSchool,
+    async createSchool(name) { const { data, error } = await sb.rpc('create_school', { school_name: name }); if (error) throw error; await publishCard(); await loadSchool(); return data; },
+    async joinSchool(code) { const { data, error } = await sb.rpc('join_school', { school_code: code }); if (error) throw error; await publishCard(); await loadSchool(); return data; },
+    async leaveSchool() { const { error } = await sb.rpc('leave_school'); if (error) throw error; school = null; emit(); },
+    async teachers() { if (!school) await loadSchool(); if (!school) return [];
+      const { data } = await sb.from('profiles').select('*').eq('school_id', school.id).order('name'); return data || []; },
+    async summaries() { const { data } = await sb.from('summaries').select('user_id,data,updated_at'); return Object.fromEntries((data || []).map(r => [r.user_id, r])); },
+  });
+
+  sb.auth.onAuthStateChange((ev, session) => {
+    const was = user && user.id; user = session ? session.user : null;
+    if (user && user.id !== was) { setState('saving'); setTimeout(async () => { await pull(true); await loadSchool(); if (ev === 'SIGNED_IN') publishCard(); }, 0); }
+    if (!user) setState('off');
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(false); else push(); });
+  addEventListener('online', () => pull(false));
+  setInterval(() => { if (document.visibilityState === 'visible') pull(false); }, 90000);
+  addEventListener('pagehide', () => { push(); });
+  if (sessionStorage.getItem('nl.syncToast')) { sessionStorage.removeItem('nl.syncToast'); setTimeout(() => typeof toast === 'function' && toast('Updated from your other device'), 900); }
+})();
+
+/* ---------- UI (index.html only): account card on More, Teachers page ---------- */
+const czAgo = t => { if (!t) return 'never'; const s = (Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 1000;
+  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
+function accountCardHTML() {
+  if (!SYNC.on) return '';
+  const u = SYNC.user, sc = SYNC.school;
+  if (!u) return `<h3>Account & sync</h3><div class="card cz-acc"><div class="cz-row"><span class="cz-ic">${NL.ic('up')}</span><div><b>Sign in to sync</b><span>Your groups, scores and plans on every phone and laptop, and your school's teacher list.</span></div></div>
+    <button class="btn" id="czIn">${NL.ic('key')} Sign in or create an account</button></div>`;
+  const st = { saving: 'Syncing…', error: "Couldn't sync. It tries again by itself.", ok: `Synced ${czAgo(SYNC.last)}`, off: '' }[SYNC.state] || '';
+  return `<h3>Account & sync</h3><div class="card cz-acc"><div class="cz-row"><span class="cz-ic cz-${SYNC.state}">${NL.ic(SYNC.state === 'error' ? 'warn' : 'check')}</span><div><b>${esc(u.email)}</b><span id="czSt">${st}</span></div><button class="lnk" id="czNow">Sync now</button></div>
+    ${sc ? `<a class="cz-row cz-link" href="#/teachers"><span class="cz-ic">${NL.ic('users')}</span><div><b>${esc(sc.name)}</b><span>Teachers · code ${esc(sc.code)}${sc.isAdmin ? ' · you are the admin' : ''}</span></div><span class="cz-chev">›</span></a>`
+      : `<div class="row2"><button class="btn ghost" id="czJoin">${NL.ic('users')} Join my school</button><button class="btn ghost" id="czNew">${NL.ic('plus')} Create a school</button></div>`}
+    <button class="btn ghost" id="czOut">Sign out</button></div>`;
+}
+function bindAccountCard() {
+  if (!SYNC.on) return;
+  const off = SYNC.listen(() => { const s = $('#czSt'); if (s && location.hash.startsWith('#/more')) { const card = document.querySelector('.cz-acc'); if (card) { const h = accountCardHTML(); const t = document.createElement('div'); t.innerHTML = h; card.replaceWith(t.querySelector('.cz-acc')); bindAccountCard._b(); } } });
+  const prev = pageCleanup; pageCleanup = () => { off(); prev && prev(); };
+  bindAccountCard._b();
+}
+bindAccountCard._b = () => {
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+  on('#czIn', signInSheet);
+  on('#czNow', async () => { await SYNC.sync(); await SYNC.push(); toast('Synced'); });
+  on('#czOut', () => ask('Sign out?', 'Your data stays on this device. It stops syncing until you sign in again.', 'Sign out', async () => { await SYNC.signOut(); route(); }));
+  on('#czJoin', () => sheet(`<h4>Join your school</h4><p class="muted" style="margin-bottom:10px">Ask the teacher who set it up for the code. It looks like NL-4F2A9.</p>
+    <input type="text" id="czCode" placeholder="NL-…" autocapitalize="characters" autocomplete="off"><button class="btn" id="czJ">${NL.ic('check')} Join</button>`, (el, close) => {
+    $('#czJ', el).onclick = async () => { try { const nm = await SYNC.joinSchool($('#czCode', el).value); close(); toast(`Welcome to ${nm}`); route(); } catch (e) { toast(e.message || "Couldn't join"); } }; }));
+  on('#czNew', () => sheet(`<h4>Create a school</h4><p class="muted" style="margin-bottom:10px">You become the admin: you see every teacher's progress summary. Teachers see each other's cards only, never each other's data.</p>
+    <label class="f">School name</label><input type="text" id="czSn" placeholder="e.g. Next Level Academy"><button class="btn" id="czS">${NL.ic('check')} Create and get the code</button>`, (el, close) => {
+    $('#czS', el).onclick = async () => { try { const code = await SYNC.createSchool($('#czSn', el).value); close(); toast(`School created. Code ${code}`); location.hash = '#/teachers'; } catch (e) { toast(e.message || "Couldn't create it"); } }; }));
+};
+function signInSheet() {
+  sheet(`<h4>Sign in</h4><p class="muted" style="margin-bottom:10px">Use the same email and password on every device. New here? Type them and tap Create account.</p>
+    <label class="f">Email</label><input type="email" id="czE" autocomplete="email" inputmode="email">
+    <label class="f">Password</label><input type="password" id="czP" autocomplete="current-password" placeholder="At least 6 characters">
+    <button class="btn" id="czGo">${NL.ic('key')} Sign in</button><button class="btn ghost" id="czUp">${NL.ic('plus')} Create account</button>
+    <button class="lnk" id="czFg" style="margin-top:8px">Forgot password?</button>`, (el, close) => {
+    const vals = () => [$('#czE', el).value.trim(), $('#czP', el).value];
+    const go = async (fn, ok) => { const [e, p] = vals(); if (!e || p.length < 6) return toast('Email and a password of 6+ characters'); el.querySelectorAll('.btn').forEach(b => b.disabled = true);
+      try { await fn(e, p); close(); toast(ok); setTimeout(route, 400); } catch (er) { toast(er.message || "Couldn't sign in"); el.querySelectorAll('.btn').forEach(b => b.disabled = false); } };
+    $('#czGo', el).onclick = () => go(SYNC.signIn, 'Signed in. Syncing…');
+    $('#czUp', el).onclick = () => go(SYNC.signUp, 'Account created. Syncing…');
+    $('#czFg', el).onclick = async () => { const [e] = vals(); if (!e) return toast('Type your email first'); try { await SYNC.resetPassword(e); toast('Check your email for a reset link'); } catch (er) { toast(er.message); } };
+  });
+}
+
+async function renderTeachers() {
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>Loading…</small></h1></div><div class="card muted">Loading your school…</div>`;
+  if (!SYNC.on || !SYNC.user) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">Sign in on the More page first. Then join your school with its code.</div>`; return; }
+  const sc = await SYNC.loadSchool();
+  if (!sc) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">You're not in a school yet. On the More page, join with a code or create one.</div>`; return; }
+  const [list, sums] = await Promise.all([SYNC.teachers(), sc.isAdmin ? SYNC.summaries() : Promise.resolve({})]);
+  if (!location.hash.startsWith('#/teachers')) return;
+  const lvName = id => (window.LEVEL && LEVEL.all[id] && (LEVEL.all[id].short || LEVEL.all[id].grade)) || 'L' + id;
+  const card = p => { const s = sums[p.id] && sums[p.id].data, me = p.id === SYNC.user.id;
+    const gs = s ? s.groups || [] : [];
+    return `<div class="card cz-t"><div class="cz-th"><span class="usr-a" style="background:${p.color || '#64748b'}">${window.USERS ? USERS.avatar(null, Number.isInteger(p.av) ? p.av : 0) : ''}</span>
+      <div><b>${esc(p.name || 'Teacher')}${me ? ' <small>(you)</small>' : ''}${p.id === sc.admin ? ' <small>· admin</small>' : ''}</b><span>${(p.levels || []).map(lvName).join(' · ') || 'No groups yet'} · ${p.groups} group${p.groups === 1 ? '' : 's'} · active ${czAgo(p.last_active)}</span></div></div>
+      ${s ? `<div class="cz-sum">${gs.length ? gs.map(g => `<div class="cz-g"><b>${esc(g.name)}</b><span>${g.students} students</span>
+          <span><i class="num">${g.taught}</i> taught${g.week ? ` · ${g.week} this week` : ''}</span>
+          <span>${g.avg == null ? 'no scores yet' : `avg <i class="num">${g.avg}</i>/10`}</span>
+          <span>${g.docs == null ? '' : `documents <i class="num">${g.docs}/${g.students}</i>`}</span></div>`).join('') : '<div class="muted">No groups yet.</div>'}
+        <div class="cz-up">Updated ${czAgo(sums[p.id].updated_at)}</div></div>` : ''}</div>`; };
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>${esc(sc.name)} · ${list.length} teacher${list.length === 1 ? '' : 's'}</small></h1></div>
+    <button class="card cz-code" id="czCopy"><span>${NL.ic('users')}</span><div><b>Invite a colleague</b><span>They sign in on Next Level, tap Join my school and enter <b class="cz-c">${esc(sc.code)}</b></span></div><span class="lnk">Copy</span></button>
+    ${sc.isAdmin ? `<p class="muted cz-note">You're the admin, so you see each teacher's progress. Teachers see only the cards: name, levels and number of groups. Nobody sees anyone's students or scores.</p>` : `<p class="muted cz-note">You see colleagues' cards only. Their groups, students and scores stay private.</p>`}
+    <div class="cz-list">${list.map(card).join('')}</div>
+    <button class="btn ghost" id="czLeave" style="margin-top:16px">Leave ${esc(sc.name)}</button>`;
+  $('#czCopy').onclick = () => { const t = `Join ${sc.name} on Next Level: open ${location.origin + location.pathname}, sign in, go to More → Join my school and enter ${sc.code}`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Invite copied'), () => toast(sc.code)); };
+  $('#czLeave').onclick = () => ask(`Leave ${esc(sc.name)}?`, sc.isAdmin ? "You're the admin. The school stays, but you won't see the teachers until you join again with the code." : "You won't see your colleagues any more. Your own data isn't touched.", 'Leave', async () => { await SYNC.leaveSchool(); location.hash = '#/more'; }, true);
+}
+
+(function () {
+  const css = `
+.cz-acc{display:flex;flex-direction:column;gap:10px}
+.cz-row{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.cz-row>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cz-row>div span{font-size:13px;opacity:.7}
+.cz-row>div b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cz-ic{width:36px;height:36px;border-radius:12px;background:var(--card2);display:grid;place-items:center;flex:none}
+.cz-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cz-ok{color:var(--green)}.cz-error{color:var(--amber)}.cz-saving{color:var(--text);opacity:.6}
+.cz-link{padding:10px 0 2px;border-top:1px solid var(--line)}.cz-chev{font-size:22px;opacity:.4}
+.cz-code{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.cz-code>span:first-child{width:36px;height:36px;border-radius:12px;background:var(--card2);display:grid;place-items:center;flex:none}
+.cz-code svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cz-code>div{flex:1;display:flex;flex-direction:column;gap:2px}.cz-code>div>span{font-size:13px;opacity:.75}
+.cz-c{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--accent)}
+.cz-note{margin:10px 4px 12px;font-size:13px}
+.cz-list{display:grid;gap:12px}
+@media (min-width:900px){.cz-list{grid-template-columns:1fr 1fr}}
+.cz-th{display:flex;gap:12px;align-items:center}.cz-th>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cz-th>div span{font-size:13px;opacity:.7}.cz-th small{font-weight:600;opacity:.55;font-size:12px}
+.cz-th .usr-a{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.cz-sum{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column}
+.cz-g{display:grid;grid-template-columns:1.3fr 1fr;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cz-g b{font-size:14px}.cz-g span{opacity:.8}.cz-g .num{font-style:normal;font-weight:800;font-size:15px}
+.cz-up{font-size:11px;opacity:.5;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}`;
+  const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();
