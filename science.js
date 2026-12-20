@@ -1,7 +1,7 @@
 /* ---------- SCIENCE (#/sci, #/sci/plan, #/sci/<code>, #/sci/<code>/show) ----------
    A separate page reached from Home. Its lesson data (sci-1/2/3.js) loads only when the page opens.
    Own state in localStorage 'nl.sci' (plan settings, sessions done, skipped lessons). Classes are prefixed sx-. */
-const SX_VERSION = '1.1';
+const SX_VERSION = '1.2';
 const SX_SECTIONS = { living: ['The Living World', 145], matter: ['Matter & Energy', 222], earth: ['Earth & Space', 268], body: ['The Human Body', 12] };
 const SX_CHAPTERS = [
   [1, 'living', 'Activities of Green Plants', 6], [2, 'living', 'Animals Without a Backbone', 18], [3, 'living', 'Animals With a Backbone', 33],
@@ -208,6 +208,7 @@ function sxLesson(code) {
 function sxReview(code) {
   const u = SX.by[code], ls = SX.units.filter(x => x.ch === u.ch && x.kind === 'lesson'), ch = SX_CHAPTERS.find(c => c.n === u.ch);
   app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="#/sci" aria-label="Back">‹</a><h1>Chapter ${u.ch} review<small>${esc(ch.t)} · book p. ${u.p}</small></h1><button class="ibtn" id="sxWs" aria-label="Print the chapter test">${NL.ic('print')}</button></div>
+    <a class="btn sx-showb" href="#/sci/${code}/show">${NL.ic('screens')} Review it with the class</a>
     <section class="sx-blk"><h4>${NL.ic('check')}Ideas to remember</h4><ul class="sx-ideas">${u.ideas.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
     <section class="sx-blk"><h4>${NL.ic('layers')}The chapter in pictures</h4><div class="sx-minis">${ls.map(l => `<a href="#/sci/${l.c}" class="sx-mini"><span>${esc(l.c)} ${esc(l.t)}</span>${sxVis(l.vis)}</a>`).join('')}</div></section>
     <section class="sx-blk"><h4>${NL.ic('help')}Quick quiz · tap for the answer</h4><div class="sx-chk">${ls.map(l => (l.check || [])[0]).filter(Boolean).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>
@@ -219,6 +220,14 @@ function sxReview(code) {
 /* ---- show it to the class: full-screen, no answers until tapped ---- */
 function sxShow(code) {
   const u = SX.by[code], S = [];
+  if (u.kind === 'review') {
+    const ls = SX.units.filter(x => x.ch === u.ch && x.kind === 'lesson');
+    S.push(`<span class="tq-sk">Chapter ${u.ch} review</span><h1 class="sx-sh1">${esc((SX_CHAPTERS.find(c => c.n === u.ch) || {}).t || '')}</h1>`);
+    u.ideas.forEach((x, k) => S.push(`<span class="tq-sk">Remember · ${k + 1} / ${u.ideas.length}</span><h1 class="sx-sh2">${esc(x)}</h1>`));
+    ls.forEach(l => S.push(`<span class="tq-sk">${esc(l.c)} · What does this picture show?</span><div class="sx-showvis">${sxVis(l.vis)}</div>`));
+    ls.forEach(l => (l.check || []).slice(0, 1).forEach(([q, a]) => S.push(`<span class="tq-sk">Quiz · ${esc(l.c)}</span><h1 class="sx-sh2">${esc(q)}</h1><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${esc(a)}</p>`)));
+    return sxStage(code, u, S);
+  }
   S.push(`<span class="tq-sk">${esc(u.c)} · Big question</span><h1 class="sx-sh1">${esc(u.q)}</h1>`);
   S.push(`<span class="tq-sk">${esc(u.vis.title)}</span><div class="sx-showvis">${sxVis(u.vis)}</div>${u.formula ? `<div class="sx-formula">${esc(u.formula)}</div>` : ''}`);
   u.kw.forEach(([w, d]) => S.push(`<span class="tq-sk">Key word</span><h1 class="sx-sh1">${esc(w)}</h1><button class="tq-rev">Show the meaning</button><p class="tq-big tq-good" hidden>${esc(d)}</p>`));
@@ -227,6 +236,9 @@ function sxShow(code) {
   (u.check || []).forEach(([q, a]) => S.push(`<span class="tq-sk">Checkpoint</span><h1 class="sx-sh2">${esc(q)}</h1><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${esc(a)}</p>`));
   (u.tf || []).forEach(([s, ok]) => S.push(`<span class="tq-sk">True or false?</span><h1 class="sx-sh2">${esc(s)}</h1><button class="tq-rev">Show the answer</button><p class="tq-big ${ok ? 'tq-good' : 'sx-bad'}" hidden>${ok ? 'True' : 'False'}</p>`));
   S.push(`<span class="tq-sk">Remember</span><h1 class="sx-sh2">${esc(u.big)}</h1>`);
+  sxStage(code, u, S);
+}
+function sxStage(code, u, S) {
   let i = 0;
   document.documentElement.classList.add('tq-full');
   app.innerHTML = `<div class="tq-stage sx-stage" style="--uh:${sxHue(u.ch)}"><div class="tq-bar"><a class="tq-x" href="#/sci/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>
