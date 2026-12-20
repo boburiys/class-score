@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '4.3';
+const TS_VERSION = '5.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -25,6 +25,44 @@ function renderTS(arg, mode) {
     <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}</h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${seen[t.c] ? `<span class="tq-seen">${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
 
+/* ---- time-line pictures for tense topics. The title is read left to right; each tense found becomes one row.
+   x: 40 = far past, 360 = NOW, 580 = far future. */
+const TQ_TENSES = [
+  ['fpp', /future perfect progressive/, 'by then, for a while'], ['fp', /future perfect/, 'done before a future moment'],
+  ['fprog', /future progressive/, 'in progress at a future moment'], ['ppp', /past perfect progressive/, 'going on until a past moment'],
+  ['pp', /past perfect/, 'before another past moment'], ['prpp', /present perfect progressive/, 'from the past until now'],
+  ['prp', /present perfect|\bfor and since|ever, never|just, already|\bjust\b/, 'some time between then and now'],
+  ['pprog', /past progressive|narrative/, 'in progress at a past moment'], ['used', /used to|past habits/, 'often in the past, not now'],
+  ['spast', /simple past|past simple|was \/ were|could \(past|past ability|narrative/, 'finished, at a past time'],
+  ['prog', /present progressive/, 'right now, around now'], ['spres', /simple present|present simple|frequency/, 'always, usually, every day'],
+  ['fut', /going to|\bwill\b|might|future|predictions?|be about to/, 'later, after now']];
+function tqTenses(title) {
+  let t = String(title).toLowerCase().replace(/present perfect simple vs progressive/, 'present perfect / present perfect progressive');
+  if (/passive|ability|must|can't|deduction|speculation|conditional|wish|^be used to/.test(t)) return [];
+  if (/narrative/.test(t)) return /progressive/.test(t) ? ['ppp', 'pp', 'spast'] : ['pprog', 'spast', 'pp'];
+  if (/tense review/.test(t)) return /past and perfect/.test(t) ? ['spast', 'pprog', 'prp', 'pp'] : ['spres', 'prog', 'spast', 'prp', 'fut'];
+  const hits = [];
+  TQ_TENSES.forEach(([k, re]) => { const m = t.match(re); if (m) { hits.push([m.index, k]); t = t.replace(re, ' '.repeat(m[0].length)); } });
+  return hits.sort((a, b) => a[0] - b[0]).map(h => h[1]).filter((k, i, a) => a.indexOf(k) === i);
+}
+const TQ_NAME = { fpp: 'future perfect progressive', fp: 'future perfect', fprog: 'future progressive', ppp: 'past perfect progressive', pp: 'past perfect',
+  prpp: 'present perfect progressive', prp: 'present perfect', pprog: 'past progressive', used: 'used to', spast: 'simple past', prog: 'present progressive', spres: 'simple present', fut: 'future' };
+function tqTimeRow(k) {
+  const W = (a, b, y = 30) => { let d = `M${a} ${y}`; for (let x = a; x < b; x += 10) d += ` q5 -9 10 0`; return `<path class="tq-tw" d="${d}"/>`; };
+  const dot = (x, c = '') => `<circle class="tq-td ${c}" cx="${x}" cy="30" r="7"/>`, tick = (x, l) => `<line class="tq-tk" x1="${x}" y1="16" x2="${x}" y2="44"/><text class="tq-tl" x="${x}" y="58">${l}</text>`;
+  const arr = (a, b) => `<line class="tq-ts" x1="${a}" y1="30" x2="${b - 8}" y2="30"/><path class="tq-ta" d="M${b - 12} 23 l12 7 -12 7z"/>`;
+  return ({ spres: [60, 145, 230, 315, 400, 485, 570].map(x => dot(x, 'sm')).join(''), prog: W(320, 400), spast: dot(200), pprog: W(140, 260) + dot(210, 'hit'),
+    used: [70, 120, 170, 220].map(x => dot(x, 'sm')).join('') + `<line class="tq-tk" x1="262" y1="18" x2="262" y2="42"/>`, prp: `<path class="tq-tb" d="M70 46 V14 M70 14 H352"/>` + dot(230) + `<text class="tq-tl" x="230" y="58">when? not important</text>`,
+    prpp: W(170, 360) + `<text class="tq-tl" x="265" y="58">for / since</text>`, pp: tick(250, 'then') + dot(150), ppp: tick(250, 'then') + W(110, 250),
+    fut: dot(480) + `<line class="tq-ts dash" x1="372" y1="30" x2="466" y2="30"/>`, fprog: tick(480, 'then') + W(440, 520), fp: tick(520, 'by then') + arr(360, 520) + dot(450),
+    fpp: tick(520, 'by then') + W(390, 520) })[k] || '';
+}
+function tqTime(title) {
+  const ks = tqTenses(title); if (!ks.length) return '';
+  return `<div class="tq-time">${ks.map(k => `<div class="tq-trow"><span class="tq-tn">${TQ_NAME[k]}<small>${TQ_TENSES.find(t => t[0] === k)[2]}</small></span>
+    <svg viewBox="0 0 620 64" role="img" aria-label="${TQ_NAME[k]} on a time line"><line class="tq-ax" x1="20" y1="30" x2="600" y2="30"/><path class="tq-ax" d="M592 25 l8 5 -8 5"/>
+    <line class="tq-now" x1="360" y1="10" x2="360" y2="50"/><text class="tq-nl" x="360" y="8">NOW</text>${tqTimeRow(k)}</svg></div>`).join('')}</div>`;
+}
 /* a CCQ "Question? (answer)" → [question, answer] */
 const tqCCQ = q => { const m = String(q).match(/^(.*?)\s*\(([^()]+)\)\s*$/); return m ? [m[1], m[2]] : [q, '']; };
 /* the form table as a visual grid: one column per form, the target words as accent chips */
@@ -45,7 +83,8 @@ function tqTeacher(code) {
   const traps = (e.traps || []).slice(0, 4), steps = e.teach || [], ccq = (e.ccq || []).map(tqCCQ);
   const scope = (e.scope || []).map(x => String(x).replace(/^(Do|Leave):\s*/i, (m, k) => `${k}|`).split('|'));
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/ts" aria-label="Back">‹</a><h1>${esc(label(it))}<small>Teacher brief · about 2 minutes</small></h1></div>
-    <div class="tq-hero" style="--uh:${hue(it.unit.n)}"><span class="tq-k">Unit ${it.unit.n} · ${esc(it.t)}</span><h2>${esc(tqPlain(e.t))}</h2><p>${tqMark(e.gist)}</p></div>
+    <div class="tq-wrap" style="--uh:${hue(it.unit.n)}"><div class="tq-hero"><span class="tq-k">Unit ${it.unit.n} · ${esc(it.t)}</span><h2>${esc(tqPlain(e.t))}</h2><p>${tqMark(e.gist)}</p></div>
+    ${sec('clock', 'The picture', tqTime(e.t))}
     ${sec('layers', 'The pattern', tqPattern(e.form))}
     ${sec('warn', 'They will say · you want', traps.length ? `<div class="tq-traps">${traps.map(([w, r, why]) => `<div class="tq-trap"><span class="tq-w">${esc(tqPlain(w))}</span><span class="tq-arr">→</span><span class="tq-r">${tqMark(r)}</span>${why ? `<small>${esc(tqPlain(why))}</small>` : ''}</div>`).join('')}</div>` : '')}
     ${sec('teach', `Teach it in ${steps.length} moves`, steps.length ? `<ol class="tq-steps">${steps.map(x => `<li>${tqMark(x)}</li>`).join('')}</ol>` : '')}
@@ -53,7 +92,7 @@ function tqTeacher(code) {
     ${sec('target', 'Today · not today', scope.length ? `<div class="tq-scope">${scope.map(([k, v]) => `<p class="${/leave/i.test(k) ? 'no' : 'yes'}">${v == null ? tqMark(k) : `<b>${/leave/i.test(k) ? 'Not today' : 'Today'}</b>${tqMark(v)}`}</p>`).join('')}</div>` : '')}
     ${e.tip ? `<div class="tq-tip">${NL.ic('bulb')}<p>${tqMark(e.tip)}</p></div>` : ''}
     <button class="btn" id="tqReady">${NL.ic('check')} I'm ready · open the class view</button>
-    ${tqNav(code, '')}`;
+    ${tqNav(code, '')}</div>`;
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
@@ -65,6 +104,7 @@ function tqShuffle(a, seed) { let h = 7; for (const ch of seed) h = (h * 31 + ch
 function tqSlides(code) {
   const e = G()[code], S = [];
   S.push({ k: 'title', h: tqPlain(e.t) });
+  if (tqTenses(e.t).length) S.push({ k: 'time', t: e.t });
   (e.ex || []).forEach((x, i) => S.push({ k: 'look', n: i + 1, of: e.ex.length, x }));
   if (e.form && e.form.rows) S.push({ k: 'pattern', f: e.form });
   (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r) S.push({ k: 'spot', w: tqPlain(w), r }); });
@@ -90,6 +130,7 @@ function tqClass(code) {
   const html = sl => {
     if (sl.k === 'title') return `<div class="tq-s tq-st"><span class="tq-sk">Today</span><h1>${esc(sl.h)}</h1></div>`;
     if (sl.k === 'look') return `<div class="tq-s"><span class="tq-sk">Look · ${sl.n} / ${sl.of}</span><p class="tq-big">${tqMark(sl.x)}</p></div>`;
+    if (sl.k === 'time') return `<div class="tq-s"><span class="tq-sk">Picture it</span>${tqTime(sl.t)}</div>`;
     if (sl.k === 'pattern') return `<div class="tq-s"><span class="tq-sk">The pattern</span>${tqPattern(sl.f)}</div>`;
     if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Right or wrong?</span><p class="tq-big tq-q">${esc(sl.w)}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
@@ -193,6 +234,19 @@ function tqClass(code) {
 :root[data-theme=dark] .tq-dots i.on{background:hsl(var(--uh) 70% 62%)}
 :root[data-theme=dark] .tq-n{background:hsl(var(--uh) 60% 52%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tq-sk,.tq-big .tq-hl,.tq-gap{color:hsl(var(--uh) 75% 72%)}:root:not([data-theme=light]) .tq-tile{background:#2a2925;box-shadow:0 2px 0 #3a3934}:root:not([data-theme=light]) .tq-dots i.on{background:hsl(var(--uh) 70% 62%)}:root:not([data-theme=light]) .tq-n{background:hsl(var(--uh) 60% 52%)}}
+.tq-time{display:flex;flex-direction:column;gap:10px;width:100%}
+.tq-trow{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center}
+.tq-tn{font-weight:800;font-size:13.5px;line-height:1.2;text-align:left}.tq-tn small{display:block;font-weight:500;font-size:12px;opacity:.6;margin-top:2px}
+.tq-time svg{width:100%;height:auto;overflow:visible}
+.tq-ax{stroke:var(--line);stroke-width:2;fill:none}.tq-ax:is(path){fill:none}
+.tq-now{stroke:var(--accent);stroke-width:2;stroke-dasharray:3 3}.tq-nl{fill:var(--accent);font:800 10px system-ui;letter-spacing:.1em;text-anchor:middle}
+.tq-td{fill:hsl(var(--uh,220) 60% 50%)}.tq-td.sm{r:5}.tq-td.hit{fill:var(--accent)}
+.tq-tw{fill:none;stroke:hsl(var(--uh,220) 60% 50%);stroke-width:3;stroke-linecap:round}
+.tq-ts{stroke:hsl(var(--uh,220) 60% 50%);stroke-width:3}.tq-ts.dash{stroke-dasharray:4 6;opacity:.6}.tq-ta{fill:hsl(var(--uh,220) 60% 50%)}
+.tq-tb{fill:none;stroke:hsl(var(--uh,220) 60% 50%);stroke-width:2;opacity:.45}
+.tq-tk{stroke:currentColor;stroke-width:2;opacity:.55}.tq-tl{fill:currentColor;opacity:.6;font:600 11px system-ui;text-anchor:middle}
+@media (max-width:560px){.tq-trow{grid-template-columns:1fr;gap:2px}}
+.tq-s .tq-time{max-width:820px}.tq-s .tq-tn{font-size:clamp(14px,2.2vw,22px)}.tq-s .tq-tn small{font-size:clamp(12px,1.6vw,16px)}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
