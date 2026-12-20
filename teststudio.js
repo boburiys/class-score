@@ -6,7 +6,7 @@
                                     wrong/right pairs revealed on tap). Teacher notes, CCQ answers, tips and the
                                     "why" of each trap are never put in the class DOM.
    Its own state lives in localStorage 'nl.ts' (seen topics, last topic). Classes are prefixed tq-. */
-const TS_VERSION = '3.3';
+const TS_VERSION = '4.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -57,6 +57,10 @@ function tqTeacher(code) {
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
+function tqShuffle(a, seed) { let h = 7; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296; const o = a.slice();
+  for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+  if (o.join(' ') === a.join(' ') && o.length > 1) o.push(o.shift()); return o; }
 /* student-safe slides: built ONLY from title, examples, the form table and wrong/right pairs */
 function tqSlides(code) {
   const e = G()[code], S = [];
@@ -65,8 +69,20 @@ function tqSlides(code) {
   if (e.form && e.form.rows) S.push({ k: 'pattern', f: e.form });
   (e.traps || []).slice(0, 4).forEach(([w, r]) => { if (w && r) S.push({ k: 'spot', w: tqPlain(w), r }); });
   (e.ex || []).forEach(x => { const m = String(x).match(/\*\*(.+?)\*\*/); if (m && m[1].length <= 18) S.push({ k: 'gap', q: String(x).replace(m[0], '_____'), a: m[1], full: x }); });
+  /* build it: up to two examples of 4–9 words, shuffled the same way every time (seeded by the sentence) */
+  (e.ex || []).map(x => tqPlain(x).trim()).filter(x => { const n = x.split(/\s+/).length; return n >= 4 && n <= 9 && !/[\/…()]/.test(x); }).slice(0, 2)
+    .forEach(x => S.push({ k: 'build', x, w: tqShuffle(x.split(/\s+/), x) }));
   S.push({ k: 'end', h: tqPlain(e.t) });
   return S;
+}
+/* tap the tiles in order; a wrong tile shakes, the right ones move up into the sentence */
+function tqBuild(sl) {
+  const want = sl.x.split(/\s+/), line = $('#tqLine'), got = [];
+  const paint = () => { line.innerHTML = got.length ? got.map(w => `<span>${esc(w)}</span>`).join(' ') : '&nbsp;'; };
+  app.querySelectorAll('.tq-tile').forEach(t => t.onclick = () => {
+    if (t.dataset.w === want[got.length]) { got.push(t.dataset.w); t.classList.add('used'); t.disabled = true; paint(); NL.haptic && NL.haptic();
+      if (got.length === want.length) { line.classList.add('done'); NL.sfx && NL.sfx('done'); } }
+    else { t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope'); } });
 }
 function tqClass(code) {
   const e = G()[code], it = item(code); if (!e || !it) { location.hash = '#/ts'; return; }
@@ -77,6 +93,8 @@ function tqClass(code) {
     if (sl.k === 'pattern') return `<div class="tq-s"><span class="tq-sk">The pattern</span>${tqPattern(sl.f)}</div>`;
     if (sl.k === 'spot') return `<div class="tq-s"><span class="tq-sk">Right or wrong?</span><p class="tq-big tq-q">${esc(sl.w)}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.r)}</p></div>`;
     if (sl.k === 'gap') return `<div class="tq-s"><span class="tq-sk">Your turn</span><p class="tq-big">${tqMark(sl.q).replace('_____', '<span class="tq-gap">_____</span>')}</p><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${tqMark(sl.full)}</p></div>`;
+    if (sl.k === 'build') return `<div class="tq-s"><span class="tq-sk">Build it</span><p class="tq-big tq-line" id="tqLine">&nbsp;</p>
+      <div class="tq-tiles">${sl.w.map((w, k) => `<button class="tq-tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><button class="tq-rev tq-again" id="tqAgain" hidden>Try again</button></div>`;
     return `<div class="tq-s tq-st"><span class="tq-sk">Well done</span><h1>${esc(sl.h)}</h1><p class="tq-sub">Now use it: tell your partner three sentences.</p></div>`;
   };
   document.documentElement.classList.add('tq-full');
@@ -84,7 +102,8 @@ function tqClass(code) {
     <div class="tq-slide" id="tqSl"></div>
     <div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = html(S[i]); app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
-    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad'); }); };
+    app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; const q = b.parentNode.querySelector('.tq-q'); if (q) q.classList.add('tq-bad'); });
+    if (S[i].k === 'build') tqBuild(S[i]); };
   const go = d => { const r = app.querySelector('.tq-rev:not([hidden])'); if (d > 0 && r) { r.click(); return; } i = Math.max(0, Math.min(S.length - 1, i + d)); show(); };
   $('#tqP').onclick = () => go(-1); $('#tqN').onclick = () => go(1);
   const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1); else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/ts/${code}`; } };
@@ -161,6 +180,14 @@ function tqClass(code) {
 .tq-gap{color:hsl(var(--uh) 60% 45%);letter-spacing:.05em}
 .tq-rev{font:inherit;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:inherit;cursor:pointer}
 .tq-s .tq-pat{width:100%;text-align:left}.tq-s .tq-pc{font-size:clamp(16px,2.6vw,28px)}
+.tq-line{min-height:1.3em;border-bottom:3px dashed var(--line);padding:0 12px;transition:color .3s}
+.tq-line span{animation:tqIn .25s cubic-bezier(.2,.8,.2,1)}.tq-line.done{color:var(--green);border-color:transparent}
+.tq-tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.tq-tile{font:inherit;font-weight:700;font-size:clamp(18px,3.4vw,34px);padding:10px 18px;border-radius:14px;border:0;background:var(--card);color:inherit;box-shadow:0 2px 0 var(--line);cursor:pointer;transition:opacity .2s,transform .15s}
+.tq-tile.used{opacity:.18;transform:scale(.92)}.tq-tile.nope{animation:tqNo .32s}
+@keyframes tqIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes tqNo{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.tq-line span,.tq-tile.nope{animation:none}}
 .tq-ctl{display:flex;justify-content:space-between;gap:12px}
 .tq-b{width:64px;height:64px;border-radius:50%;border:0;font-size:32px;background:var(--card);color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tq-n{background:hsl(var(--uh) 60% 48%);color:#fff}
