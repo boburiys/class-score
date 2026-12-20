@@ -1351,6 +1351,7 @@ function renderToday() {
   app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1>
       <div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
+    <div id="czJoinHome"></div>
     ${docsStripHTML()}
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div><a class="w3d-full" href="#/course" aria-label="Open the full level map">${NL.ic('layers')}<span>Full map</span></a></div>
@@ -1367,7 +1368,7 @@ function renderToday() {
   const offs = [];
   if ($('#w3d')) offs.push(mountWorld($('#w3d'), 'island', n => openUnit(n)));
   const tick = setInterval(() => app.querySelectorAll('[data-until]').forEach(b => { const t = untilLabel(new Date(+b.dataset.until)); if (t) b.textContent = t; }), 30000); offs.push(() => clearInterval(tick));
-  pageCleanup = () => offs.forEach(f => f());
+  pageCleanup = () => offs.forEach(f => f()); joinStripMount();
   app.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const it = item(b.dataset.c); const g = gs.find(x => x.id === b.dataset.done);
     ask(`Mark ${label(it)} as taught?`, `${esc(g.name)} · today, ${pretty(today())}. The next class moves on to the following lesson.`, 'Mark taught',

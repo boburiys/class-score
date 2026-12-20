@@ -13,11 +13,11 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
   const meta = () => { try { return Object.assign({ synced: {}, dirty: {} }, JSON.parse(localStorage.getItem(META))); } catch (e) { return { synced: {}, dirty: {} }; } };
   const setMeta = m => { try { _set.call(localStorage, META, JSON.stringify(m)); } catch (e) {} };
   const _set = Storage.prototype.setItem, _del = Storage.prototype.removeItem;
-  let applying = false, pushT = 0, sumT = 0, user = null, state = 'off', lastSync = 0, school = null;
+  let applying = false, pushT = 0, sumT = 0, user = null, state = 'off', lastSync = 0, school = null, schoolChecked = false;
   const listeners = new Set(); const emit = () => listeners.forEach(f => { try { f(); } catch (e) {} });
   const setState = s => { state = s; emit(); };
 
-  window.SYNC = { on: ON, get user() { return user; }, get state() { return state; }, get last() { return lastSync; }, get school() { return school; }, listen: f => (listeners.add(f), () => listeners.delete(f)) };
+  window.SYNC = { on: ON, get user() { return user; }, get state() { return state; }, get last() { return lastSync; }, get school() { return school; }, get schoolChecked() { return schoolChecked; }, listen: f => (listeners.add(f), () => listeners.delete(f)) };
   if (!ON) return;
 
   const sb = window.supabase.createClient(NL_CLOUD.url, NL_CLOUD.key, { auth: { storageKey: 'nl.sb.auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
@@ -107,6 +107,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
   async function loadSchool() {
     if (!user) { school = null; return null; }
     const { data: me } = await sb.from('profiles').select('school_id').eq('id', user.id).maybeSingle();
+    schoolChecked = true;
     if (!me || !me.school_id) { school = null; emit(); return null; }
     const { data } = await sb.from('schools').select('id,code,name,admin').eq('id', me.school_id).maybeSingle();
     school = data ? Object.assign(data, { isAdmin: data.admin === user.id }) : null; emit(); return school;
@@ -171,13 +172,24 @@ bindAccountCard._b = () => {
   on('#czIn', signInSheet);
   on('#czNow', async () => { await SYNC.sync(); await SYNC.push(); toast('Synced'); });
   on('#czOut', () => ask('Sign out?', 'Your data stays on this device. It stops syncing until you sign in again.', 'Sign out', async () => { await SYNC.signOut(); route(); }));
-  on('#czJoin', () => sheet(`<h4>Join your school</h4><p class="muted" style="margin-bottom:10px">Ask the teacher who set it up for the code. It looks like NL-4F2A9.</p>
-    <input type="text" id="czCode" placeholder="NL-…" autocapitalize="characters" autocomplete="off"><button class="btn" id="czJ">${NL.ic('check')} Join</button>`, (el, close) => {
-    $('#czJ', el).onclick = async () => { try { const nm = await SYNC.joinSchool($('#czCode', el).value); close(); toast(`Welcome to ${nm}`); route(); } catch (e) { toast(e.message || "Couldn't join"); } }; }));
+  on('#czJoin', joinSheet);
   on('#czNew', () => sheet(`<h4>Create a school</h4><p class="muted" style="margin-bottom:10px">You become the admin: you see every teacher's progress summary. Teachers see each other's cards only, never each other's data.</p>
     <label class="f">School name</label><input type="text" id="czSn" placeholder="e.g. Next Level Academy"><button class="btn" id="czS">${NL.ic('check')} Create and get the code</button>`, (el, close) => {
     $('#czS', el).onclick = async () => { try { const code = await SYNC.createSchool($('#czSn', el).value); close(); toast(`School created. Code ${code}`); location.hash = '#/teachers'; } catch (e) { toast(e.message || "Couldn't create it"); } }; }));
 };
+function joinSheet() {
+  sheet(`<h4>Join your school</h4><p class="muted" style="margin-bottom:10px">Ask the teacher who set it up for the code. It looks like NL-4F2A9.</p>
+    <input type="text" id="czCode" placeholder="NL-…" autocapitalize="characters" autocomplete="off"><button class="btn" id="czJ">${NL.ic('check')} Join</button>`, (el, close) => {
+    $('#czJ', el).onclick = async () => { try { const nm = await SYNC.joinSchool($('#czCode', el).value); close(); toast(`Welcome to ${nm}`); route(); } catch (e) { toast(e.message || "Couldn't join"); } }; });
+}
+/* Home reminder for a signed-in teacher who isn't in a school yet */
+function joinStripMount() {
+  const el = document.getElementById('czJoinHome'); if (!el || !SYNC.on) return;
+  const paint = () => { const e2 = document.getElementById('czJoinHome'); if (!e2) return true; if (!SYNC.user || !SYNC.schoolChecked) return false;
+    e2.innerHTML = SYNC.school ? '' : `<button class="dz-home cz-jh"><span class="dz-hi">${NL.ic('users')}</span><div><b>Join your school</b><span>Tap and enter your school code to see your colleagues</span></div><span class="dz-chev">›</span></button>`;
+    const b = e2.querySelector('button'); if (b) b.onclick = joinSheet; return true; };
+  if (!paint()) { const off = SYNC.listen(() => { if (paint()) off(); }); }
+}
 function signInSheet() {
   sheet(`<h4>Sign in</h4><p class="muted" style="margin-bottom:10px">Use the same email and password on every device. New here? Type them and tap Create account.</p>
     <label class="f">Email</label><input type="email" id="czE" autocomplete="email" inputmode="email">
@@ -274,6 +286,8 @@ async function renderTeachers() {
 .cz-jlogo{width:72px;height:72px;border-radius:20px;margin:0 auto}
 .cz-join h1{font-size:28px;line-height:1.15;margin:4px 0 0}.cz-join>p{opacity:.8;margin:0}
 .cz-jn{font-size:13px}
+.cz-jh{width:100%;font:inherit;text-align:left;cursor:pointer;border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.cz-jh .dz-hi{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .cz-up{font-size:11px;opacity:.5;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}`;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();
