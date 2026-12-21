@@ -232,7 +232,12 @@ function renderJoin(code) {
   $('#czSkip').onclick = () => localStorage.removeItem('nl.joinCode');
 }
 
-async function renderTeachers() {
+/* the list refreshes itself: when the app comes back to the front, and every minute while the page is open */
+let czTimer = null;
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && location.hash.startsWith('#/teachers')) renderTeachers(true); });
+async function renderTeachers(quiet) {
+  clearInterval(czTimer); czTimer = setInterval(() => { if (location.hash.startsWith('#/teachers') && document.visibilityState === 'visible') renderTeachers(true); else clearInterval(czTimer); }, 60000);
+  if (quiet && app.querySelector('.cz-list')) { /* keep the current list on screen while the new one loads */ } else
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>Loading…</small></h1></div><div class="card muted">Loading your school…</div>`;
   if (!SYNC.on || !SYNC.user) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">Sign in on the More page first. Then join your school with its code.</div>`; return; }
   const sc = await SYNC.loadSchool();
