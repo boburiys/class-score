@@ -120,9 +120,7 @@ function tqTeacher(code) {
   app.querySelectorAll('.tq-mode button').forEach(b => b.onclick = () => { const q = b.dataset.q === '1', s2 = tqState(); s2.quick = q; tqSave(s2);
     app.querySelector('.tq-wrap').classList.toggle('tq-quick', q); app.querySelectorAll('.tq-mode button').forEach(x => x.classList.toggle('on', x === b));
     $('#tqLen').textContent = q ? 'Teacher brief · 30 seconds' : 'Teacher brief · about 2 minutes'; });
-  $('#tqPr').onclick = () => { const h = document.documentElement; h.classList.add('tq-print'); document.title = `Brief ${label(it)} – ${tqPlain(e.t)}`;
-    const done = () => { h.classList.remove('tq-print'); document.title = 'Next Level'; removeEventListener('afterprint', done); };
-    addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60); };
+  $('#tqPr').onclick = () => nlPrint('tq-print', `Brief ${label(it)} – ${tqPlain(e.t)}`);
   $('#tqReady').onclick = () => { const s2 = tqState(); (s2.seen = s2.seen || {})[code] = today(); tqSave(s2); location.hash = `#/ts/${code}/class`; };
 }
 
@@ -173,9 +171,7 @@ function tqHandout(code, it) {
     ${abs.length ? `<h3>${gaps.length ? 2 : 1} · Tick the right one</h3><ol>${abs.map(a => { const o = a.rightFirst ? [tqPlain(a.r), a.w] : [a.w, tqPlain(a.r)]; return `<li>${a.ctx ? `<i class="tq-hctx">${esc(a.ctx)}</i><br>` : ''}<span class="tq-hbox"></span>${esc(o[0])}<br><span class="tq-hbox"></span>${esc(o[1])}</li>`; }).join('')}</ol>` : ''}
     ${bs.length ? `<h3>${1 + !!gaps.length + !!abs.length} · Put the words in order</h3><ol>${bs.map(x => `<li><span class="tq-hw">${x.w.map(esc).join(' / ')}</span><span class="tq-hline"></span></li>`).join('')}</ol>` : ''}
     <h3>Your turn · write two sentences about you</h3><div class="tq-hline"></div><div class="tq-hline"></div>`;
-  document.body.appendChild(el); const h = document.documentElement; h.classList.add('tq-hprint'); document.title = `Handout ${label(it)} – ${tqPlain(e.t)}`;
-  const done = () => { h.classList.remove('tq-hprint'); el.remove(); document.title = 'Next Level'; removeEventListener('afterprint', done); };
-  addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60);
+  nlPrint('tq-hprint', `Handout ${label(it)} – ${tqPlain(e.t)}`, el);
 }
 /* who answers? a random present student of the current group, no repeats until everyone has had a turn (per page visit) */
 function tqPicker() {

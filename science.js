@@ -2,23 +2,30 @@
    A separate page reached from Home. Its lesson data (sci-1/2/3.js) loads only when the page opens.
    Own state in localStorage 'nl.sci' (plan settings, sessions done, skipped lessons). Classes are prefixed sx-. */
 const SX_VERSION = '1.3';
-const SX_SECTIONS = { living: ['The Living World', 145], matter: ['Matter & Energy', 222], earth: ['Earth & Space', 268], body: ['The Human Body', 12] };
-const SX_CHAPTERS = [
+const SX_SCI_SECTIONS = { living: ['The Living World', 145], matter: ['Matter & Energy', 222], earth: ['Earth & Space', 268], body: ['The Human Body', 12] };
+const SX_SCI_CHAPTERS = [
   [1, 'living', 'Activities of Green Plants', 6], [2, 'living', 'Animals Without a Backbone', 18], [3, 'living', 'Animals With a Backbone', 33],
   [5, 'matter', 'Building Blocks of Matter', 46], [6, 'matter', 'Physical Changes in Matter', 56], [7, 'matter', 'Understanding Electricity', 68], [8, 'matter', 'Sources of Energy', 83],
   [10, 'earth', 'Cleaning Up the Earth', 101], [12, 'earth', 'Beyond the Solar System', 113],
   [13, 'body', 'Support and Movement', 130], [14, 'body', 'Transport Systems', 144]].map(([n, s, t, p]) => ({ n, s, t, p }));
+/* the engine runs one book at a time: SXB is the open book; SX_SECTIONS / SX_CHAPTERS / SX point at its parts */
+const SX_BOOKS = {
+  sci: { id: 'sci', r: '#/sci', key: 'nl.sci', name: 'Science', sub: 'Discover · Investigate · Understand', icon: 'bolt', grad: '222 65% 55%,268 55% 50%',
+    files: ['sci-1.js', 'sci-2.js', 'sci-3.js'], L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
+};
+let SXB = SX_BOOKS.sci, SX_SECTIONS = SXB.sections, SX_CHAPTERS = SXB.chapters;
+function sxUse(id) { SXB = SX_BOOKS[id] || SX_BOOKS.sci; SX_SECTIONS = SXB.sections; SX_CHAPTERS = SXB.chapters; SX = SXB.data || null; }
 /* two fixed timetables: Mon/Wed/Fri groups started Wed 16 Dec, Tue/Thu/Sat groups started Tue 15 Dec. Each keeps its own ticks and skips */
 const SX_TRACKS = { mwf: { name: 'Mon / Wed / Fri', from: '2026-12-16', days: [1, 3, 5] }, tts: { name: 'Tue / Thu / Sat', from: '2026-12-15', days: [2, 4, 6] } };
 const SX_TO = '2027-03-01', SX_OFF = ['2027-01-01'];
 const sxGuessTrack = () => { try { const gs = groups(), l = liveState(), g = gs.find(x => l && x.id === l.g) || gs[0]; return g && /(^|[_\s-])(T|Tu|Tue|Tuesday)([_\s-]|$)/i.test(g.name) ? 'tts' : 'mwf'; } catch (e) { return 'mwf'; } };
-function sxRaw() { let r; try { r = JSON.parse(localStorage.getItem('nl.sci')) || {}; } catch (e) { r = {}; }
+function sxRaw() { let r; try { r = JSON.parse(localStorage.getItem(SXB.key)) || {}; } catch (e) { r = {}; }
   if (!r.v2) { const old = r; r = { v2: 1, track: null, mwf: { startAt: old.startAt || '1.1', done: old.done || {}, skip: old.skip || {}, off: old.off || SX_OFF.slice() }, tts: { startAt: '1.1', done: {}, skip: {}, off: SX_OFF.slice() } }; }
   return r; }
 const sxState = () => { const r = sxRaw(), k = r.track || sxGuessTrack(), T = SX_TRACKS[k], t = r[k];
   return { track: k, trackName: T.name, from: T.from, to: SX_TO, days: T.days, off: t.off || [], startAt: t.startAt || '1.1', done: t.done || {}, skip: t.skip || {} }; };
-const sxSave = s => { const r = sxRaw(); r.track = s.track; r[s.track] = { startAt: s.startAt, done: s.done, skip: s.skip, off: s.off }; try { localStorage.setItem('nl.sci', JSON.stringify(r)); } catch (e) {} };
-const sxSetTrack = k => { const r = sxRaw(); r.track = k; try { localStorage.setItem('nl.sci', JSON.stringify(r)); } catch (e) {} };
+const sxSave = s => { const r = sxRaw(); r.track = s.track; r[s.track] = { startAt: s.startAt, done: s.done, skip: s.skip, off: s.off }; try { localStorage.setItem(SXB.key, JSON.stringify(r)); } catch (e) {} };
+const sxSetTrack = k => { const r = sxRaw(); r.track = k; try { localStorage.setItem(SXB.key, JSON.stringify(r)); } catch (e) {} };
 const sxHue = ch => SX_SECTIONS[(SX_CHAPTERS.find(c => c.n === ch) || SX_CHAPTERS[0]).s][1];
 const sxCh = code => parseInt(String(code).replace(/^R/, ''), 10);
 
@@ -26,21 +33,21 @@ const sxCh = code => parseInt(String(code).replace(/^R/, ''), 10);
 let SX = null;
 function sxLoad() {
   if (SX) return Promise.resolve(SX);
-  if (window.SCI_L && window.SCI_L.length >= 62) return Promise.resolve(sxBuild());
-  return Promise.all(['sci-1.js', 'sci-2.js', 'sci-3.js'].map(src => new Promise((ok, no) => {
+  if (window[SXB.L] && window[SXB.L].length >= SXB.n) return Promise.resolve(sxBuild());
+  return Promise.all(SXB.files.map(src => new Promise((ok, no) => {
     if (document.querySelector(`script[data-sx="${src}"]`)) return ok();
     const s = document.createElement('script'); s.src = src; s.dataset.sx = src; s.onload = ok; s.onerror = no; document.head.appendChild(s);
   }))).then(sxBuild);
 }
 function sxBuild() {
-  const L = window.SCI_L.slice().sort((a, b) => sxCh(a.c) - sxCh(b.c) || parseFloat(a.c.split('.')[1]) - parseFloat(b.c.split('.')[1]));
+  const L = window[SXB.L].slice().sort((a, b) => sxCh(a.c) - sxCh(b.c) || parseFloat(a.c.split('.')[1]) - parseFloat(b.c.split('.')[1]));
   const units = [];
   SX_CHAPTERS.forEach(ch => {
     L.filter(l => sxCh(l.c) === ch.n).forEach(l => units.push({ ...l, ch: ch.n, kind: 'lesson' }));
-    const r = (window.SCI_REVIEW || {})[ch.n]; if (r) units.push({ c: 'R' + ch.n, t: `Chapter ${ch.n} review`, p: r.p, ideas: r.ideas, ch: ch.n, kind: 'review' });
+    const r = (window[SXB.R] || {})[ch.n]; if (r) units.push({ c: 'R' + ch.n, t: `Chapter ${ch.n} review`, p: r.p, ideas: r.ideas, ch: ch.n, kind: 'review' });
   });
   units.forEach((u, i) => { const nx = units[i + 1]; u.w = Math.max(1, Math.min(4, (nx && nx.p > u.p ? nx.p : u.p + 2) - u.p)); if (u.kind === 'review') u.w = 1.5; });
-  SX = { units, by: Object.fromEntries(units.map(u => [u.c, u])) };
+  SX = SXB.data = { units, by: Object.fromEntries(units.map(u => [u.c, u])) };
   return SX;
 }
 
@@ -75,45 +82,50 @@ function sxNext(plan, st) { const t = sxISO(new Date()); return plan.sessions.fi
 
 /* ---- Home card (sync: works before the data is loaded, from the saved state only) ---- */
 function sciHomeHTML() {
-  const st = sxState(), dates = sxDates(st), t = sxISO(new Date()), left = dates.filter(d => d >= t && !st.done[d]).length, done = dates.filter(d => st.done[d]).length;
-  const pct = dates.length ? Math.round(done / dates.length * 100) : 0;
-  return `<a class="sx-home" href="#/sci"><span class="sx-hic">${NL.ic('bolt')}</span><span class="sx-ht"><b>Science</b><small>${left} classes left to ${new Date(st.to + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${pct}% done</small></span><span class="sx-hbar"><i style="width:${pct}%"></i></span><span class="sx-go">›</span></a>`;
+  const was = SXB.id, out = Object.keys(SX_BOOKS).map(id => { sxUse(id);
+    const st = sxState(), dates = sxDates(st), t = sxISO(new Date()), left = dates.filter(d => d >= t && !st.done[d]).length, done = dates.filter(d => st.done[d]).length;
+    const pct = dates.length ? Math.round(done / dates.length * 100) : 0, [g1, g2] = SXB.grad.split(',');
+    return `<a class="sx-home" href="${SXB.r}" style="--g1:hsl(${g1});--g2:hsl(${g2})"><span class="sx-hic">${NL.ic(SXB.icon)}</span><span class="sx-ht"><b>${esc(SXB.name)}</b><small>${left} classes left to ${new Date(st.to + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${pct}% done</small></span><span class="sx-hbar"><i style="width:${pct}%"></i></span><span class="sx-go">›</span></a>`; }).join('');
+  sxUse(was); return out;
 }
 
 /* ---- entry ---- */
-function renderSci(arg, sub) {
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Science<small>Loading the book…</small></h1></div>`;
+function renderSci(arg, sub, book) {
+  sxUse(book || 'sci');
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}<small>Loading the book…</small></h1></div>`;
   sxLoad().then(() => {
     if (!arg) return sxIndex();
     if (arg === 'plan') return sxPlanPage();
-    if (!SX.by[arg]) { location.hash = '#/sci'; return; }
+    if (!SX.by[arg]) { location.hash = SXB.r; return; }
     if (sub === 'show') return sxShow(arg);
     return SX.by[arg].kind === 'review' ? sxReview(arg) : sxLesson(arg);
-  }).catch(() => { app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Science</h1></div><div class="card"><p>The science book could not load. Check the connection and try again.</p></div>`; });
+  }).catch(() => { app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}</h1></div><div class="card"><p>The book could not load. Check the connection and try again.</p></div>`; });
 }
 
 function sxIndex() {
   const st = sxState(), plan = sxPlan(st), nx = sxNext(plan, st), t = sxISO(new Date());
   const doneN = plan.sessions.filter(s => st.done[s.date]).length, total = plan.sessions.length;
   const code = nx && nx.items[0] && nx.items[0].c, u = code && SX.by[code];
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Science<small>Discover · Investigate · Understand</small></h1><a class="ibtn" href="#/sci/plan" aria-label="Plan">${NL.ic('cal')}</a></div>
-    ${u ? `<a class="sx-next" href="#/sci/${code}" style="--sh:${sxHue(u.ch)}"><span class="sx-k">${nx.date === t ? 'Today' : 'Next class · ' + sxPretty(nx.date)}</span>
+  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}<small>${esc(SXB.sub)}</small></h1><a class="ibtn" href="${SXB.r}/plan" aria-label="Plan">${NL.ic('cal')}</a></div>
+    ${u ? `<a class="sx-next" href="${SXB.r}/${code}" style="--sh:${sxHue(u.ch)}"><span class="sx-k">${nx.date === t ? 'Today' : 'Next class · ' + sxPretty(nx.date)}</span>
       <b>${nx.items.map(i => esc(i.c.startsWith('R') ? 'Review ' + i.c.slice(1) : i.c)).join(' + ')}</b><span class="sx-nt">${nx.items.map(i => esc(SX.by[i.c].t) + (i.part ? ` (part ${i.part})` : '')).join(' · ')}</span></a>` : ''}
-    <a class="sx-plan" href="#/sci/plan"><div class="sx-pr"><b>${total - doneN}</b> classes left <span>of ${total} · ${esc(st.trackName)} · until 1 March</span></div>
+    <a class="sx-plan" href="${SXB.r}/plan"><div class="sx-pr"><b>${total - doneN}</b> classes left <span>of ${total} · ${esc(st.trackName)} · until 1 March</span></div>
       <div class="sx-pbar">${plan.sessions.map(s => `<i class="${st.done[s.date] ? 'd' : s.date < t ? 'm' : ''}${nx && s.date === nx.date ? ' n' : ''}"></i>`).join('')}</div>
-      <div class="sx-pr2">${plan.units.length} book parts · about ${plan.perLesson.toFixed(1)} per class</div></a>
+      <div class="sx-pr2">${plan.units.length} ${SXB.part}s · about ${plan.perLesson.toFixed(1)} per class</div></a>
+    ${(() => { const W = nx && sxWeeks(plan).find(w => w.sessions.some(s => s.date === nx.date)); return W ? `<button class="btn ghost sx-wkb" id="sxWkB" data-wk="${W.n - 1}">${NL.ic('print')} Week ${W.n} worksheet · ${W.codes.length} ${SXB.part}${W.codes.length > 1 ? 's' : ''}</button>` : ''; })()}
     ${Object.entries(SX_SECTIONS).map(([k, [name, h]]) => `<h3 style="--sh:${h}" class="sx-sec">${esc(name)}</h3>
       ${SX_CHAPTERS.filter(c => c.s === k).map(ch => `<div class="card sx-ch" style="--sh:${h}"><div class="sx-cht"><span>Ch ${ch.n}</span><b>${esc(ch.t)}</b></div>
-        <div class="sx-ls">${SX.units.filter(x => x.ch === ch.n).map(x => `<a href="#/sci/${x.c}" class="${x.kind}${st.skip[x.c] ? ' skip' : ''}"><span>${x.kind === 'review' ? 'R' : esc(x.c)}</span>${esc(x.kind === 'review' ? 'Review' : x.t)}</a>`).join('')}</div></div>`).join('')}`).join('')}
-    <button class="tq-fbk" onclick="NLFB.open('sci', 1)">${NL.ic('chat')}Give feedback on Science</button>`;
+        <div class="sx-ls">${SX.units.filter(x => x.ch === ch.n).map(x => `<a href="${SXB.r}/${x.c}" class="${x.kind}${st.skip[x.c] ? ' skip' : ''}"><span>${x.kind === 'review' ? 'R' : esc(x.c)}</span>${esc(x.kind === 'review' ? 'Review' : x.t)}</a>`).join('')}</div></div>`).join('')}`).join('')}
+    <button class="tq-fbk" onclick="NLFB.open('${SXB.id}', 1)">${NL.ic('chat')}Give feedback on ${esc(SXB.name)}</button>`;
+  const wb = $('#sxWkB'); if (wb) wb.onclick = () => sxWeekPrint(sxWeeks(plan)[+wb.dataset.wk]);
 }
 
 /* ---- the plan page: settings + every class with its book parts ---- */
 function sxPlanPage() {
   const st = sxState(), plan = sxPlan(st), t = sxISO(new Date()), nx = sxNext(plan, st);
-  const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], WK = sxWeeks(plan);
   let wk = '';
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/sci" aria-label="Back">‹</a><h1>Plan to 1 March<small>${plan.sessions.length} classes · ${plan.units.length} book parts</small></h1><button class="ibtn" id="sxPrP" aria-label="Print the plan">${NL.ic('print')}</button></div>
+  app.innerHTML = `<div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>Plan to 1 March<small>${plan.sessions.length} classes · ${plan.units.length} book parts</small></h1><button class="ibtn" id="sxPrP" aria-label="Print the plan">${NL.ic('print')}</button></div>
     <div class="card sx-set">
       <label>Timetable<span class="sx-days sx-trk">${Object.entries(SX_TRACKS).map(([k, T]) => `<button data-k="${k}" class="${st.track === k ? 'on' : ''}">${T.name.replace(/ \/ /g, '/')}</button>`).join('')}</span></label>
       <label>Start from<select id="sxFrom">${SX.units.map(u => `<option value="${u.c}"${u.c === st.startAt ? ' selected' : ''}>${esc(u.kind === 'review' ? 'Ch ' + u.ch + ' review' : u.c + ' ' + u.t)}</option>`).join('')}</select></label>
@@ -121,10 +133,10 @@ function sxPlanPage() {
       <p class="sx-why">${plan.sessions.length} classes = every ${st.days.map(d => dn[d]).join(' / ')} from ${sxPretty(st.from)} (fixed first class) to the end of February${(st.off || []).length ? `, minus ${st.off.length} day${st.off.length > 1 ? 's' : ''} off` : ''}. Longer lessons get more time; tap a book part below to skip it.</p>
     </div>
     <div class="sx-sess">${plan.sessions.map((s, k) => {
-      const w = new Date(s.date + 'T12:00'), mon = new Date(w); mon.setDate(w.getDate() - ((w.getDay() + 6) % 7)); const wkKey = sxISO(mon);
-      const head = wkKey !== wk ? (wk = wkKey, `<div class="sx-wk">Week of ${sxPretty(wkKey)}</div>`) : '';
+      const wkKey = sxMon(s.date), W = WK.find(x => x.mon === wkKey);
+      const head = wkKey !== wk ? (wk = wkKey, `<div class="sx-wk"><span>Week ${W.n} · ${sxPretty(wkKey)}</span><button class="sx-wkp" data-wk="${W.n - 1}">${NL.ic('print')}Worksheet</button></div>`) : '';
       return head + `<div class="sx-s${st.done[s.date] ? ' done' : ''}${nx && s.date === nx.date ? ' next' : ''}${s.date < t && !st.done[s.date] ? ' late' : ''}"><button class="sx-tick" data-date="${s.date}" aria-label="Mark done">${NL.ic('check')}</button>
-        <span class="sx-dt"><b>${k + 1}</b>${sxPretty(s.date)}</span><span class="sx-its">${s.items.map(i => { const u = SX.by[i.c]; return `<a href="#/sci/${i.c}" style="--sh:${sxHue(u.ch)}"><i>${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</i>${esc(u.kind === 'review' ? 'Review' : u.t)}${i.part ? ` <small>${i.part}</small>` : ''}</a>`; }).join('') || '<em>catch-up / test</em>'}</span></div>`;
+        <span class="sx-dt"><b>${k + 1}</b>${sxPretty(s.date)}</span><span class="sx-its">${s.items.map(i => { const u = SX.by[i.c]; return `<a href="${SXB.r}/${i.c}" style="--sh:${sxHue(u.ch)}"><i>${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</i>${esc(u.kind === 'review' ? 'Review' : u.t)}${i.part ? ` <small>${i.part}</small>` : ''}</a>`; }).join('') || '<em>catch-up / test</em>'}</span></div>`;
     }).join('')}</div>
     <h3>Skip book parts</h3><div class="card sx-skip">${SX.units.slice(Math.max(0, SX.units.findIndex(u => u.c === st.startAt))).map(u => `<button data-c="${u.c}" class="${st.skip[u.c] ? 'off' : ''}">${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</button>`).join('')}</div>`;
   const re = fn => { const s2 = sxState(); fn(s2); sxSave(s2); sxPlanPage(); };
@@ -133,7 +145,8 @@ function sxPlanPage() {
   $('#sxOff').onchange = e => re(s => { s.off = e.target.value.split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)); });
   app.querySelectorAll('.sx-tick').forEach(b => b.onclick = () => re(s => { const d = b.dataset.date; if (s.done[d]) delete s.done[d]; else s.done[d] = 1; }));
   app.querySelectorAll('.sx-skip button').forEach(b => b.onclick = () => re(s => { const c = b.dataset.c; if (s.skip[c]) delete s.skip[c]; else s.skip[c] = 1; }));
-  $('#sxPrP').onclick = () => sxPrint('sx-planprint', 'Science plan to 1 March');
+  app.querySelectorAll('.sx-wkp').forEach(b => b.onclick = () => sxWeekPrint(WK[+b.dataset.wk]));
+  $('#sxPrP').onclick = () => sxPrint('sx-planprint', `${SXB.name} plan to 1 March`);
 }
 
 /* ---- visuals: one renderer per diagram type, all drawn from the lesson data ---- */
@@ -198,26 +211,26 @@ function sxLesson(code) {
   const u = SX.by[code], st = sxState(), plan = sxPlan(st), ses = plan.sessions.find(s => s.items.some(i => i.c === code));
   const i = SX.units.indexOf(u), prev = SX.units[i - 1], next = SX.units[i + 1];
   const sec = (ic, t, body, cls = '') => body ? `<section class="sx-blk ${cls}"><h4>${NL.ic(ic)}${t}</h4>${body}</section>` : '';
-  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="#/sci" aria-label="Back">‹</a><h1>${esc(u.c)}<small>Book p. ${u.p}${ses ? ' · class on ' + sxPretty(ses.date) : ''}</small></h1><button class="ibtn" id="sxWs" aria-label="Print a worksheet">${NL.ic('print')}</button></div>
+  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>${esc(u.c)}<small>Book p. ${u.p}${ses ? ' · class on ' + sxPretty(ses.date) : ''}</small></h1>${sxWeekOf(plan, code) ? `<button class="ibtn" id="sxWs" aria-label="Print this week's worksheet">${NL.ic('print')}</button>` : ''}</div>
     <div class="sx-hero"><span class="sx-k">Chapter ${u.ch} · ${esc((SX_CHAPTERS.find(c => c.n === u.ch) || {}).t || '')}</span><h2>${esc(u.t)}</h2><p class="sx-q">${esc(u.q)}</p><p class="sx-big">${esc(u.big)}</p></div>
-    <a class="btn sx-showb" href="#/sci/${code}/show">${NL.ic('screens')} Show it to the class</a>
+    <a class="btn sx-showb" href="${SXB.r}/${code}/show">${NL.ic('screens')} Show it to the class</a>
     ${sxVis(u.vis)}${u.formula ? `<div class="sx-formula">${esc(u.formula)}</div>` : ''}
     ${sec('book', 'Key words', `<div class="sx-kw">${u.kw.map(([w, d]) => `<div><b>${esc(w)}</b><span>${esc(d)}</span></div>`).join('')}</div>`)}
     ${sec('bulb', 'Explain the hard part', (u.hard || []).map(([h, x]) => `<div class="sx-hard"><b>${esc(h)}</b><p>${esc(x)}</p></div>`).join(''))}
     ${sec('chat', 'Talk about it', `<ol class="sx-talk">${(u.talk || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`)}
     ${sec('help', 'Checkpoint · tap for the answer', `<div class="sx-chk">${(u.check || []).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`)}
     ${u.dyk ? sec('star', 'Did you know?', `<p>${esc(u.dyk)}</p>`) : ''}
-    <div class="sx-nav">${prev ? `<a href="#/sci/${prev.c}">‹ ${esc(prev.kind === 'review' ? 'Review ' + prev.ch : prev.c + ' ' + prev.t)}</a>` : '<span></span>'}${next ? `<a href="#/sci/${next.c}">${esc(next.kind === 'review' ? 'Review ' + next.ch : next.c + ' ' + next.t)} ›</a>` : '<span></span>'}</div></div>`;
-  $('#sxWs').onclick = () => sxWorksheet([code], `${u.c} ${u.t}`);
+    <div class="sx-nav">${prev ? `<a href="${SXB.r}/${prev.c}">‹ ${esc(prev.kind === 'review' ? 'Review ' + prev.ch : prev.c + ' ' + prev.t)}</a>` : '<span></span>'}${next ? `<a href="${SXB.r}/${next.c}">${esc(next.kind === 'review' ? 'Review ' + next.ch : next.c + ' ' + next.t)} ›</a>` : '<span></span>'}</div></div>`;
+  const wk = sxWeekOf(plan, code); if (wk) $('#sxWs').onclick = () => sxWeekPrint(wk);
 }
 
 /* ---- a chapter review: ideas to remember + a mixed quiz from its lessons ---- */
 function sxReview(code) {
   const u = SX.by[code], ls = SX.units.filter(x => x.ch === u.ch && x.kind === 'lesson'), ch = SX_CHAPTERS.find(c => c.n === u.ch);
-  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="#/sci" aria-label="Back">‹</a><h1>Chapter ${u.ch} review<small>${esc(ch.t)} · book p. ${u.p}</small></h1><button class="ibtn" id="sxWs" aria-label="Print the chapter test">${NL.ic('print')}</button></div>
-    <a class="btn sx-showb" href="#/sci/${code}/show">${NL.ic('screens')} Review it with the class</a>
+  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>Chapter ${u.ch} review<small>${esc(ch.t)} · book p. ${u.p}</small></h1><button class="ibtn" id="sxWs" aria-label="Print the chapter test">${NL.ic('print')}</button></div>
+    <a class="btn sx-showb" href="${SXB.r}/${code}/show">${NL.ic('screens')} Review it with the class</a>
     <section class="sx-blk"><h4>${NL.ic('check')}Ideas to remember</h4><ul class="sx-ideas">${u.ideas.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
-    <section class="sx-blk"><h4>${NL.ic('layers')}The chapter in pictures</h4><div class="sx-minis">${ls.map(l => `<a href="#/sci/${l.c}" class="sx-mini"><span>${esc(l.c)} ${esc(l.t)}</span>${sxVis(l.vis)}</a>`).join('')}</div></section>
+    <section class="sx-blk"><h4>${NL.ic('layers')}The chapter in pictures</h4><div class="sx-minis">${ls.map(l => `<a href="${SXB.r}/${l.c}" class="sx-mini"><span>${esc(l.c)} ${esc(l.t)}</span>${sxVis(l.vis)}</a>`).join('')}</div></section>
     <section class="sx-blk"><h4>${NL.ic('help')}Quick quiz · tap for the answer</h4><div class="sx-chk">${ls.map(l => (l.check || [])[0]).filter(Boolean).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>
     <a class="btn" id="sxWs2">${NL.ic('print')} Print the chapter test (with answer key)</a></div>`;
   const pr = () => sxWorksheet(ls.map(l => l.c), `Chapter ${u.ch}: ${ch.t}`, true);
@@ -248,7 +261,7 @@ function sxShow(code) {
 function sxStage(code, u, S) {
   let i = 0;
   document.documentElement.classList.add('tq-full');
-  app.innerHTML = `<div class="tq-stage sx-stage" style="--tqz:${tqZoom()};--uh:${sxHue(u.ch)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="#/sci/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}" role="button" tabindex="-1" aria-label="Slide ${k + 1} of ${S.length}"></i>`).join('')}</div></div>
+  app.innerHTML = `<div class="tq-stage sx-stage" style="--tqz:${tqZoom()};--uh:${sxHue(u.ch)}"><div class="tq-bar"><button class="tq-hp tq-zb" aria-label="Text size">Aa</button><a class="tq-x" href="${SXB.r}/${code}" aria-label="Close">×</a><div class="tq-dots">${S.map((_, k) => `<i data-k="${k}" role="button" tabindex="-1" aria-label="Slide ${k + 1} of ${S.length}"></i>`).join('')}</div></div>
     <div class="tq-slide" id="tqSl" role="region" aria-live="polite" aria-label="Slide"></div><div class="tq-ctl"><button class="tq-b" id="tqP" aria-label="Back">‹</button><button class="tq-b tq-n" id="tqN" aria-label="Next">›</button></div></div>`;
   const show = () => { $('#tqSl').innerHTML = `<div class="tq-s">${S[i]}</div>`; app.querySelectorAll('.tq-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
     app.querySelectorAll('.tq-rev').forEach(b => b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; b.nextElementSibling.tabIndex = -1; b.nextElementSibling.focus({ preventScroll: true }); }); };
@@ -261,10 +274,64 @@ function sxStage(code, u, S) {
   sl.addEventListener('pointerup', ev => { if (x0 == null || ev.target.closest('button,a,summary')) { x0 = null; return; } const dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); });
   const key = ev => { if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') go(-1);
-    else if (ev.key === 'Home') { i = 0; show(); } else if (ev.key === 'End') { i = S.length - 1; show(); } else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `#/sci/${code}`; } };
+    else if (ev.key === 'Home') { i = 0; show(); } else if (ev.key === 'End') { i = S.length - 1; show(); } else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); location.hash = `${SXB.r}/${code}`; } };
   addEventListener('keydown', key, true);
   const prevC = pageCleanup; pageCleanup = () => { removeEventListener('keydown', key, true); document.documentElement.classList.remove('tq-full'); prevC && prevC(); };
   show();
+}
+
+/* ---- weekly worksheets: one per week of classes (3 lessons), built from a summary of what the week taught ---- */
+const sxMon = iso => { const w = new Date(iso + 'T12:00'); w.setDate(w.getDate() - ((w.getDay() + 6) % 7)); return sxISO(w); };
+function sxWeeks(plan) {
+  const W = []; plan.sessions.forEach((s, k) => { const m = sxMon(s.date); let w = W[W.length - 1]; if (!w || w.mon !== m) W.push(w = { mon: m, n: W.length + 1, sessions: [], first: k }); w.sessions.push(s); });
+  W.forEach(w => { const seen = new Set(); w.codes = w.sessions.flatMap(s => s.items.map(i => i.c)).filter(c => !seen.has(c) && seen.add(c)); });
+  return W;
+}
+const sxWeekOf = (plan, code) => sxWeeks(plan).find(w => w.codes.includes(code));
+const sxLetters = 'abcdefghijklmnop';
+function sxWeekSheet(w, lvl = 0) {
+  /* lessons of the week; a week of only reviews uses the reviewed chapter's lessons */
+  let ls = w.codes.map(c => SX.by[c]).filter(u => u && u.kind === 'lesson');
+  if (!ls.length) ls = w.codes.map(c => SX.by[c]).filter(Boolean).flatMap(r => SX.units.filter(x => x.ch === r.ch && x.kind === 'lesson'));
+  ls = ls.slice(0, 9);
+  const seed = SXB.id + w.mon, rr = (get, max) => { const out = []; for (let k = 0; out.length < max && k < 6; k++) ls.forEach(l => { const a = get(l) || []; if (a[k] != null && out.length < max) out.push(a[k]); }); return out; };
+  /* 1. the week in short: each lesson's big idea, with one key word taken out */
+  const sum = ls.map(l => { const k = (l.kw || []).find(k => new RegExp(`\\b${k[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(l.big));
+    if (!k) { const f = (l.fill || [])[0]; if (f && f.includes('|') && f.includes('___')) { const [q, a] = f.split('|'), at = q.indexOf('___'); return { txt: q.slice(0, at) + a + q.slice(at + 3), gap: a, at }; } return { txt: l.big, gap: null }; } const m = new RegExp(`\\b${k[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').exec(l.big); return { txt: l.big, gap: m[0], at: m.index }; });
+  const gaps = sum.filter(x => x.gap), bank = sxShuffle(gaps.map(x => x.gap.toLowerCase()), seed + 'b');
+  const kwUsed = new Set(gaps.map(x => x.gap.toLowerCase()));
+  const L = [[7, 5, 3, 1, 1], [6, 5, 3, 1, 0], [6, 4, 2, 1, 0], [5, 4, 2, 0, 0], [4, 3, 2, 0, 0], [3, 3, 1, 0, 0]][Math.min(lvl, 5)], kw = rr(l => (l.kw || []).filter(k => !kwUsed.has(k[0].toLowerCase())), L[0]), defs = sxShuffle(kw.map((k, i) => [k[1], i]), seed);
+  const tf = rr(l => l.tf, L[1]), qs = rr(l => l.check, L[2]);
+  const vl = L[3] && ls.find(l => { const n = sxVisLabels(l.vis).length; return l.vis.type !== 'compare' && n >= 3 && n <= 7; }), labels = vl ? sxVisLabels(vl.vis) : [];
+  const talk = L[4] && (ls.find(l => (l.talk || []).length) || {}).talk;
+  let n = 0, g = 0; const H = t => `<h3>${++n} · ${t}</h3>`;
+  const title = `Week ${w.n} · ${ls.length === 1 ? ls[0].c : ls[0].c + '–' + ls[ls.length - 1].c}`, dates = `${sxPretty(w.sessions[0].date)} – ${sxPretty(w.sessions[w.sessions.length - 1].date)}`;
+  const sheet = `<div class="sx-ws"><header><div><span>${esc(SXB.name)} · Weekly worksheet · ${esc(dates)}</span><h1>${esc(title)}</h1></div><p>Name ______________________<br>Class ________ Date __________</p></header>
+    ${H('The week in short: fill the gaps with the words in the box')}<div class="sx-wbank">${bank.map(esc).join(' · ')}</div>
+    <div class="sx-sum">${sum.map(x => x.gap ? `${esc(x.txt.slice(0, x.at))}<span class="sx-gap sx-gn"><i>${++g}</i></span>${esc(x.txt.slice(x.at + x.gap.length))}` : esc(x.txt)).join(' ')}</div>
+    ${labels.length ? `${H(`Label the picture: ${esc(vl.t)}`)}<div class="sx-wbank">${sxShuffle(labels, seed + 'v').map(esc).join(' · ')}</div>${sxVis(vl.vis, true)}` : ''}
+    ${kw.length ? `${H('Match each word to its meaning')}<div class="sx-match"><ol>${kw.map(k => `<li>${esc(k[0])} <span class="sx-box"></span></li>`).join('')}</ol><ol type="a">${defs.map(d => `<li>${esc(d[0])}</li>`).join('')}</ol></div>` : ''}
+    ${tf.length ? `${H('True or false? Circle T or F')}<ol>${tf.map(t => `<li>${esc(t[0])} <span class="sx-tf">T &nbsp; F</span></li>`).join('')}</ol>` : ''}
+    ${qs.length ? `${H('Answer the questions')}<ol class="sx-lines">${qs.map(q => `<li>${esc(q[0])}<span class="sx-wl"></span></li>`).join('')}</ol>` : ''}
+    ${talk ? `${H('Think and write')}<p>${esc(talk[0])}</p><span class="sx-wl"></span><span class="sx-wl"></span>` : ''}</div>`;
+  const key = [];
+  if (gaps.length) key.push(`<b>The week in short:</b> ${gaps.map((x, i) => `${i + 1} ${esc(x.gap.toLowerCase())}`).join(' · ')}`);
+  if (labels.length) key.push(`<b>Label:</b> ${labels.map((x, k) => `${k + 1} ${esc(x)}`).join(' · ')}`);
+  if (kw.length) key.push(`<b>Match:</b> ${kw.map((k, i) => `${i + 1}${sxLetters[defs.findIndex(d => d[1] === i)]}`).join(' · ')}`);
+  if (tf.length) key.push(`<b>True/false:</b> ${tf.map((t, i) => `${i + 1} ${t[1] ? 'T' : 'F'}`).join(' · ')}`);
+  if (qs.length) key.push(`<b>Questions:</b> ${qs.map((q, i) => `${i + 1} ${esc(q[1])}`).join(' · ')}`);
+  key.push(`<b>Lessons this week:</b> ${ls.map(l => `${esc(l.c)} ${esc(l.t)}`).join(' · ')}`);
+  return { title, html: sheet + `<div class="sx-ws sx-key"><h1>Answer key · ${esc(title)}</h1>${key.map(k => `<p>${k}</p>`).join('')}</div>` };
+}
+/* build at the fullest level that fits one A4 page: measure the sheet off screen, then drop items until it fits */
+const SX_PAGE_MM = 268, SX_PAGE_CSS = '<style>@page{size:A4;margin:9mm 8mm}</style>';   // the page margin lives inside the sheet, so it goes away with it
+function sxWeekPrint(w) {
+  const el = document.createElement('div'); el.id = 'sxPrintEl'; el.className = 'sx-print sx-measure';
+  el.style.setProperty('--sh', sxHue((SX.by[w.codes[0]] || {}).ch || SX_CHAPTERS[0].n)); document.body.appendChild(el);
+  const mm = el.getBoundingClientRect().width / 184; let r;
+  for (let lvl = 0; lvl < 6; lvl++) { r = sxWeekSheet(w, lvl); el.innerHTML = r.html; if (el.querySelector('.sx-ws').offsetHeight / mm <= SX_PAGE_MM) break; }
+  el.classList.remove('sx-measure'); el.remove(); el.insertAdjacentHTML('afterbegin', SX_PAGE_CSS);
+  sxPrint(null, `Worksheet – ${SXB.name} ${r.title}`, el);
 }
 
 /* ---- worksheets: one or more lessons; answer key on its own page ---- */
@@ -277,7 +344,7 @@ function sxWorksheet(codes, title, chapter) {
   const tf = ls.flatMap(l => l.tf || []).slice(0, chapter ? 8 : 4), qs = ls.flatMap(l => (l.check || []).slice(0, chapter ? 1 : 3));
   const v = !chapter && ls[0].vis, labels = sxVisLabels(v), talk = !chapter && (ls[0].talk || [])[0];
   let n = 0; const H = t => `<h3>${++n} · ${t}</h3>`;
-  const sheet = `<div class="sx-ws"><header><div><span>Science · ${esc(chapter ? 'Chapter test' : 'Worksheet')}</span><h1>${esc(title)}</h1></div><p>Name ______________________<br>Class ________ Date __________</p></header>
+  const sheet = `<div class="sx-ws"><header><div><span>${esc(SXB.name)} · ${esc(chapter ? 'Chapter test' : 'Worksheet')}</span><h1>${esc(title)}</h1></div><p>Name ______________________<br>Class ________ Date __________</p></header>
     ${labels.length ? `${H('Label the picture: use the words in the box')}<div class="sx-wbank">${sxShuffle(labels, title + 'v').map(esc).join(' · ')}</div>${sxVis(v, true)}` : ''}
     ${kw.length ? `${H('Match each word to its meaning')}<div class="sx-match"><ol>${kw.map(k => `<li>${esc(k[0])} <span class="sx-box"></span></li>`).join('')}</ol><ol type="a">${defs.map(d => `<li>${esc(d[0])}</li>`).join('')}</ol></div>` : ''}
     ${fills.length ? `${H('Complete the sentences')}<div class="sx-wbank">${bank.map(esc).join(' · ')}</div><ol>${fills.map(f => `<li>${esc(f[0]).replace('___', '<span class="sx-gap"></span>')}</li>`).join('')}</ol>` : ''}
@@ -285,24 +352,33 @@ function sxWorksheet(codes, title, chapter) {
     ${qs.length ? `${H('Answer the questions')}<ol class="sx-lines">${qs.map(q => `<li>${esc(q[0])}<span class="sx-wl"></span><span class="sx-wl"></span></li>`).join('')}</ol>` : ''}
     ${talk ? `${H('Think and write')}<p>${esc(talk)}</p><span class="sx-wl"></span><span class="sx-wl"></span>` : ''}</div>`;
   if (labels.length) key.push(`<b>Label:</b> ${labels.map((x, k) => `${k + 1} ${esc(x)}`).join(' · ')}`);
-  if (kw.length) key.push(`<b>Match:</b> ${kw.map((k, i) => `${i + 1}${'abcdefghij'[defs.findIndex(d => d[1] === i)]}`).join(' · ')}`);
+  if (kw.length) key.push(`<b>Match:</b> ${kw.map((k, i) => `${i + 1}${sxLetters[defs.findIndex(d => d[1] === i)]}`).join(' · ')}`);
   if (fills.length) key.push(`<b>Complete:</b> ${fills.map((f, i) => `${i + 1} ${esc(f[1])}`).join(' · ')}`);
   if (tf.length) key.push(`<b>True/false:</b> ${tf.map((t, i) => `${i + 1} ${t[1] ? 'T' : 'F'}`).join(' · ')}`);
   if (qs.length) key.push(`<b>Questions:</b> ${qs.map((q, i) => `${i + 1} ${esc(q[1])}`).join(' · ')}`);
   const el = document.createElement('div'); el.id = 'sxPrintEl'; el.className = 'sx-print'; el.style.setProperty('--sh', sxHue(ls[0].ch));
-  el.innerHTML = sheet + `<div class="sx-ws sx-key"><h1>Answer key · ${esc(title)}</h1>${key.map(k => `<p>${k}</p>`).join('')}</div>`;
-  document.body.appendChild(el); sxPrint(null, chapter ? `Chapter test – ${title}` : `Worksheet – ${title}`, el);
+  el.innerHTML = SX_PAGE_CSS + sheet + `<div class="sx-ws sx-key"><h1>Answer key · ${esc(title)}</h1>${key.map(k => `<p>${k}</p>`).join('')}</div>`;
+  sxPrint(null, chapter ? `Chapter test – ${title}` : `Worksheet – ${title}`, el);
 }
-function sxPrint(cls, title, el) {
-  const h = document.documentElement; h.classList.add(el ? 'sx-pon' : 'sx-pplan'); document.title = title;
-  const done = () => { h.classList.remove('sx-pon', 'sx-pplan'); el && el.remove(); document.title = 'Next Level'; removeEventListener('afterprint', done); };
-  addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60);
+/* print helper shared with Test Studio. iPhone/iPad Safari returns from window.print() at once, so cleaning up on a timer
+   removed the sheet before it was captured (blank or app-page prints). Now: print straight from the tap, and clean up
+   only after printing (afterprint), or when the teacher next taps or leaves the page. */
+function nlPrint(cls, title, el) {
+  const h = document.documentElement; nlPrint.done && nlPrint.done();
+  if (el) document.body.appendChild(el); h.classList.add(cls); document.title = title;
+  let armed = false;
+  const done = () => { h.classList.remove(cls); el && el.remove(); document.title = 'Next Level'; removeEventListener('afterprint', done); removeEventListener('hashchange', done); removeEventListener('pointerdown', tap, true); nlPrint.done = null; };
+  const tap = () => { if (armed) done(); };
+  nlPrint.done = done; addEventListener('afterprint', done); addEventListener('hashchange', done);
+  setTimeout(() => { armed = true; addEventListener('pointerdown', tap, true); }, 800);
+  window.print();
 }
+function sxPrint(cls, title, el) { nlPrint(el ? 'sx-pon' : 'sx-pplan', title, el); }
 
 (function () {
   const css = `
 .sx-home{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;margin:10px 0;background:var(--card);color:inherit;text-decoration:none;position:relative;overflow:hidden}
-.sx-hic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:linear-gradient(140deg,hsl(222 65% 55%),hsl(268 55% 50%));color:#fff}
+.sx-hic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:linear-gradient(140deg,var(--g1,hsl(222 65% 55%)),var(--g2,hsl(268 55% 50%)));color:#fff}
 .sx-hic svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sx-ht{flex:1;min-width:0;display:flex;flex-direction:column}.sx-ht b{font-size:15px}.sx-ht small{font-size:12.5px;opacity:.65}
 .sx-hbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--line)}.sx-hbar i{display:block;height:100%;background:hsl(222 65% 55%)}
@@ -323,7 +399,10 @@ function sxPrint(cls, title, el) {
 .sx-set select,.sx-set input{max-width:58%;font:inherit;font-weight:500;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:inherit}
 .sx-days{display:flex;gap:4px}.sx-trk button{width:auto!important;padding:0 10px}.sx-days button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.sx-days button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .sx-why{font-size:12.5px;opacity:.65;margin:8px 0 0;line-height:1.4}
-.sx-wk{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.5;margin:14px 4px 6px}
+.sx-wk{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin:14px 4px 6px}.sx-wk>span{opacity:.5}
+.sx-wkp{display:flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:5px 10px;background:var(--card);color:var(--accent);font:inherit;font-size:11.5px;font-weight:800;letter-spacing:0;text-transform:none;cursor:pointer}
+.sx-wkp svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sx-sum{line-height:1.9;font-size:inherit}.sx-gn{position:relative;display:inline-block;min-width:92px;border-bottom:1.5px solid #555;margin:0 2px}.sx-gn i{position:absolute;left:0;top:-15px;font-size:8pt;font-style:normal;opacity:.6}
 .sx-s{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card);margin-bottom:5px}
 .sx-s.next{outline:2px solid var(--accent)}.sx-s.done{opacity:.55}.sx-s.late .sx-dt{color:var(--amber)}
 .sx-tick{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:none;color:transparent;display:grid;place-items:center;cursor:pointer;margin-top:1px}
@@ -400,29 +479,30 @@ function sxPrint(cls, title, el) {
 .sx-showvis{width:100%;max-width:1000px}.sx-showvis .sx-vis{background:none;padding:0}.sx-showvis .sx-vis figcaption{display:none}
 .sx-showvis :is(.sx-node,.sx-chip,.sx-cell,.sx-ch2,.sx-kid,.sx-card,.sx-cyc ol){font-size:clamp(14px,2.2vw,24px)}.sx-stage{--sh:var(--uh)}
 .sx-print{display:none}
+#sxPrintEl .sx-ws{padding:3mm 9mm 0;font-size:10.5pt}.sx-ws.sx-key{break-before:page}
+#sxPrintEl .sx-arc path{stroke-width:2}
+#sxPrintEl .sx-ws header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid hsl(var(--sh) 50% 38%);padding-bottom:6px;margin-bottom:8px}
+#sxPrintEl .sx-ws header span{font-size:9pt;letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--sh) 50% 35%);font-weight:700}.sx-ws h1{font-size:17pt;margin:2px 0 0}.sx-ws header p{margin:0;font-size:9.5pt;text-align:right;line-height:1.7}
+#sxPrintEl .sx-ws h3{font-size:10.5pt;margin:9px 0 4px;color:hsl(var(--sh) 50% 33%)}
+#sxPrintEl .sx-ws ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+#sxPrintEl .sx-ws .sx-cyc{grid-template-columns:150px 1fr}
+#sxPrintEl .sx-wbank{display:inline-block;border:1.3px solid #555;border-radius:6px;padding:4px 10px;font-size:10pt;margin-bottom:6px}
+#sxPrintEl .sx-ws .sx-vis{background:none;padding:4px 0;margin:0;break-inside:avoid}.sx-ws .sx-vis figcaption{display:none}
+#sxPrintEl .sx-blank{display:inline-block;min-width:26mm;border-bottom:1.2px solid #333;color:#888;font-size:9pt}.sx-ch2 .sx-blank,.sx-root .sx-blank{border-color:#fff;color:#fff;min-width:18mm}
+#sxPrintEl .sx-match{display:grid;grid-template-columns:1fr 2fr;gap:14px;font-size:10.5pt}.sx-box{display:inline-block;width:16px;height:16px;border:1.2px solid #333;border-radius:3px;vertical-align:-3px;margin-left:6px}
+#sxPrintEl .sx-gap{display:inline-block;width:28mm;border-bottom:1px solid #333}.sx-tf{float:right;font-weight:700;letter-spacing:.1em}
+#sxPrintEl .sx-wl{display:block;border-bottom:1px solid #999;height:19px}.sx-lines li{gap:0}
+#sxPrintEl .sx-key{font-size:10.5pt}.sx-key h1{font-size:14pt;margin-bottom:10px}.sx-key p{margin:0 0 8px;line-height:1.5}
+#sxPrintEl.sx-measure{display:block!important;position:absolute;left:-10000px;top:0;width:184mm;background:#fff;color:#111}
 @media print{
   html.sx-pon,html.sx-pplan{--accent:#c8402a;--green:#1d7f46;--amber:#a86d12;--line:#d9d6cf;--card:#fff;--card2:#f2f1ee;color-scheme:light}
   html.sx-pon body,html.sx-pplan body{background:#fff!important;color:#111!important}
   html.sx-pon body>*:not(#sxPrintEl){display:none!important}
   html.sx-pon body>#sxPrintEl{display:block!important;color:#111}
-  .sx-ws{padding:10mm 13mm 0;font-size:10.5pt}.sx-ws.sx-key{break-before:page}
-  .sx-arc path{stroke-width:2}
-  .sx-ws header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid hsl(var(--sh) 50% 38%);padding-bottom:6px;margin-bottom:8px}
-  .sx-ws header span{font-size:9pt;letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--sh) 50% 35%);font-weight:700}.sx-ws h1{font-size:17pt;margin:2px 0 0}.sx-ws header p{margin:0;font-size:9.5pt;text-align:right;line-height:1.7}
-  .sx-ws h3{font-size:10.5pt;margin:9px 0 4px;color:hsl(var(--sh) 50% 33%)}
-  .sx-ws ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
-  .sx-ws .sx-cyc{grid-template-columns:150px 1fr}
-  .sx-wbank{display:inline-block;border:1.3px solid #555;border-radius:6px;padding:4px 10px;font-size:10pt;margin-bottom:6px}
-  .sx-ws .sx-vis{background:none;padding:4px 0;margin:0;break-inside:avoid}.sx-ws .sx-vis figcaption{display:none}
-  .sx-blank{display:inline-block;min-width:26mm;border-bottom:1.2px solid #333;color:#888;font-size:9pt}.sx-ch2 .sx-blank,.sx-root .sx-blank{border-color:#fff;color:#fff;min-width:18mm}
-  .sx-match{display:grid;grid-template-columns:1fr 2fr;gap:14px;font-size:10.5pt}.sx-box{display:inline-block;width:16px;height:16px;border:1.2px solid #333;border-radius:3px;vertical-align:-3px;margin-left:6px}
-  .sx-gap{display:inline-block;width:28mm;border-bottom:1px solid #333}.sx-tf{float:right;font-weight:700;letter-spacing:.1em}
-  .sx-wl{display:block;border-bottom:1px solid #999;height:19px}.sx-lines li{gap:0}
-  .sx-key{font-size:10.5pt}.sx-key h1{font-size:14pt;margin-bottom:10px}.sx-key p{margin:0 0 8px;line-height:1.5}
   html.sx-pplan body>*:not(#app),html.sx-pplan #app>*:not(.sx-sess):not(.top){display:none!important}
   html.sx-pplan #app>.top .ibtn{display:none}html.sx-pplan #app{padding:10mm 12mm!important;max-width:none!important}
   html.sx-pplan #app>.sx-sess{display:block!important;columns:2;column-gap:8mm;font-size:9pt}html.sx-pplan .sx-s{break-inside:avoid;padding:3px 6px;border:1px solid #ddd;outline:0}
-  html.sx-pplan .sx-wk{margin:6px 0 3px}html.sx-pplan .sx-tick{width:14px;height:14px}
+  html.sx-pplan .sx-wk{margin:6px 0 3px}html.sx-pplan .sx-wkp{display:none}html.sx-pplan .sx-tick{width:14px;height:14px}
   .sx-print *,html.sx-pplan *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }`;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
