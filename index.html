@@ -1306,6 +1306,7 @@ function renderToday() {
     return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id, slot: nextSlot(g.id) }; });
   if (!gs.length) {
     app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1><div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
+      ${sciHomeHTML()}
       <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a>${SYNC.on && !SYNC.user ? `<button class="btn ghost" id="czHome">${NL.ic('key')} I have an account: sign in</button>` : ''}</div>`;
     const czh = $('#czHome'); if (czh) czh.onclick = signInSheet;
     $('#themeBtn').onclick = rockerToggle; bindLv(); return;
