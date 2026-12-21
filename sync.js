@@ -247,7 +247,7 @@ async function renderTeachers() {
           <span><i class="num">${g.taught}</i> taught${g.week ? ` · ${g.week} this week` : ''}</span>
           <span>${g.avg == null ? 'no scores yet' : `avg <i class="num">${g.avg}</i>/10`}</span>
           <span>${g.docs == null ? '' : `documents <i class="num">${g.docs}/${g.students}</i>`}</span></div>`).join('') : '<div class="muted">No groups yet.</div>'}
-        ${(s.fb || []).length ? `<div class="cz-fb"><b>Feedback</b>${s.fb.slice().reverse().map(f => `<p><span>${['', '😣', '🙁', '😐', '🙂', '😍'][f.r] || ''} ${esc(f.f === 'sci' ? 'Science' : 'Test Studio')} · ${esc((f.at || '').slice(0, 10))}</span>${f.t ? esc(f.t) : ''}</p>`).join('')}</div>` : ''}
+        ${(s.fb || []).length ? `<div class="cz-fb"><b>Feedback</b>${s.fb.slice().reverse().map(f => `<p><span>${['', '😣', '🙁', '😐', '🙂', '😍'][f.r] || ''} ${esc({ sci: 'Science', g3: '3rd Graders' }[f.f] || 'Test Studio')} · ${esc((f.at || '').slice(0, 10))}</span>${f.t ? esc(f.t) : ''}</p>`).join('')}</div>` : ''}
         <div class="cz-up">Updated ${czAgo(sums[p.id].updated_at)}</div></div>` : ''}</div>`; };
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>${esc(sc.name)} · ${list.length} teacher${list.length === 1 ? '' : 's'}</small></h1></div>
     <button class="card cz-code" id="czCopy"><span>${NL.ic('users')}</span><div><b>Invite a colleague</b><span>Send them the link: it opens sign-up with your code <b class="cz-c">${esc(sc.code)}</b> filled in</span></div><span class="lnk">Copy</span></button>

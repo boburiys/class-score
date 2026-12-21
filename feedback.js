@@ -9,8 +9,8 @@
   const st = () => { try { return Object.assign({ days: {}, asked: {}, answers: [] }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { days: {}, asked: {}, answers: [] }; } };
   const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
   const day = () => new Date().toISOString().slice(0, 10);
-  const NAME = { ts: 'Test Studio', sci: 'Science' };
-  const which = h => { const m = /^#\/(ts|sci)(\/([^/]*))?(\/(\w+))?$/.exec(h || ''); if (!m || m[5] === 'class' || m[5] === 'show') return null; return m[1]; };
+  const NAME = { ts: 'Test Studio', sci: 'Science', g3: '3rd Graders' };
+  const which = h => { const m = /^#\/(ts|sci|g3)(\/([^/]*))?(\/(\w+))?$/.exec(h || ''); if (!m || m[5] === 'class' || m[5] === 'show') return null; return m[1]; };
 
   function due(f, s) {
     const n = Object.keys(s.days[f] || {}).length, now = Date.now(), last = Math.max(...Object.values(s.asked).map(Date.parse).concat(0));
@@ -55,6 +55,7 @@
 .wn-ab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @keyframes wnOk{from{border-color:var(--line);background:transparent}}
 .wn-sci{background:linear-gradient(160deg,color-mix(in srgb,#2a9d8f 26%,var(--card)),var(--card2))}
+.wn-g3{background:linear-gradient(160deg,color-mix(in srgb,#e8772e 24%,var(--card)),var(--card2))}
 .wn-eq{flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px!important;font-weight:700;font-size:14px}
 .wn-eq span{padding:6px 10px;border-radius:10px;background:color-mix(in srgb,#2a9d8f 14%,transparent)}.wn-eq span.o{background:color-mix(in srgb,var(--green) 20%,transparent)}.wn-eq b{opacity:.45}
 @media (prefers-reduced-motion:reduce){.wn-ab div.ok{animation:none}}`;

@@ -12,6 +12,11 @@ const SX_SCI_CHAPTERS = [
 const SX_BOOKS = {
   sci: { id: 'sci', r: '#/sci', key: 'nl.sci', name: 'Science', sub: 'Discover · Investigate · Understand', icon: 'bolt', grad: '222 65% 55%,268 55% 50%',
     files: ['sci-1.js', 'sci-2.js', 'sci-3.js'], L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
+  g3: { id: 'g3', r: '#/g3', key: 'nl.g3', name: '3rd Graders', sub: 'Pretoefl 1 · Reading', icon: 'book', grad: '28 80% 55%,345 65% 52%',
+    files: ['g3-1.js', 'g3-2.js', 'g3-3.js'], L: 'G3_L', R: 'G3_REVIEW', n: 26, part: 'unit',
+    sections: { matter: ['Chemistry & Materials', 222], living: ['Living Things', 145], body: ['The Human Body', 12], space: ['Earth & Space', 268], forensic: ['Forensic Science', 32] },
+    chapters: [[1, 'matter', 'Chemistry in Action', 1], [2, 'matter', 'Useful Materials', 25], [3, 'living', 'Ecosystems', 36], [4, 'body', 'Senses and Control', 51],
+      [5, 'space', 'Earth and the Solar System', 84], [6, 'space', 'Stars and the Universe', 103], [7, 'forensic', 'Forensic Science', 119]].map(([n, s, t, p]) => ({ n, s, t, p })) },
 };
 let SXB = SX_BOOKS.sci, SX_SECTIONS = SXB.sections, SX_CHAPTERS = SXB.chapters;
 function sxUse(id) { SXB = SX_BOOKS[id] || SX_BOOKS.sci; SX_SECTIONS = SXB.sections; SX_CHAPTERS = SXB.chapters; SX = SXB.data || null; }
@@ -74,6 +79,12 @@ function sxPlan(st = sxState()) {
     let s = 0; units.forEach((u, k) => { for (let j = 0; j < base[k]; j++, s++) sessions[s] && sessions[s].items.push({ c: u.c, part: base[k] > 1 ? `${j + 1}/${base[k]}` : '' }); });
   } else {
     let acc = 0; units.forEach(u => { const mid = (acc + u.w / 2) / W; acc += u.w; sessions[Math.min(N - 1, Math.floor(mid * N))].items.push({ c: u.c, part: '' }); });
+    /* no empty classes: shift neighbouring parts into a gap, keeping book order */
+    for (let guard = 0; guard < N * 4; guard++) { const k = sessions.findIndex(s => !s.items.length); if (k < 0) break;
+      const L = sessions.slice(0, k).reverse().findIndex(s => s.items.length > 1), R = sessions.slice(k + 1).findIndex(s => s.items.length > 1);
+      if (L < 0 && R < 0) break;
+      if (R < 0 || (L >= 0 && L <= R)) { for (let j = k; j > k - 1 - L; j--) sessions[j].items.unshift(sessions[j - 1].items.pop()); }
+      else { for (let j = k; j < k + 1 + R; j++) sessions[j].items.push(sessions[j + 1].items.shift()); } }
   }
   return { sessions, units, dates, perLesson: units.length / N };
 }
@@ -104,7 +115,7 @@ function renderSci(arg, sub, book) {
 
 function sxIndex() {
   const st = sxState(), plan = sxPlan(st), nx = sxNext(plan, st), t = sxISO(new Date());
-  const doneN = plan.sessions.filter(s => st.done[s.date]).length, total = plan.sessions.length;
+  const total = plan.sessions.length, doneN = total - plan.sessions.filter(s => s.date >= t && !st.done[s.date]).length;   // left = classes from today on that are not ticked (same as the Home card)
   const code = nx && nx.items[0] && nx.items[0].c, u = code && SX.by[code];
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}<small>${esc(SXB.sub)}</small></h1><a class="ibtn" href="${SXB.r}/plan" aria-label="Plan">${NL.ic('cal')}</a></div>
     ${u ? `<a class="sx-next" href="${SXB.r}/${code}" style="--sh:${sxHue(u.ch)}"><span class="sx-k">${nx.date === t ? 'Today' : 'Next class · ' + sxPretty(nx.date)}</span>
@@ -125,12 +136,12 @@ function sxPlanPage() {
   const st = sxState(), plan = sxPlan(st), t = sxISO(new Date()), nx = sxNext(plan, st);
   const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], WK = sxWeeks(plan);
   let wk = '';
-  app.innerHTML = `<div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>Plan to 1 March<small>${plan.sessions.length} classes · ${plan.units.length} book parts</small></h1><button class="ibtn" id="sxPrP" aria-label="Print the plan">${NL.ic('print')}</button></div>
+  app.innerHTML = `<div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>Plan to 1 March<small>${plan.sessions.length} classes · ${plan.units.length} ${SXB.part}s</small></h1><button class="ibtn" id="sxPrP" aria-label="Print the plan">${NL.ic('print')}</button></div>
     <div class="card sx-set">
       <label>Timetable<span class="sx-days sx-trk">${Object.entries(SX_TRACKS).map(([k, T]) => `<button data-k="${k}" class="${st.track === k ? 'on' : ''}">${T.name.replace(/ \/ /g, '/')}</button>`).join('')}</span></label>
       <label>Start from<select id="sxFrom">${SX.units.map(u => `<option value="${u.c}"${u.c === st.startAt ? ' selected' : ''}>${esc(u.kind === 'review' ? 'Ch ' + u.ch + ' review' : u.c + ' ' + u.t)}</option>`).join('')}</select></label>
       <label>Days off<input id="sxOff" value="${esc((st.off || []).join(', '))}" placeholder="2027-01-01, 2027-01-14"></label>
-      <p class="sx-why">${plan.sessions.length} classes = every ${st.days.map(d => dn[d]).join(' / ')} from ${sxPretty(st.from)} (fixed first class) to the end of February${(st.off || []).length ? `, minus ${st.off.length} day${st.off.length > 1 ? 's' : ''} off` : ''}. Longer lessons get more time; tap a book part below to skip it.</p>
+      <p class="sx-why">${plan.sessions.length} classes = every ${st.days.map(d => dn[d]).join(' / ')} from ${sxPretty(st.from)} (fixed first class) to the end of February${(st.off || []).length ? `, minus ${st.off.length} day${st.off.length > 1 ? 's' : ''} off` : ''}. Longer lessons get more time; tap a ${SXB.part} below to skip it.</p>
     </div>
     <div class="sx-sess">${plan.sessions.map((s, k) => {
       const wkKey = sxMon(s.date), W = WK.find(x => x.mon === wkKey);
@@ -138,7 +149,7 @@ function sxPlanPage() {
       return head + `<div class="sx-s${st.done[s.date] ? ' done' : ''}${nx && s.date === nx.date ? ' next' : ''}${s.date < t && !st.done[s.date] ? ' late' : ''}"><button class="sx-tick" data-date="${s.date}" aria-label="Mark done">${NL.ic('check')}</button>
         <span class="sx-dt"><b>${k + 1}</b>${sxPretty(s.date)}</span><span class="sx-its">${s.items.map(i => { const u = SX.by[i.c]; return `<a href="${SXB.r}/${i.c}" style="--sh:${sxHue(u.ch)}"><i>${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</i>${esc(u.kind === 'review' ? 'Review' : u.t)}${i.part ? ` <small>${i.part}</small>` : ''}</a>`; }).join('') || '<em>catch-up / test</em>'}</span></div>`;
     }).join('')}</div>
-    <h3>Skip book parts</h3><div class="card sx-skip">${SX.units.slice(Math.max(0, SX.units.findIndex(u => u.c === st.startAt))).map(u => `<button data-c="${u.c}" class="${st.skip[u.c] ? 'off' : ''}">${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</button>`).join('')}</div>`;
+    <h3>Skip ${SXB.part}s</h3><div class="card sx-skip">${SX.units.slice(Math.max(0, SX.units.findIndex(u => u.c === st.startAt))).map(u => `<button data-c="${u.c}" class="${st.skip[u.c] ? 'off' : ''}">${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</button>`).join('')}</div>`;
   const re = fn => { const s2 = sxState(); fn(s2); sxSave(s2); sxPlanPage(); };
   app.querySelectorAll('.sx-trk button').forEach(b => b.onclick = () => { sxSetTrack(b.dataset.k); sxPlanPage(); });
   $('#sxFrom').onchange = e => re(s => { s.startAt = e.target.value; });
@@ -165,7 +176,7 @@ function sxVis(v, blank) {
     formula: () => `<div class="sx-form">${v.items.map(([f, name, atoms]) => `<div class="sx-fm"><b>${esc(f)}</b><small>${esc(name)}</small><span class="sx-atoms">${atoms.map(([el, n]) => `<span class="sx-el el-${el}">${Array.from({ length: Math.min(n, 12) }, () => `<i>${el}</i>`).join('')}${n > 12 ? `<em>×${n}</em>` : ''}</span>`).join('')}</span></div>`).join('')}</div>`,
     bars: () => { const vals = v.items.map(i => v.log ? Math.log10(i[1] + 1) : i[1]), mx = Math.max(...vals);
       return `<div class="sx-bars">${v.items.map((it, k) => `<div class="sx-bar"><span>${esc(it[0])}</span><i style="--w:${Math.max(3, vals[k] / mx * 100).toFixed(1)}%"></i><b>${esc(it[2] || (it[1].toLocaleString() + ' ' + v.unit).trim())}</b></div>`).join('')}${v.log ? '<small class="sx-note">bars use a log scale: each step is many times bigger</small>' : ''}</div>`; },
-    scale: () => `<div class="sx-scale">${v.items.map(([n, c, tp]) => `<div><i style="background:${c}"></i><b>${esc(n)}</b><small>${esc(tp)}</small></div>`).join('')}<span class="sx-sarr">cooler ${sxArrow} hotter</span></div>`,
+    scale: () => `<div class="sx-scale">${v.items.map(([n, c, tp]) => `<div><i style="background:${c}"></i><b>${esc(n)}</b><small>${esc(tp)}</small></div>`).join('')}<span class="sx-sarr">${esc((v.ends || ['cooler'])[0])} ${sxArrow} ${esc((v.ends || [0, 'hotter'])[1])}</span></div>`,
     density: () => { const L = v.items.slice().sort((a, b) => a[1] - b[1]), col = ['#e9c46a', '#8ecae6', '#c97b2b'];
       return `<div class="sx-svgw"><svg viewBox="0 0 260 200"><path d="M80 20 v150 a10 10 0 0 0 10 10 h80 a10 10 0 0 0 10 -10 v-150" class="sx-glass"/>${L.map(([n, d], k) => `<rect x="82" y="${30 + k * 48}" width="96" height="48" fill="${col[k % 3]}" opacity=".85"/><text x="196" y="${58 + k * 48}" class="sx-tx">${esc(n)} · ${d}</text>`).join('')}<text x="20" y="40" class="sx-sm">less</text><text x="20" y="52" class="sx-sm">dense</text><text x="20" y="164" class="sx-sm">more</text><text x="20" y="176" class="sx-sm">dense</text><path d="M40 60 v90" class="sx-ln" marker-end="url(#sxM2)"/><defs><marker id="sxM2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" class="sx-mk"/></marker></defs></svg></div>`; },
     atom: () => { const e = Array.from({ length: v.e }, (_, k) => { const a = k * 2 * Math.PI / v.e - .6; return `<circle cx="${130 + 88 * Math.cos(a)}" cy="${110 + 88 * Math.sin(a)}" r="9" class="sx-e"/><text x="${130 + 88 * Math.cos(a)}" y="${114 + 88 * Math.sin(a)}" class="sx-q">−</text>`; }).join('');
@@ -298,10 +309,14 @@ function sxWeekSheet(w, lvl = 0) {
   /* 1. the week in short: each lesson's big idea, with one key word taken out */
   const sum = ls.map(l => { const k = (l.kw || []).find(k => new RegExp(`\\b${k[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(l.big));
     if (!k) { const f = (l.fill || [])[0]; if (f && f.includes('|') && f.includes('___')) { const [q, a] = f.split('|'), at = q.indexOf('___'); return { txt: q.slice(0, at) + a + q.slice(at + 3), gap: a, at }; } return { txt: l.big, gap: null }; } const m = new RegExp(`\\b${k[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').exec(l.big); return { txt: l.big, gap: m[0], at: m.index }; });
+  /* short weeks (few units): add each unit's gap sentences so the summary has enough to fill */
+  if (ls.length <= 4) { const used = new Set(sum.filter(x => x.gap).map(x => x.gap.toLowerCase())); const extra = [];
+    ls.forEach((l, k) => (l.fill || []).forEach(f => { if (!f.includes('|') || !f.includes('___')) return; const [q, a] = f.split('|'); if (used.has(a.toLowerCase()) || sum[k].txt.includes(q.slice(0, 20))) return; used.add(a.toLowerCase()); const at = q.indexOf('___'); extra.push([k, { txt: q.slice(0, at) + a + q.slice(at + 3), gap: a, at }]); }));
+    for (let k = ls.length - 1; k >= 0; k--) sum.splice(k + 1, 0, ...extra.filter(e => e[0] === k).map(e => e[1])); }
   const gaps = sum.filter(x => x.gap), bank = sxShuffle(gaps.map(x => x.gap.toLowerCase()), seed + 'b');
   const kwUsed = new Set(gaps.map(x => x.gap.toLowerCase()));
-  const L = [[7, 5, 3, 1, 1], [6, 5, 3, 1, 0], [6, 4, 2, 1, 0], [5, 4, 2, 0, 0], [4, 3, 2, 0, 0], [3, 3, 1, 0, 0]][Math.min(lvl, 5)], kw = rr(l => (l.kw || []).filter(k => !kwUsed.has(k[0].toLowerCase())), L[0]), defs = sxShuffle(kw.map((k, i) => [k[1], i]), seed);
-  const tf = rr(l => l.tf, L[1]), qs = rr(l => l.check, L[2]);
+  const L = [[7, 5, 3, 1, 1], [6, 5, 3, 1, 0], [6, 4, 2, 1, 0], [5, 4, 2, 0, 0], [4, 3, 2, 0, 0], [3, 3, 1, 0, 0]][Math.min(lvl, 5)], used = k => [...kwUsed].some(g => g.startsWith(k[0].toLowerCase().slice(0, 5)) || k[0].toLowerCase().startsWith(g.slice(0, 5))), kw = rr(l => (l.kw || []).filter(k => !used(k)), L[0]), defs = sxShuffle(kw.map((k, i) => [k[1], i]), seed);
+  const tfAll = rr(l => l.tf, 30), tT = tfAll.filter(t => t[1]), tF = tfAll.filter(t => !t[1]), tf = sxShuffle(Array.from({ length: Math.min(L[1], tfAll.length) }, (_, i) => (i % 2 ? tF : tT).shift() || (i % 2 ? tT : tF).shift()), seed + 't'), qs = rr(l => l.check, L[2]);
   const vl = L[3] && ls.find(l => { const n = sxVisLabels(l.vis).length; return l.vis.type !== 'compare' && n >= 3 && n <= 7; }), labels = vl ? sxVisLabels(vl.vis) : [];
   const talk = L[4] && (ls.find(l => (l.talk || []).length) || {}).talk;
   let n = 0, g = 0; const H = t => `<h3>${++n} · ${t}</h3>`;

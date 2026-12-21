@@ -605,11 +605,11 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', ts: 'ts', sci: 'today', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', ts: 'ts', sci: 'today', g3: 'today', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
-     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: () => { renderMore(); bindAccountCard(); }, teachers: renderTeachers, join: () => renderJoin(decodeURIComponent(arg)), ts: () => renderTS(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), sci: () => renderSci(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
+     print: () => renderPrint(decodeURIComponent(arg)), planner: () => renderPlanner(arg), toolbox: renderToolbox, slides: () => renderSlides(decodeURIComponent(arg)), wrap: () => renderWrap(decodeURIComponent(arg)), week: () => renderWeek(arg), month: () => renderMonth(arg), tools: () => renderTools(arg), report: () => renderReport(arg), board: () => renderBoard(decodeURIComponent(arg)), quiz: renderQuiz, insights: renderInsights, sheet: () => renderSheet(decodeURIComponent(arg)), keys: () => { renderMore(); setTimeout(keysSheet, 50); }, tests: () => renderTests(decodeURIComponent(arg)), docs: () => renderDocs(decodeURIComponent(arg)), words: () => renderWords(decodeURIComponent(arg)), more: () => { renderMore(); bindAccountCard(); }, teachers: renderTeachers, join: () => renderJoin(decodeURIComponent(arg)), ts: () => renderTS(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), sci: () => renderSci(decodeURIComponent(arg), (location.hash.split('/')[3]) || ''), g3: () => renderSci(decodeURIComponent(arg), (location.hash.split('/')[3]) || '', 'g3'), bank: () => renderBank(decodeURIComponent(arg)), grammar: () => renderGrammar(decodeURIComponent(arg)), studio: () => arg ? renderStudio(app, decodeURIComponent(arg)) : renderStudioTab(), deck: () => renderDeck(app, decodeURIComponent(arg)) }[page] || renderToday)();
 }
 let enterT;
 function animateIn() {   // entrance animation only on navigation, never on re-renders after a tap
@@ -618,7 +618,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, teachers: 1, ts: (a ? 2 : 0), sci: (a ? 2 : 1), words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, teachers: 1, ts: (a ? 2 : 0), sci: (a ? 2 : 1), g3: (a ? 2 : 1), words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1554,7 +1554,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
-  ['1.40', 'teach', 'Test Studio + Science', 'A new Test tab: a 2-minute teacher brief with ready-to-say rules for every grammar topic, and spoiler-free class slides. Plus Science on Home: lessons with pictures, worksheets and a plan to 1 March.'],
+  ['1.40', 'teach', 'Test Studio, Science, 3rd Graders', 'A new Test tab: a 2-minute teacher brief with ready-to-say rules for every grammar topic, and spoiler-free class slides. On Home: Science and 3rd Graders (Pretoefl 1 Reading), with lessons with pictures, a weekly worksheet and a plan to 1 March.'],
   ['1.38', 'screens', 'Feels at home on a laptop', 'A real sidebar with search and shortcuts, pages that use the whole screen, a sticky header, smooth page changes, and tiles that answer your mouse and taps.'],
   ['1.33', 'star', 'Grammar Studio for every unit', 'Visual grammar pages for all 12 units of F1, F2, PT1 and PT2, a Studio tab, and Course on Home.'],
   ['1.32', 'star', 'Grammar Studio', 'A new visual grammar page. The first one joins F2 1.1 and 1.2: the helper “jumps” to make questions, a how-often meter, a Build-it game for the class, F1 review, real-life use, tricks, a 58-minute lesson and the board plan. Find it at the top of Grammar.'],
@@ -1604,21 +1604,28 @@ function whatsNew(force) {
   let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
   const v = parseFloat(WN_STORY); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
   // one big story per release, told in two cards: Test Studio, then Science
-  const P = [`<div class="wnd"><div class="wnd-hero"><span class="kk">Next Level ${NL.version} · New · 1 of 2</span><h2>Test Studio</h2>
+  const P = [`<div class="wnd"><div class="wnd-hero"><span class="kk">Next Level ${NL.version} · New · 1 of 3</span><h2>Test Studio</h2>
       <p>Grammar in two minutes before class, then slides the class can see, with no teacher notes on them.</p>
       <div class="wnd-demo wn-ab"><div><b>A</b><span>He teacher.</span></div><div class="ok"><b>B</b><span>He is a teacher.</span><i>${NL.ic('check')}</i></div></div></div>
     <div class="wnx-l"><p>${NL.ic('chat')}<span><b>Say it like this</b>: 3–4 simple rules you can read out, for every topic.</span></p>
       <p>${NL.ic('screens')}<span><b>Class view</b>: which is right, fill the gap, word tiles, Who answers?, a pair timer.</span></p>
       <p>${NL.ic('print')}<span><b>Print</b> the brief on one page, or a student handout.</span></p></div></div>`,
-    `<div class="wnd"><div class="wnd-hero wn-sci"><span class="kk">Next Level ${NL.version} · New · 2 of 2</span><h2>Science</h2>
+    `<div class="wnd"><div class="wnd-hero wn-sci"><span class="kk">Next Level ${NL.version} · New · 2 of 3</span><h2>Science</h2>
       <p>The whole book as lessons with pictures, and a plan that finishes by 1 March.</p>
       <div class="wnd-demo wn-eq"><span>water</span><b>+</b><span>CO₂</span><b>→</b><span class="o">sugar</span><b>+</b><span class="o">oxygen</span></div></div>
     <div class="wnx-l"><p>${NL.ic('cal')}<span><b>Fixed timetables</b>: Mon/Wed/Fri from 16 Dec, Tue/Thu/Sat from 15 Dec.</span></p>
-      <p>${NL.ic('bulb')}<span><b>Every lesson</b>: key words, hard parts explained, discussion questions, a checkpoint.</span></p>
-      <p>${NL.ic('print')}<span><b>Worksheets</b> with an answer key, and chapter reviews.</span></p></div></div>`];
-  sheet(`<div id="wnP">${P[0]}</div><button class="btn" id="wnGo">Next: Science ›</button><button class="btn ghost" id="wnTs">Open Test Studio</button>`, (el, close) => {
+      <p>${NL.ic('print')}<span><b>One worksheet a week</b>: a summary of the week's 3 lessons on one page, with an answer key.</span></p>
+      <p>${NL.ic('bulb')}<span><b>Every lesson</b>: key words, hard parts explained, discussion questions, a checkpoint.</span></p></div></div>`,
+    `<div class="wnd"><div class="wnd-hero wn-g3"><span class="kk">Next Level ${NL.version} · New · 3 of 3</span><h2>3rd Graders</h2>
+      <p>Pretoefl 1 Reading, all 26 units: from chemical reactions to forensic science, made simple.</p>
+      <div class="wnd-demo wn-eq"><span>Cornea</span><b>→</b><span>Lens</span><b>→</b><span>Retina</span><b>→</b><span class="o">Brain</span></div></div>
+    <div class="wnx-l"><p>${NL.ic('layers')}<span><b>A picture for every unit</b>, plus key words and the hard parts in plain English.</span></p>
+      <p>${NL.ic('chat')}<span><b>Discussion questions</b> and a show-to-class mode.</span></p>
+      <p>${NL.ic('print')}<span><b>Weekly worksheets</b> and a plan to 1 March, on the same timetables.</span></p></div></div>`];
+  const NEXT = ['Next: Science ›', 'Next: 3rd Graders ›', 'Open 3rd Graders'], GO = [null, null, '#/g3'];
+  sheet(`<div id="wnP">${P[0]}</div><button class="btn" id="wnGo">${NEXT[0]}</button><button class="btn ghost" id="wnTs">Open Test Studio</button>`, (el, close) => {
     let k = 0;
-    $('#wnGo', el).onclick = () => { if (k === 0) { k = 1; $('#wnP', el).innerHTML = P[1]; $('#wnGo', el).textContent = 'Open Science'; } else { close(); location.hash = '#/sci'; } };
+    $('#wnGo', el).onclick = () => { if (k < P.length - 1) { k++; $('#wnP', el).innerHTML = P[k]; $('#wnGo', el).textContent = NEXT[k]; } else { close(); location.hash = GO[k]; } };
     $('#wnTs', el).onclick = () => { close(); location.hash = '#/ts'; };
   });
   try { localStorage.setItem('nl.seenVersion', NL.version); } catch (e) {}
@@ -1633,7 +1640,8 @@ const GUIDE = [
   { sel: '#crsBtn', t: 'Course', d: 'Every unit with its progress, and the 3D level map. Tap a unit to walk into its village of lessons.' },
   { sel: '#uBtn', t: 'Teachers', d: 'Sharing this phone? Each teacher gets their own groups, plans and avatar, with an optional PIN.' },
   { sel: '#tabs a[data-t=ts]', t: 'Test Studio', d: 'A 2-minute brief for every grammar topic with rules you can read out, then spoiler-free slides for the class.' },
-  { sel: '.sx-home', t: 'Science', d: 'The science book as lessons with pictures, worksheets and a plan that finishes by 1 March.' },
+  { sel: '.sx-home[href="#/sci"]', t: 'Science', d: 'The science book as lessons with pictures, a weekly worksheet and a plan that finishes by 1 March.' },
+  { sel: '.sx-home[href="#/g3"]', t: '3rd Graders', d: 'Pretoefl 1 Reading: every unit with a picture, key words, discussion questions and a weekly worksheet.' },
   { sel: '.dz-home', t: 'Documents', d: 'Who still owes a contract, form, photos or passport copy. Tick them off at the start of each lesson.' },
   { sel: '[data-search]', t: 'Find anything', d: 'Any lesson, grammar point, game or student, from one box.' },
   { sel: '#tabs a[data-t=studio]', t: 'Grammar Studio', d: 'Visual grammar for every unit. Put it on the board, play the game with the class, follow the ready plan.' },
