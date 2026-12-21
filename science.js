@@ -8,9 +8,17 @@ const SX_CHAPTERS = [
   [5, 'matter', 'Building Blocks of Matter', 46], [6, 'matter', 'Physical Changes in Matter', 56], [7, 'matter', 'Understanding Electricity', 68], [8, 'matter', 'Sources of Energy', 83],
   [10, 'earth', 'Cleaning Up the Earth', 101], [12, 'earth', 'Beyond the Solar System', 113],
   [13, 'body', 'Support and Movement', 130], [14, 'body', 'Transport Systems', 144]].map(([n, s, t, p]) => ({ n, s, t, p }));
-const SX_DEFAULT = { from: '2026-12-21', to: '2027-03-01', days: [1, 3, 5], off: ['2027-01-01'], startAt: '1.1', done: {}, skip: {} };
-const sxState = () => { try { return Object.assign({}, SX_DEFAULT, JSON.parse(localStorage.getItem('nl.sci')) || {}); } catch (e) { return { ...SX_DEFAULT }; } };
-const sxSave = s => { try { localStorage.setItem('nl.sci', JSON.stringify(s)); } catch (e) {} };
+/* two fixed timetables: Mon/Wed/Fri groups started Wed 16 Dec, Tue/Thu/Sat groups started Tue 15 Dec. Each keeps its own ticks and skips */
+const SX_TRACKS = { mwf: { name: 'Mon / Wed / Fri', from: '2026-12-16', days: [1, 3, 5] }, tts: { name: 'Tue / Thu / Sat', from: '2026-12-15', days: [2, 4, 6] } };
+const SX_TO = '2027-03-01', SX_OFF = ['2027-01-01'];
+const sxGuessTrack = () => { try { const gs = groups(), l = liveState(), g = gs.find(x => l && x.id === l.g) || gs[0]; return g && /(^|[_\s-])(T|Tu|Tue|Tuesday)([_\s-]|$)/i.test(g.name) ? 'tts' : 'mwf'; } catch (e) { return 'mwf'; } };
+function sxRaw() { let r; try { r = JSON.parse(localStorage.getItem('nl.sci')) || {}; } catch (e) { r = {}; }
+  if (!r.v2) { const old = r; r = { v2: 1, track: null, mwf: { startAt: old.startAt || '1.1', done: old.done || {}, skip: old.skip || {}, off: old.off || SX_OFF.slice() }, tts: { startAt: '1.1', done: {}, skip: {}, off: SX_OFF.slice() } }; }
+  return r; }
+const sxState = () => { const r = sxRaw(), k = r.track || sxGuessTrack(), T = SX_TRACKS[k], t = r[k];
+  return { track: k, trackName: T.name, from: T.from, to: SX_TO, days: T.days, off: t.off || [], startAt: t.startAt || '1.1', done: t.done || {}, skip: t.skip || {} }; };
+const sxSave = s => { const r = sxRaw(); r.track = s.track; r[s.track] = { startAt: s.startAt, done: s.done, skip: s.skip, off: s.off }; try { localStorage.setItem('nl.sci', JSON.stringify(r)); } catch (e) {} };
+const sxSetTrack = k => { const r = sxRaw(); r.track = k; try { localStorage.setItem('nl.sci', JSON.stringify(r)); } catch (e) {} };
 const sxHue = ch => SX_SECTIONS[(SX_CHAPTERS.find(c => c.n === ch) || SX_CHAPTERS[0]).s][1];
 const sxCh = code => parseInt(String(code).replace(/^R/, ''), 10);
 
@@ -91,7 +99,7 @@ function sxIndex() {
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Science<small>Discover · Investigate · Understand</small></h1><a class="ibtn" href="#/sci/plan" aria-label="Plan">${NL.ic('cal')}</a></div>
     ${u ? `<a class="sx-next" href="#/sci/${code}" style="--sh:${sxHue(u.ch)}"><span class="sx-k">${nx.date === t ? 'Today' : 'Next class · ' + sxPretty(nx.date)}</span>
       <b>${nx.items.map(i => esc(i.c.startsWith('R') ? 'Review ' + i.c.slice(1) : i.c)).join(' + ')}</b><span class="sx-nt">${nx.items.map(i => esc(SX.by[i.c].t) + (i.part ? ` (part ${i.part})` : '')).join(' · ')}</span></a>` : ''}
-    <a class="sx-plan" href="#/sci/plan"><div class="sx-pr"><b>${total - doneN}</b> classes left <span>of ${total} · 3 a week · until 1 March</span></div>
+    <a class="sx-plan" href="#/sci/plan"><div class="sx-pr"><b>${total - doneN}</b> classes left <span>of ${total} · ${esc(st.trackName)} · until 1 March</span></div>
       <div class="sx-pbar">${plan.sessions.map(s => `<i class="${st.done[s.date] ? 'd' : s.date < t ? 'm' : ''}${nx && s.date === nx.date ? ' n' : ''}"></i>`).join('')}</div>
       <div class="sx-pr2">${plan.units.length} book parts · about ${plan.perLesson.toFixed(1)} per class</div></a>
     ${Object.entries(SX_SECTIONS).map(([k, [name, h]]) => `<h3 style="--sh:${h}" class="sx-sec">${esc(name)}</h3>
@@ -106,11 +114,10 @@ function sxPlanPage() {
   let wk = '';
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/sci" aria-label="Back">‹</a><h1>Plan to 1 March<small>${plan.sessions.length} classes · ${plan.units.length} book parts</small></h1><button class="ibtn" id="sxPrP" aria-label="Print the plan">${NL.ic('print')}</button></div>
     <div class="card sx-set">
-      <label>Class days<span class="sx-days">${[1, 2, 3, 4, 5, 6].map(d => `<button data-d="${d}" class="${st.days.includes(d) ? 'on' : ''}">${dn[d]}</button>`).join('')}</span></label>
+      <label>Timetable<span class="sx-days sx-trk">${Object.entries(SX_TRACKS).map(([k, T]) => `<button data-k="${k}" class="${st.track === k ? 'on' : ''}">${T.name.replace(/ \/ /g, '/')}</button>`).join('')}</span></label>
       <label>Start from<select id="sxFrom">${SX.units.map(u => `<option value="${u.c}"${u.c === st.startAt ? ' selected' : ''}>${esc(u.kind === 'review' ? 'Ch ' + u.ch + ' review' : u.c + ' ' + u.t)}</option>`).join('')}</select></label>
-      <label>First class<input type="date" id="sxD1" value="${st.from}"></label>
       <label>Days off<input id="sxOff" value="${esc((st.off || []).join(', '))}" placeholder="2027-01-01, 2027-01-14"></label>
-      <p class="sx-why">${plan.sessions.length} classes = every ${st.days.map(d => dn[d]).join(' / ')} from ${sxPretty(st.from)} to the end of February${(st.off || []).length ? `, minus ${st.off.length} day${st.off.length > 1 ? 's' : ''} off` : ''}. Longer lessons get more time; tap a book part below to skip it.</p>
+      <p class="sx-why">${plan.sessions.length} classes = every ${st.days.map(d => dn[d]).join(' / ')} from ${sxPretty(st.from)} (fixed first class) to the end of February${(st.off || []).length ? `, minus ${st.off.length} day${st.off.length > 1 ? 's' : ''} off` : ''}. Longer lessons get more time; tap a book part below to skip it.</p>
     </div>
     <div class="sx-sess">${plan.sessions.map((s, k) => {
       const w = new Date(s.date + 'T12:00'), mon = new Date(w); mon.setDate(w.getDate() - ((w.getDay() + 6) % 7)); const wkKey = sxISO(mon);
@@ -120,9 +127,8 @@ function sxPlanPage() {
     }).join('')}</div>
     <h3>Skip book parts</h3><div class="card sx-skip">${SX.units.slice(Math.max(0, SX.units.findIndex(u => u.c === st.startAt))).map(u => `<button data-c="${u.c}" class="${st.skip[u.c] ? 'off' : ''}">${u.kind === 'review' ? 'R' + u.ch : esc(u.c)}</button>`).join('')}</div>`;
   const re = fn => { const s2 = sxState(); fn(s2); sxSave(s2); sxPlanPage(); };
-  app.querySelectorAll('.sx-days button').forEach(b => b.onclick = () => re(s => { const d = +b.dataset.d; s.days = s.days.includes(d) ? s.days.filter(x => x !== d) : [...s.days, d].sort(); if (!s.days.length) s.days = [d]; }));
+  app.querySelectorAll('.sx-trk button').forEach(b => b.onclick = () => { sxSetTrack(b.dataset.k); sxPlanPage(); });
   $('#sxFrom').onchange = e => re(s => { s.startAt = e.target.value; });
-  $('#sxD1').onchange = e => { if (e.target.value) re(s => { s.from = e.target.value; }); };
   $('#sxOff').onchange = e => re(s => { s.off = e.target.value.split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)); });
   app.querySelectorAll('.sx-tick').forEach(b => b.onclick = () => re(s => { const d = b.dataset.date; if (s.done[d]) delete s.done[d]; else s.done[d] = 1; }));
   app.querySelectorAll('.sx-skip button').forEach(b => b.onclick = () => re(s => { const c = b.dataset.c; if (s.skip[c]) delete s.skip[c]; else s.skip[c] = 1; }));
@@ -314,7 +320,7 @@ function sxPrint(cls, title, el) {
 .sx-ls a.review{font-weight:700}.sx-ls a.skip{opacity:.4;text-decoration:line-through}
 .sx-set label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-weight:600;font-size:14px}
 .sx-set select,.sx-set input{max-width:58%;font:inherit;font-weight:500;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:inherit}
-.sx-days{display:flex;gap:4px}.sx-days button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.sx-days button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sx-days{display:flex;gap:4px}.sx-trk button{width:auto!important;padding:0 10px}.sx-days button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.sx-days button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .sx-why{font-size:12.5px;opacity:.65;margin:8px 0 0;line-height:1.4}
 .sx-wk{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.5;margin:14px 4px 6px}
 .sx-s{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card);margin-bottom:5px}
