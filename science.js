@@ -104,7 +104,8 @@ function sxIndex() {
       <div class="sx-pr2">${plan.units.length} book parts · about ${plan.perLesson.toFixed(1)} per class</div></a>
     ${Object.entries(SX_SECTIONS).map(([k, [name, h]]) => `<h3 style="--sh:${h}" class="sx-sec">${esc(name)}</h3>
       ${SX_CHAPTERS.filter(c => c.s === k).map(ch => `<div class="card sx-ch" style="--sh:${h}"><div class="sx-cht"><span>Ch ${ch.n}</span><b>${esc(ch.t)}</b></div>
-        <div class="sx-ls">${SX.units.filter(x => x.ch === ch.n).map(x => `<a href="#/sci/${x.c}" class="${x.kind}${st.skip[x.c] ? ' skip' : ''}"><span>${x.kind === 'review' ? 'R' : esc(x.c)}</span>${esc(x.kind === 'review' ? 'Review' : x.t)}</a>`).join('')}</div></div>`).join('')}`).join('')}`;
+        <div class="sx-ls">${SX.units.filter(x => x.ch === ch.n).map(x => `<a href="#/sci/${x.c}" class="${x.kind}${st.skip[x.c] ? ' skip' : ''}"><span>${x.kind === 'review' ? 'R' : esc(x.c)}</span>${esc(x.kind === 'review' ? 'Review' : x.t)}</a>`).join('')}</div></div>`).join('')}`).join('')}
+    <button class="tq-fbk" onclick="NLFB.open('sci', 1)">${NL.ic('chat')}Give feedback on Science</button>`;
 }
 
 /* ---- the plan page: settings + every class with its book parts ---- */

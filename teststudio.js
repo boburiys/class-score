@@ -10,7 +10,7 @@
                build it (word tiles), pair-talk timer. Who answers?, text size, swipe, keys, student handout print.
                Teacher notes, CCQ answers, tips and trap explanations never reach the class DOM (checked by _ts.mjs).
    Classes are prefixed tq-. */
-const TS_VERSION = '21.1';
+const TS_VERSION = '22.1';
 const tqState = () => { try { return JSON.parse(localStorage.getItem('nl.ts')) || {}; } catch (e) { return {}; } };
 const tqSave = s => { try { localStorage.setItem('nl.ts', JSON.stringify(s)); } catch (e) {} };
 /* the topics this level has notes for, in course order */
@@ -40,7 +40,7 @@ function renderTS(arg, mode) {
         return `<a class="tq-gc" href="#/ts/${t.c}"><span>${esc(gr.name)}</span><b>${esc(t.c)}</b>${seen[t.c] === today() ? NL.ic('check') : ''}</a>`; }).join('');
       return chips ? `<div class="tq-gcs">${chips}</div>` : ''; })()}
     <p class="tq-sum">${Object.keys(seen).filter(c => tops.some(t => t.c === c)).length} of ${tops.length} topics prepared</p>
-    <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}<span class="tq-ut">${esc((tops.find(t => t.unit.n === n) || {}).unit.t || '')}</span><a class="tq-rv" href="#/ts/U${n}/class">Review deck ›</a></h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}" style="--uh:${hue(n)}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${tqGlyph(G()[t.c].t)}${seen[t.c] ? `<span class="tq-seen" title="Prepared ${esc(seen[t.c])}">${seen[t.c] === today() ? '<em>today</em>' : ''}${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
+    <div class="tq-units">${units.map(n => `<section><h3>Unit ${n}<span class="tq-ut">${esc((tops.find(t => t.unit.n === n) || {}).unit.t || '')}</span><a class="tq-rv" href="#/ts/U${n}/class">Review deck ›</a></h3><div class="card tq-list">${tops.filter(t => t.unit.n === n).map(t => `<a class="tq-row" href="#/ts/${t.c}" style="--uh:${hue(n)}"><span class="tq-code" style="--uh:${hue(n)}">${esc(t.c)}</span><span class="tq-t">${esc(tqPlain(G()[t.c].t))}</span>${tqGlyph(G()[t.c].t)}${seen[t.c] ? `<span class="tq-seen" title="Prepared ${esc(seen[t.c])}">${seen[t.c] === today() ? '<em>today</em>' : ''}${NL.ic('check')}</span>` : ''}</a>`).join('')}</div></section>`).join('')}</div><button class="tq-fbk" onclick="NLFB.open('ts', 1)">${NL.ic('chat')}Give feedback on Test Studio</button>`;
   tqLevelBind();
 }
 
@@ -266,6 +266,7 @@ function tqClass(code) {
 .tq-gcs{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}.tq-gc{flex:none;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font-size:12.5px}.tq-gc span{opacity:.6}.tq-gc b{font-size:13px}.tq-gc svg{width:14px;height:14px;stroke:var(--green);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tq-units h3{display:flex;align-items:baseline}.tq-rv{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--accent);text-decoration:none}
 .tq-lv{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);margin-bottom:10px}.tq-lv button{flex:1;border:0;border-radius:9px;padding:7px;font:inherit;font-weight:800;font-size:13px;background:none;color:inherit;opacity:.55;cursor:pointer}.tq-lv button.on{background:var(--accent);color:#fff;opacity:1}
+.tq-fbk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:18px 0 8px;padding:12px;border:1px dashed var(--line);border-radius:14px;background:none;color:inherit;font:inherit;font-weight:700;opacity:.75;cursor:pointer}.tq-fbk svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tq-sum{font-size:12.5px;opacity:.55;margin:0 4px 4px}.tq-seen{display:flex;align-items:center;gap:4px}.tq-seen em{font-style:normal;font-size:11px;font-weight:700;color:var(--green)}
 .tq-go{display:flex;align-items:center;gap:6px}.tq-go svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tq-say ol{margin:0;padding:0;list-style:none;counter-reset:r}.tq-say li{counter-increment:r;position:relative;padding:9px 0 9px 36px;border-top:1px solid var(--line);font-size:15.5px;line-height:1.4}.tq-say li:first-child{border-top:0;padding-top:2px}

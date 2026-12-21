@@ -85,7 +85,8 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
   function summary() {
     const { lv, groups } = readAll(), now = Date.now(), wk = 7 * 864e5, two = 14 * 864e5;
     const pts = r => r && !r.absent ? (r.H || 0) + (r.HA || 0) + (r.P || 0) + (r.NT || 0) + (r.M || 0) : null;
-    return { at: new Date().toISOString(), groups: groups.map(g => {
+    let fb = []; try { fb = (JSON.parse(localStorage.getItem('nl.fb')) || {}).answers || []; } catch (e) {}
+    return { at: new Date().toISOString(), fb: fb.slice(-12), groups: groups.map(g => {
       const L = (g.level || '1'), d = lv[L] || {}, prog = (d.progress || {})[g.id] || {}, dates = Object.values(prog).map(x => x.date).filter(Boolean).sort();
       const sts = (g.students || []).filter(s => s.active), docs = (d.docs || {}), dm = (docs.marks || {})[g.id] || {}, nItems = (docs.items || []).length || 4;
       const recent = (g.sessions || []).filter(s => now - Date.parse(s.date) < two).flatMap(s => Object.values(s.records || {}).map(pts)).filter(x => x != null);
@@ -246,6 +247,7 @@ async function renderTeachers() {
           <span><i class="num">${g.taught}</i> taught${g.week ? ` · ${g.week} this week` : ''}</span>
           <span>${g.avg == null ? 'no scores yet' : `avg <i class="num">${g.avg}</i>/10`}</span>
           <span>${g.docs == null ? '' : `documents <i class="num">${g.docs}/${g.students}</i>`}</span></div>`).join('') : '<div class="muted">No groups yet.</div>'}
+        ${(s.fb || []).length ? `<div class="cz-fb"><b>Feedback</b>${s.fb.slice().reverse().map(f => `<p><span>${['', '😣', '🙁', '😐', '🙂', '😍'][f.r] || ''} ${esc(f.f === 'sci' ? 'Science' : 'Test Studio')} · ${esc((f.at || '').slice(0, 10))}</span>${f.t ? esc(f.t) : ''}</p>`).join('')}</div>` : ''}
         <div class="cz-up">Updated ${czAgo(sums[p.id].updated_at)}</div></div>` : ''}</div>`; };
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>${esc(sc.name)} · ${list.length} teacher${list.length === 1 ? '' : 's'}</small></h1></div>
     <button class="card cz-code" id="czCopy"><span>${NL.ic('users')}</span><div><b>Invite a colleague</b><span>Send them the link: it opens sign-up with your code <b class="cz-c">${esc(sc.code)}</b> filled in</span></div><span class="lnk">Copy</span></button>
@@ -280,6 +282,7 @@ async function renderTeachers() {
 .cz-th .usr-a{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
 .cz-sum{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column}
 .cz-g{display:grid;grid-template-columns:1.3fr 1fr;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cz-fb{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.cz-fb p{margin:6px 0 0}.cz-fb p span{display:block;opacity:.65;font-size:12px}
 .cz-g b{font-size:14px}.cz-g span{opacity:.8}.cz-g .num{font-style:normal;font-weight:800;font-size:15px}
 .cz-join{max-width:440px;margin:0 auto;padding:28px 0 140px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .cz-join .card{text-align:left;display:flex;flex-direction:column;gap:8px}
