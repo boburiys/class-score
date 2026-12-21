@@ -13,7 +13,7 @@ const SX_BOOKS = {
   sci: { id: 'sci', lv: '2', r: '#/sci', key: 'nl.sci', name: 'Science', sub: 'Discover · Investigate · Understand', icon: 'bolt', grad: '222 65% 55%,268 55% 50%',
     files: ['sci-1.js', 'sci-2.js', 'sci-3.js'], L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
   g3: { id: 'g3', lv: '3', r: '#/g3', key: 'nl.g3', name: '3rd Graders', sub: 'Pretoefl 1 · Reading', icon: 'book', grad: '28 80% 55%,345 65% 52%',
-    files: ['g3-1.js', 'g3-2.js', 'g3-3.js'], L: 'G3_L', R: 'G3_REVIEW', n: 26, part: 'unit',
+    files: ['g3-1.js', 'g3-2.js', 'g3-3.js', 'g3-x1.js', 'g3-x2.js', 'g3-x3.js'], X: 'G3_X', L: 'G3_L', R: 'G3_REVIEW', n: 26, part: 'unit',
     sections: { living: ['Living Things', 145], body: ['The Human Body', 12], matter: ['Chemistry & Materials', 222], space: ['Earth & Space', 268], forensic: ['Forensic Science', 32] },
     /* study order set by the school: units 3, 4, 1, 2, 5, 6, 7 (the engine follows this list's order) */
     start: '3.1', ord: '3412567',
@@ -41,7 +41,7 @@ const sxCh = code => parseInt(String(code).replace(/^R/, ''), 10);
 let SX = null;
 function sxLoad() {
   if (SX) return Promise.resolve(SX);
-  if (window[SXB.L] && window[SXB.L].length >= SXB.n) return Promise.resolve(sxBuild());
+  if (window[SXB.L] && window[SXB.L].length >= SXB.n && (!SXB.X || Object.keys(window[SXB.X] || {}).length >= SXB.n)) return Promise.resolve(sxBuild());
   return Promise.all(SXB.files.map(src => new Promise((ok, no) => {
     if (document.querySelector(`script[data-sx="${src}"]`)) return ok();
     const s = document.createElement('script'); s.src = src; s.dataset.sx = src; s.onload = ok; s.onerror = no; document.head.appendChild(s);
@@ -51,7 +51,7 @@ function sxBuild() {
   const L = window[SXB.L].slice().sort((a, b) => sxCh(a.c) - sxCh(b.c) || parseFloat(a.c.split('.')[1]) - parseFloat(b.c.split('.')[1]));
   const units = [];
   SX_CHAPTERS.forEach(ch => {
-    L.filter(l => sxCh(l.c) === ch.n).forEach(l => units.push({ ...l, ch: ch.n, kind: 'lesson' }));
+    L.filter(l => sxCh(l.c) === ch.n).forEach(l => units.push({ ...l, ...((window[SXB.X] || {})[l.c] || {}), ch: ch.n, kind: 'lesson' }));   // X adds ex (picture steps), deep and debate questions
     const r = (window[SXB.R] || {})[ch.n]; if (r) units.push({ c: 'R' + ch.n, t: `Chapter ${ch.n} review`, p: r.p, ideas: r.ideas, ch: ch.n, kind: 'review' });
   });
   units.forEach((u, i) => { const nx = units[i + 1]; u.w = Math.max(1, Math.min(4, (nx && nx.p > u.p ? nx.p : u.p + 2) - u.p)); if (u.kind === 'review') u.w = 1.5; });
@@ -111,8 +111,11 @@ function renderSci(arg, sub, book) {
   sxLoad().then(() => {
     if (!arg) return sxIndex();
     if (arg === 'plan') return sxPlanPage();
+    if (arg === 'sheets') return sxSheets();
     if (!SX.by[arg]) { location.hash = SXB.r; return; }
     if (sub === 'show') return sxShow(arg);
+    if (sub === 'explain' && SX.by[arg].ex) return sxExplain(arg);
+    if (sub === 'pictures' && SX.by[arg].ex) return sxPictures(arg);
     return SX.by[arg].kind === 'review' ? sxReview(arg) : sxLesson(arg);
   }).catch(() => { app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}</h1></div><div class="card"><p>The book could not load. Check the connection and try again.</p></div>`; });
 }
@@ -127,12 +130,22 @@ function sxIndex() {
     <a class="sx-plan" href="${SXB.r}/plan"><div class="sx-pr"><b>${total - doneN}</b> classes left <span>of ${total} · ${esc(st.trackName)} · until 1 March</span></div>
       <div class="sx-pbar">${plan.sessions.map(s => `<i class="${st.done[s.date] ? 'd' : s.date < t ? 'm' : ''}${nx && s.date === nx.date ? ' n' : ''}"></i>`).join('')}</div>
       <div class="sx-pr2">${plan.units.length} ${SXB.part}s · about ${plan.perLesson.toFixed(1)} per class</div></a>
-    ${(() => { const W = nx && sxWeeks(plan).find(w => w.sessions.some(s => s.date === nx.date)); return W ? `<button class="btn ghost sx-wkb" id="sxWkB" data-wk="${W.n - 1}">${NL.ic('print')} Week ${W.n} worksheet · ${W.codes.length} ${SXB.part}${W.codes.length > 1 ? 's' : ''}</button>` : ''; })()}
+    <a class="sx-plan sx-shl" href="${SXB.r}/sheets"><span class="sx-hic">${NL.ic('print')}</span><span class="sx-ht"><b>Weekly worksheets</b><small>${(() => { const WS = sxWeeks(plan), W = nx && WS.find(w => w.sessions.some(s => s.date === nx.date)); return `One for each of the ${WS.length} weeks${W ? ` · now week ${W.n}` : ''}`; })()}</small></span><span class="sx-go">›</span></a>
     ${Object.entries(SX_SECTIONS).map(([k, [name, h]]) => `<h3 style="--sh:${h}" class="sx-sec">${esc(name)}</h3>
       ${SX_CHAPTERS.filter(c => c.s === k).map(ch => `<div class="card sx-ch" style="--sh:${h}"><div class="sx-cht"><span>Ch ${ch.n}</span><b>${esc(ch.t)}</b></div>
         <div class="sx-ls">${SX.units.filter(x => x.ch === ch.n).map(x => `<a href="${SXB.r}/${x.c}" class="${x.kind}${st.skip[x.c] ? ' skip' : ''}"><span>${x.kind === 'review' ? 'R' : esc(x.c)}</span>${esc(x.kind === 'review' ? 'Review' : x.t)}</a>`).join('')}</div></div>`).join('')}`).join('')}
     <button class="tq-fbk" onclick="NLFB.open('${SXB.id}', 1)">${NL.ic('chat')}Give feedback on ${esc(SXB.name)}</button>`;
-  const wb = $('#sxWkB'); if (wb) wb.onclick = () => sxWeekPrint(sxWeeks(plan)[+wb.dataset.wk]);
+}
+
+/* ---- one worksheet per week, all in one list ---- */
+function sxSheets() {
+  const st = sxState(), plan = sxPlan(st), WK = sxWeeks(plan), nx = sxNext(plan, st), short = c => c.startsWith('R') ? `Ch ${c.slice(1)} review` : `${c} ${SX.by[c].t}`;
+  app.innerHTML = `<div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>Weekly worksheets<small>${esc(st.trackName)} · one for every week</small></h1></div>
+    <div class="card sx-set"><label>Timetable<span class="sx-days sx-trk">${Object.entries(SX_TRACKS).map(([k, T]) => `<button data-k="${k}" class="${st.track === k ? 'on' : ''}">${T.name.replace(/ \/ /g, '/')}</button>`).join('')}</span></label></div>
+    <div class="sx-shs">${WK.map((w, k) => { const now = nx && w.sessions.some(s => s.date === nx.date);
+      return `<button class="sx-sh${now ? ' now' : ''}" data-wk="${k}" style="--sh:${sxHue((SX.by[w.codes[0]] || {}).ch || SX_CHAPTERS[0].n)}"><span class="sx-shn"><small>Week</small>${w.n}</span><span class="sx-ht"><b>${sxPretty(w.sessions[0].date)} – ${sxPretty(w.sessions[w.sessions.length - 1].date)}${now ? ' · this week' : ''}</b><small>${w.codes.map(c => esc(short(c))).join(' · ')}</small></span><span class="sx-shp2">${NL.ic('print')}Print</span></button>`; }).join('')}</div>`;
+  app.querySelectorAll('.sx-trk button').forEach(b => b.onclick = () => { sxSetTrack(b.dataset.k); sxSheets(); });
+  app.querySelectorAll('.sx-sh').forEach(b => b.onclick = () => sxWeekPrint(WK[+b.dataset.wk]));
 }
 
 /* ---- the plan page: settings + every class with its book parts ---- */
@@ -221,22 +234,38 @@ function sxVisLabels(v) {
   return [];
 }
 
+const sxTabs = (u, k) => u.ex ? `<nav class="sx-tabs" aria-label="Lesson views"><a href="${SXB.r}/${u.c}"${k ? '' : ' class="on" aria-current="page"'}>Lesson</a><a href="${SXB.r}/${u.c}/explain"${k ? ' class="on" aria-current="page"' : ''}>Explain with pictures</a></nav>` : '';
+const sxTalk = u => [['Warm up', u.talk], ['Think deeper', u.deep], ['Debate', u.debate]].filter(x => x[1] && x[1].length);
+
+/* ---- explain tab: the lesson as a few drawn steps, each with simple words and a question to ask ---- */
+function sxExplain(code) {
+  const u = SX.by[code];
+  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>${esc(u.c)} ${esc(u.t)}<small>${u.ex.length} pictures to explain it · book p. ${u.p}</small></h1></div>${sxTabs(u, 1)}
+    <a class="btn sx-showb" href="${SXB.r}/${code}/pictures">${NL.ic('screens')} Show the pictures full screen</a>
+    <div class="sx-exs">${u.ex.map((e, k) => `<section class="sx-ex"><div class="sx-exp">${e.s}</div><div class="sx-ext"><h3><i>${k + 1}</i>${esc(e.t)}</h3><p>${esc(e.x)}</p><p class="sx-ask"><b>Ask</b> ${esc(e.a)}</p></div></section>`).join('')}</div></div>`;
+}
+function sxPictures(code) {
+  const u = SX.by[code], S = [`<span class="tq-sk">${esc(u.c)} · Big question</span><h1 class="sx-sh1">${esc(u.q)}</h1>`];
+  u.ex.forEach((e, k) => S.push(`<span class="tq-sk">${k + 1} / ${u.ex.length} · ${esc(e.t)}</span><div class="sx-exshow">${e.s}</div><p class="sx-exq">${esc(e.a)}</p><button class="tq-rev">Explain</button><p class="sx-shp" hidden>${esc(e.x)}</p>`));
+  S.push(`<span class="tq-sk">Remember</span><h1 class="sx-sh2">${esc(u.big)}</h1>`);
+  sxStage(code + '/explain', u, S);
+}
+
 /* ---- a lesson page ---- */
 function sxLesson(code) {
   const u = SX.by[code], st = sxState(), plan = sxPlan(st), ses = plan.sessions.find(s => s.items.some(i => i.c === code));
   const i = SX.units.indexOf(u), prev = SX.units[i - 1], next = SX.units[i + 1];
   const sec = (ic, t, body, cls = '') => body ? `<section class="sx-blk ${cls}"><h4>${NL.ic(ic)}${t}</h4>${body}</section>` : '';
-  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>${esc(u.c)}<small>Book p. ${u.p}${ses ? ' · class on ' + sxPretty(ses.date) : ''}</small></h1>${sxWeekOf(plan, code) ? `<button class="ibtn" id="sxWs" aria-label="Print this week's worksheet">${NL.ic('print')}</button>` : ''}</div>
+  app.innerHTML = `<div class="sx-wrap" style="--sh:${sxHue(u.ch)}"><div class="top"><a class="ibtn" href="${SXB.r}" aria-label="Back">‹</a><h1>${esc(u.c)}<small>Book p. ${u.p}${ses ? ' · class on ' + sxPretty(ses.date) : ''}</small></h1></div>${sxTabs(u, 0)}
     <div class="sx-hero"><span class="sx-k">Chapter ${u.ch} · ${esc((SX_CHAPTERS.find(c => c.n === u.ch) || {}).t || '')}</span><h2>${esc(u.t)}</h2><p class="sx-q">${esc(u.q)}</p><p class="sx-big">${esc(u.big)}</p></div>
     <a class="btn sx-showb" href="${SXB.r}/${code}/show">${NL.ic('screens')} Show it to the class</a>
     ${sxVis(u.vis)}${u.formula ? `<div class="sx-formula">${esc(u.formula)}</div>` : ''}
     ${sec('book', 'Key words', `<div class="sx-kw">${u.kw.map(([w, d]) => `<div><b>${esc(w)}</b><span>${esc(d)}</span></div>`).join('')}</div>`)}
     ${sec('bulb', 'Explain the hard part', (u.hard || []).map(([h, x]) => `<div class="sx-hard"><b>${esc(h)}</b><p>${esc(x)}</p></div>`).join(''))}
-    ${sec('chat', 'Talk about it', `<ol class="sx-talk">${(u.talk || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`)}
+    ${sec('chat', 'Talk about it', sxTalk(u).map(([h, q]) => `${u.deep ? `<b class="sx-tkh">${h}</b>` : ''}<ol class="sx-talk">${q.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`).join(''))}
     ${sec('help', 'Checkpoint · tap for the answer', `<div class="sx-chk">${(u.check || []).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`)}
     ${u.dyk ? sec('star', 'Did you know?', `<p>${esc(u.dyk)}</p>`) : ''}
     <div class="sx-nav">${prev ? `<a href="${SXB.r}/${prev.c}">‹ ${esc(prev.kind === 'review' ? 'Review ' + prev.ch : prev.c + ' ' + prev.t)}</a>` : '<span></span>'}${next ? `<a href="${SXB.r}/${next.c}">${esc(next.kind === 'review' ? 'Review ' + next.ch : next.c + ' ' + next.t)} ›</a>` : '<span></span>'}</div></div>`;
-  const wk = sxWeekOf(plan, code); if (wk) $('#sxWs').onclick = () => sxWeekPrint(wk);
 }
 
 /* ---- a chapter review: ideas to remember + a mixed quiz from its lessons ---- */
@@ -267,7 +296,7 @@ function sxShow(code) {
   S.push(`<span class="tq-sk">${esc(u.vis.title)}</span><div class="sx-showvis">${sxVis(u.vis)}</div>${u.formula ? `<div class="sx-formula">${esc(u.formula)}</div>` : ''}`);
   u.kw.forEach(([w, d]) => S.push(`<span class="tq-sk">Key word</span><h1 class="sx-sh1">${esc(w)}</h1><button class="tq-rev">Show the meaning</button><p class="tq-big tq-good" hidden>${esc(d)}</p>`));
   (u.hard || []).forEach(([h, x]) => S.push(`<span class="tq-sk">Think</span><h1 class="sx-sh2">${esc(h)}</h1><button class="tq-rev">Explain</button><p class="sx-shp" hidden>${esc(x)}</p>`));
-  (u.talk || []).forEach((x, k) => S.push(`<span class="tq-sk">Talk to your partner · ${k + 1}</span><h1 class="sx-sh2">${esc(x)}</h1>`));
+  sxTalk(u).forEach(([h, q]) => q.forEach((x, k) => S.push(`<span class="tq-sk">${u.deep ? h : 'Talk to your partner'} · ${k + 1}</span><h1 class="sx-sh2">${esc(x)}</h1>`)));
   (u.check || []).forEach(([q, a]) => S.push(`<span class="tq-sk">Checkpoint</span><h1 class="sx-sh2">${esc(q)}</h1><button class="tq-rev">Show the answer</button><p class="tq-big tq-good" hidden>${esc(a)}</p>`));
   (u.tf || []).forEach(([s, ok]) => S.push(`<span class="tq-sk">True or false?</span><h1 class="sx-sh2">${esc(s)}</h1><button class="tq-rev">Show the answer</button><p class="tq-big ${ok ? 'tq-good' : 'sx-bad'}" hidden>${ok ? 'True' : 'False'}</p>`));
   S.push(`<span class="tq-sk">Remember</span><h1 class="sx-sh2">${esc(u.big)}</h1>`);
@@ -304,7 +333,7 @@ function sxWeeks(plan) {
 }
 const sxWeekOf = (plan, code) => sxWeeks(plan).find(w => w.codes.includes(code));
 const sxLetters = 'abcdefghijklmnop';
-function sxWeekSheet(w, lvl = 0) {
+function sxWeekSheet(w, lvl = 0, wr = 1) {
   /* lessons of the week; a week of only reviews uses the reviewed chapter's lessons */
   let ls = w.codes.map(c => SX.by[c]).filter(u => u && u.kind === 'lesson');
   if (!ls.length) ls = w.codes.map(c => SX.by[c]).filter(Boolean).flatMap(r => SX.units.filter(x => x.ch === r.ch && x.kind === 'lesson'));
@@ -322,7 +351,7 @@ function sxWeekSheet(w, lvl = 0) {
   const L = [[7, 5, 3, 1, 1], [6, 5, 3, 1, 0], [6, 4, 2, 1, 0], [5, 4, 2, 0, 0], [4, 3, 2, 0, 0], [3, 3, 1, 0, 0]][Math.min(lvl, 5)], used = k => [...kwUsed].some(g => g.startsWith(k[0].toLowerCase().slice(0, 5)) || k[0].toLowerCase().startsWith(g.slice(0, 5))), kw = rr(l => (l.kw || []).filter(k => !used(k)), L[0]), defs = sxShuffle(kw.map((k, i) => [k[1], i]), seed);
   const tfAll = rr(l => l.tf, 30), tT = tfAll.filter(t => t[1]), tF = tfAll.filter(t => !t[1]), tf = sxShuffle(Array.from({ length: Math.min(L[1], tfAll.length) }, (_, i) => (i % 2 ? tF : tT).shift() || (i % 2 ? tT : tF).shift()), seed + 't'), qs = rr(l => l.check, L[2]);
   const vl = L[3] && ls.find(l => { const n = sxVisLabels(l.vis).length; return l.vis.type !== 'compare' && n >= 3 && n <= 7; }), labels = vl ? sxVisLabels(vl.vis) : [];
-  const talk = L[4] && (ls.find(l => (l.talk || []).length) || {}).talk;
+  const talk = wr && (ls.find(l => (l.talk || []).length) || {}).talk;
   let n = 0, g = 0; const H = t => `<h3>${++n} · ${t}</h3>`;
   const title = `Week ${w.n} · ${ls.length === 1 ? ls[0].c : ls[0].c + '–' + ls[ls.length - 1].c}`, dates = `${sxPretty(w.sessions[0].date)} – ${sxPretty(w.sessions[w.sessions.length - 1].date)}`;
   const sheet = `<div class="sx-ws"><header><div><span>${esc(SXB.name)} · Weekly worksheet · ${esc(dates)}</span><h1>${esc(title)}</h1></div><p>Name ______________________<br>Class ________ Date __________</p></header>
@@ -342,13 +371,13 @@ function sxWeekSheet(w, lvl = 0) {
   key.push(`<b>Lessons this week:</b> ${ls.map(l => `${esc(l.c)} ${esc(l.t)}`).join(' · ')}`);
   return { title, html: sheet + `<div class="sx-ws sx-key"><h1>Answer key · ${esc(title)}</h1>${key.map(k => `<p>${k}</p>`).join('')}</div>` };
 }
-/* build at the fullest level that fits one A4 page: measure the sheet off screen, then drop items until it fits */
-const SX_PAGE_MM = 268, SX_PAGE_CSS = '<style>@page{size:A4;margin:9mm 8mm}</style>';   // the page margin lives inside the sheet, so it goes away with it
+/* build at the fullest level that fits one A4 page: measure the sheet off screen, then drop items until it fits. Safari prints about 7% larger than Chrome, so the budget is below A4's 279 mm */
+const SX_PAGE_MM = 250, SX_PAGE_CSS = '<style>@page{size:A4;margin:9mm 8mm}</style>';   // the page margin lives inside the sheet, so it goes away with it
 function sxWeekPrint(w) {
   const el = document.createElement('div'); el.id = 'sxPrintEl'; el.className = 'sx-print sx-measure';
   el.style.setProperty('--sh', sxHue((SX.by[w.codes[0]] || {}).ch || SX_CHAPTERS[0].n)); document.body.appendChild(el);
   const mm = el.getBoundingClientRect().width / 184; let r;
-  for (let lvl = 0; lvl < 6; lvl++) { r = sxWeekSheet(w, lvl); el.innerHTML = r.html; if (el.querySelector('.sx-ws').offsetHeight / mm <= SX_PAGE_MM) break; }
+  for (let k = 0; k < 12; k++) { r = sxWeekSheet(w, k >> 1, k % 2 ? 0 : 1); el.innerHTML = r.html; if (el.querySelector('.sx-ws').offsetHeight / mm <= SX_PAGE_MM) break; }
   el.classList.remove('sx-measure'); el.remove(); el.insertAdjacentHTML('afterbegin', SX_PAGE_CSS);
   sxPrint(null, `Worksheet – ${SXB.name} ${r.title}`, el);
 }
@@ -421,6 +450,18 @@ function sxPrint(cls, title, el) { nlPrint(el ? 'sx-pon' : 'sx-pplan', title, el
 .sx-wk{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin:14px 4px 6px}.sx-wk>span{opacity:.5}
 .sx-wkp{display:flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:5px 10px;background:var(--card);color:var(--accent);font:inherit;font-size:11.5px;font-weight:800;letter-spacing:0;text-transform:none;cursor:pointer}
 .sx-wkp svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sx-shl{display:flex;align-items:center;gap:12px;margin-bottom:10px}.sx-shs{display:flex;flex-direction:column;gap:8px}
+.sx-sh{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:16px;padding:10px 14px 10px 10px;background:var(--card);color:inherit;font:inherit;cursor:pointer}.sx-sh.now{outline:2px solid var(--accent)}
+.sx-shn{flex:none;width:50px;height:50px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;font-weight:800;line-height:1.05;color:#fff;background:hsl(var(--sh) 50% 40%)}.sx-shn small{font-size:10px;font-weight:700}
+.sx-sh .sx-ht small{line-height:1.35;margin-top:2px}.sx-shp2{flex:none;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--accent)}.sx-shp2 svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sx-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--card);margin-bottom:12px}.sx-tabs a{flex:1;text-align:center;padding:10px 8px;border-radius:11px;color:inherit;text-decoration:none;font-weight:700;font-size:14.5px}.sx-tabs a.on{background:hsl(var(--sh) 50% 36%);color:#fff}
+.sx-tkh{display:block;font-size:13.5px;margin:14px 0 6px;color:hsl(var(--sh) 50% 40%)}.sx-tkh:first-of-type{margin-top:0}
+:root[data-theme=dark] .sx-tkh{color:hsl(var(--sh) 65% 70%)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sx-tkh{color:hsl(var(--sh) 65% 70%)}}
+.sx-exs{display:grid;gap:14px}.sx-ex{background:var(--card);border-radius:18px;overflow:hidden}.sx-exp svg,.sx-exshow svg{display:block;width:100%;height:auto}
+.sx-ext{padding:14px 16px 16px}.sx-ext h3{text-transform:none;letter-spacing:0;color:inherit;display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:18px;line-height:1.2}.sx-ext h3 i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff;background:hsl(var(--sh) 50% 38%)}
+.sx-ext p{margin:0;font-size:15.5px;line-height:1.5}.sx-ext .sx-ask{margin-top:10px;padding:9px 12px;border-radius:11px;background:var(--card2)}.sx-ask b{margin-right:4px;color:var(--accent)}
+.sx-exshow{width:min(100%,calc((100vh - 470px)*16/9),1000px);min-width:min(100%,300px);margin:0 auto}.sx-exshow svg{border-radius:18px}.sx-exq{font-size:clamp(18px,2.6vw,30px);font-weight:700;line-height:1.3;margin:0}
+@media (min-width:900px){.sx-ex{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center}.sx-ext{padding:20px 24px}}
 .sx-sum{line-height:1.9;font-size:inherit}.sx-gn{position:relative;display:inline-block;min-width:92px;border-bottom:1.5px solid #555;margin:0 2px}.sx-gn i{position:absolute;left:0;top:-15px;font-size:8pt;font-style:normal;opacity:.6}
 .sx-s{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card);margin-bottom:5px}
 .sx-s.next{outline:2px solid var(--accent)}.sx-s.done{opacity:.55}.sx-s.late .sx-dt{color:var(--amber)}
@@ -500,7 +541,8 @@ function sxPrint(cls, title, el) { nlPrint(el ? 'sx-pon' : 'sx-pplan', title, el
 .sx-print{display:none}
 #sxPrintEl .sx-ws{padding:3mm 9mm 0;font-size:10.5pt}.sx-ws.sx-key{break-before:page}
 #sxPrintEl .sx-arc path{stroke-width:2}
-#sxPrintEl .sx-ws header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid hsl(var(--sh) 50% 38%);padding-bottom:6px;margin-bottom:8px}
+#sxPrintEl .sx-ws header p{flex:none;white-space:nowrap}
+#sxPrintEl .sx-ws header{display:flex;gap:6mm;justify-content:space-between;align-items:flex-end;border-bottom:2px solid hsl(var(--sh) 50% 38%);padding-bottom:6px;margin-bottom:8px}
 #sxPrintEl .sx-ws header span{font-size:9pt;letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--sh) 50% 35%);font-weight:700}.sx-ws h1{font-size:17pt;margin:2px 0 0}.sx-ws header p{margin:0;font-size:9.5pt;text-align:right;line-height:1.7}
 #sxPrintEl .sx-ws h3{font-size:10.5pt;margin:9px 0 4px;color:hsl(var(--sh) 50% 33%)}
 #sxPrintEl .sx-ws ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
@@ -509,7 +551,8 @@ function sxPrint(cls, title, el) { nlPrint(el ? 'sx-pon' : 'sx-pplan', title, el
 #sxPrintEl .sx-ws .sx-vis{background:none;padding:4px 0;margin:0;break-inside:avoid}.sx-ws .sx-vis figcaption{display:none}
 #sxPrintEl .sx-blank{display:inline-block;min-width:26mm;border-bottom:1.2px solid #333;color:#888;font-size:9pt}.sx-ch2 .sx-blank,.sx-root .sx-blank{border-color:#fff;color:#fff;min-width:18mm}
 #sxPrintEl .sx-match{display:grid;grid-template-columns:1fr 2fr;gap:14px;font-size:10.5pt}.sx-box{display:inline-block;width:16px;height:16px;border:1.2px solid #333;border-radius:3px;vertical-align:-3px;margin-left:6px}
-#sxPrintEl .sx-gap{display:inline-block;width:28mm;border-bottom:1px solid #333}.sx-tf{float:right;font-weight:700;letter-spacing:.1em}
+#sxPrintEl .sx-gap{display:inline-block;width:28mm;border-bottom:1px solid #333}.sx-tf{position:absolute;right:0;top:0;font-weight:700;letter-spacing:.1em;white-space:nowrap}
+#sxPrintEl .sx-ws li:has(.sx-tf){position:relative;padding-right:20mm}
 #sxPrintEl .sx-wl{display:block;border-bottom:1px solid #999;height:19px}.sx-lines li{gap:0}
 #sxPrintEl .sx-key{font-size:10.5pt}.sx-key h1{font-size:14pt;margin-bottom:10px}.sx-key p{margin:0 0 8px;line-height:1.5}
 #sxPrintEl.sx-measure{display:block!important;position:absolute;left:-10000px;top:0;width:184mm;background:#fff;color:#111}
@@ -520,8 +563,9 @@ function sxPrint(cls, title, el) { nlPrint(el ? 'sx-pon' : 'sx-pplan', title, el
   html.sx-pon body>#sxPrintEl{display:block!important;color:#111}
   html.sx-pplan body>*:not(#app),html.sx-pplan #app>*:not(.sx-sess):not(.top){display:none!important}
   html.sx-pplan #app>.top .ibtn{display:none}html.sx-pplan #app{padding:10mm 12mm!important;max-width:none!important}
-  html.sx-pplan #app>.sx-sess{display:block!important;columns:2;column-gap:8mm;font-size:9pt}html.sx-pplan .sx-s{break-inside:avoid;padding:3px 6px;border:1px solid #ddd;outline:0}
-  html.sx-pplan .sx-wk{margin:6px 0 3px}html.sx-pplan .sx-wkp{display:none}html.sx-pplan .sx-tick{width:14px;height:14px}
+  html.sx-pplan #app>.sx-sess{display:block!important;font-size:8pt}html.sx-pplan .sx-s{break-inside:avoid;padding:1px 6px;margin:0;border:0;border-bottom:1px solid #ddd;border-radius:0;outline:0;align-items:center;opacity:1}
+  html.sx-pplan :is(.sx-dt,.sx-its){padding:0;font-size:8pt}html.sx-pplan .sx-its a{padding:0 8px 0 0;font-size:8pt;background:none}html.sx-pplan .sx-its a i{font-size:7.5pt;padding:0 5px}
+  html.sx-pplan .sx-wk{margin:4px 0 1px;font-size:7.5pt;break-after:avoid}html.sx-pplan .sx-wkp{display:none}html.sx-pplan .sx-tick{width:11px;height:11px;margin:0}
   .sx-print *,html.sx-pplan *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }`;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);

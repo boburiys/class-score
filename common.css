@@ -1782,3 +1782,6 @@ button.hc{border:0;font:inherit;cursor:pointer}
   .bento .t-watch,.bento .t-hook{grid-column:span 1}
 }
 .grw .gi span span{display:inline}
+
+/* every print: the desktop sidebar's reserved space must not reach the paper (Safari keeps min-width rules when printing) */
+@media print{html:not(.x) body{padding:0!important;margin:0!important}}
