@@ -10,9 +10,9 @@ const SX_SCI_CHAPTERS = [
   [13, 'body', 'Support and Movement', 130], [14, 'body', 'Transport Systems', 144]].map(([n, s, t, p]) => ({ n, s, t, p }));
 /* the engine runs one book at a time: SXB is the open book; SX_SECTIONS / SX_CHAPTERS / SX point at its parts */
 const SX_BOOKS = {
-  sci: { id: 'sci', r: '#/sci', key: 'nl.sci', name: 'Science', sub: 'Discover · Investigate · Understand', icon: 'bolt', grad: '222 65% 55%,268 55% 50%',
+  sci: { id: 'sci', lv: '2', r: '#/sci', key: 'nl.sci', name: 'Science', sub: 'Discover · Investigate · Understand', icon: 'bolt', grad: '222 65% 55%,268 55% 50%',
     files: ['sci-1.js', 'sci-2.js', 'sci-3.js'], L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
-  g3: { id: 'g3', r: '#/g3', key: 'nl.g3', name: '3rd Graders', sub: 'Pretoefl 1 · Reading', icon: 'book', grad: '28 80% 55%,345 65% 52%',
+  g3: { id: 'g3', lv: '3', r: '#/g3', key: 'nl.g3', name: '3rd Graders', sub: 'Pretoefl 1 · Reading', icon: 'book', grad: '28 80% 55%,345 65% 52%',
     files: ['g3-1.js', 'g3-2.js', 'g3-3.js'], L: 'G3_L', R: 'G3_REVIEW', n: 26, part: 'unit',
     sections: { matter: ['Chemistry & Materials', 222], living: ['Living Things', 145], body: ['The Human Body', 12], space: ['Earth & Space', 268], forensic: ['Forensic Science', 32] },
     chapters: [[1, 'matter', 'Chemistry in Action', 1], [2, 'matter', 'Useful Materials', 25], [3, 'living', 'Ecosystems', 36], [4, 'body', 'Senses and Control', 51],
@@ -93,7 +93,8 @@ function sxNext(plan, st) { const t = sxISO(new Date()); return plan.sessions.fi
 
 /* ---- Home card (sync: works before the data is loaded, from the saved state only) ---- */
 function sciHomeHTML() {
-  const was = SXB.id, out = Object.keys(SX_BOOKS).map(id => { sxUse(id);
+  /* each book belongs to one level: Science to Foundation 2, 3rd Graders to Pre-TOEFL 1 */
+  const was = SXB.id, out = Object.keys(SX_BOOKS).filter(id => !window.LEVEL || SX_BOOKS[id].lv === LEVEL.id).map(id => { sxUse(id);
     const st = sxState(), dates = sxDates(st), t = sxISO(new Date()), left = dates.filter(d => d >= t && !st.done[d]).length, done = dates.filter(d => st.done[d]).length;
     const pct = dates.length ? Math.round(done / dates.length * 100) : 0, [g1, g2] = SXB.grad.split(',');
     return `<a class="sx-home" href="${SXB.r}" style="--g1:hsl(${g1});--g2:hsl(${g2})"><span class="sx-hic">${NL.ic(SXB.icon)}</span><span class="sx-ht"><b>${esc(SXB.name)}</b><small>${left} classes left to ${new Date(st.to + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${pct}% done</small></span><span class="sx-hbar"><i style="width:${pct}%"></i></span><span class="sx-go">›</span></a>`; }).join('');
