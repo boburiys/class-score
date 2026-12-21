@@ -60,6 +60,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
   async function download(keys, remote) {
     const { data, error } = await sb.from('states').select('key,data,updated_at').eq('user_id', user.id).in('key', keys);
     if (error || !data) return;
+    try { if (window.NL && NL.snaps) await NL.snaps.take('before-sync'); } catch (e) {}   // keep this device's copy in the time machine before the account's copy replaces it
     const m = meta(); applying = true;
     try { data.forEach(r => { _set.call(localStorage, r.key, r.data); m.synced[r.key] = Date.parse(r.updated_at); delete m.dirty[r.key]; }); } finally { applying = false; }
     setMeta(m);
