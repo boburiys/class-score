@@ -8,7 +8,7 @@
 const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_publishable_91G879r43GXnL5eNIYXpdw_ZanCBxrl' };
 (function () {
   const ON = !!(NL_CLOUD.url && NL_CLOUD.key && window.supabase);
-  const KEYS = /^(nextLevel(\.\d)?|classScore|nl\.comments)$/;
+  const KEYS = /^(nextLevel(\.\d)?|classScore|nl\.comments|nl\.sci|nl\.g3|nl\.ts)$/;   // nl.sci / nl.g3: book plans and ticks; nl.ts: Test Studio prepared topics
   const META = 'nl.sync';
   const meta = () => { try { return Object.assign({ synced: {}, dirty: {} }, JSON.parse(localStorage.getItem(META))); } catch (e) { return { synced: {}, dirty: {} }; } };
   const setMeta = m => { try { _set.call(localStorage, META, JSON.stringify(m)); } catch (e) {} };
