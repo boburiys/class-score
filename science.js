@@ -14,8 +14,10 @@ const SX_BOOKS = {
     files: ['sci-1.js', 'sci-2.js', 'sci-3.js'], L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
   g3: { id: 'g3', lv: '3', r: '#/g3', key: 'nl.g3', name: '3rd Graders', sub: 'Pretoefl 1 · Reading', icon: 'book', grad: '28 80% 55%,345 65% 52%',
     files: ['g3-1.js', 'g3-2.js', 'g3-3.js'], L: 'G3_L', R: 'G3_REVIEW', n: 26, part: 'unit',
-    sections: { matter: ['Chemistry & Materials', 222], living: ['Living Things', 145], body: ['The Human Body', 12], space: ['Earth & Space', 268], forensic: ['Forensic Science', 32] },
-    chapters: [[1, 'matter', 'Chemistry in Action', 1], [2, 'matter', 'Useful Materials', 25], [3, 'living', 'Ecosystems', 36], [4, 'body', 'Senses and Control', 51],
+    sections: { living: ['Living Things', 145], body: ['The Human Body', 12], matter: ['Chemistry & Materials', 222], space: ['Earth & Space', 268], forensic: ['Forensic Science', 32] },
+    /* study order set by the school: units 3, 4, 1, 2, 5, 6, 7 (the engine follows this list's order) */
+    start: '3.1', ord: '3412567',
+    chapters: [[3, 'living', 'Ecosystems', 36], [4, 'body', 'Senses and Control', 51], [1, 'matter', 'Chemistry in Action', 1], [2, 'matter', 'Useful Materials', 25],
       [5, 'space', 'Earth and the Solar System', 84], [6, 'space', 'Stars and the Universe', 103], [7, 'forensic', 'Forensic Science', 119]].map(([n, s, t, p]) => ({ n, s, t, p })) },
 };
 let SXB = SX_BOOKS.sci, SX_SECTIONS = SXB.sections, SX_CHAPTERS = SXB.chapters;
@@ -25,11 +27,12 @@ const SX_TRACKS = { mwf: { name: 'Mon / Wed / Fri', from: '2026-12-16', days: [1
 const SX_TO = '2027-03-01', SX_OFF = ['2027-01-01'];
 const sxGuessTrack = () => { try { const gs = groups(), l = liveState(), g = gs.find(x => l && x.id === l.g) || gs[0]; return g && /(^|[_\s-])(T|Tu|Tue|Tuesday)([_\s-]|$)/i.test(g.name) ? 'tts' : 'mwf'; } catch (e) { return 'mwf'; } };
 function sxRaw() { let r; try { r = JSON.parse(localStorage.getItem(SXB.key)) || {}; } catch (e) { r = {}; }
-  if (!r.v2) { const old = r; r = { v2: 1, track: null, mwf: { startAt: old.startAt || '1.1', done: old.done || {}, skip: old.skip || {}, off: old.off || SX_OFF.slice() }, tts: { startAt: '1.1', done: {}, skip: {}, off: SX_OFF.slice() } }; }
+  if (!r.v2) { const old = r; r = { v2: 1, track: null, mwf: { startAt: old.startAt || SXB.start || '1.1', done: old.done || {}, skip: old.skip || {}, off: old.off || SX_OFF.slice() }, tts: { startAt: SXB.start || '1.1', done: {}, skip: {}, off: SX_OFF.slice() } }; }
+  if (SXB.ord && r.ord !== SXB.ord) { ['mwf', 'tts'].forEach(k => { if (r[k] && (!r[k].startAt || r[k].startAt === '1.1')) r[k].startAt = SXB.start; }); r.ord = SXB.ord; }
   return r; }
 const sxState = () => { const r = sxRaw(), k = r.track || sxGuessTrack(), T = SX_TRACKS[k], t = r[k];
-  return { track: k, trackName: T.name, from: T.from, to: SX_TO, days: T.days, off: t.off || [], startAt: t.startAt || '1.1', done: t.done || {}, skip: t.skip || {} }; };
-const sxSave = s => { const r = sxRaw(); r.track = s.track; r[s.track] = { startAt: s.startAt, done: s.done, skip: s.skip, off: s.off }; try { localStorage.setItem(SXB.key, JSON.stringify(r)); } catch (e) {} };
+  return { track: k, trackName: T.name, from: T.from, to: SX_TO, days: T.days, off: t.off || [], startAt: t.startAt || SXB.start || '1.1', done: t.done || {}, skip: t.skip || {} }; };
+const sxSave = s => { const r = sxRaw(); r.track = s.track; /* r.ord kept from sxRaw */ r[s.track] = { startAt: s.startAt, done: s.done, skip: s.skip, off: s.off }; try { localStorage.setItem(SXB.key, JSON.stringify(r)); } catch (e) {} };
 const sxSetTrack = k => { const r = sxRaw(); r.track = k; try { localStorage.setItem(SXB.key, JSON.stringify(r)); } catch (e) {} };
 const sxHue = ch => SX_SECTIONS[(SX_CHAPTERS.find(c => c.n === ch) || SX_CHAPTERS[0]).s][1];
 const sxCh = code => parseInt(String(code).replace(/^R/, ''), 10);
