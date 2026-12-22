@@ -5,6 +5,7 @@
    Nothing here runs until NL_CLOUD has a url and key. The SQL lives in supabase/schema.sql.
    Device-local state: 'nl.sync' = { synced: { key: ms }, dirty: { key: ms } }; the session is in 'nl.sb.auth'.
    Both start with nl., so profiles.js keeps them per local user. Classes are prefixed cz- (no clashes). */
+const SCHOOL_LABEL = { 'NL-10DE9': 'Dombit Next Level' };   // how a school's name shows in the app; the cloud keeps its own name
 const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_publishable_91G879r43GXnL5eNIYXpdw_ZanCBxrl' };
 (function () {
   const ON = !!(NL_CLOUD.url && NL_CLOUD.key && window.supabase);
@@ -112,7 +113,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
     schoolChecked = true;
     if (!me || !me.school_id) { school = null; emit(); return null; }
     const { data } = await sb.from('schools').select('id,code,name,admin').eq('id', me.school_id).maybeSingle();
-    school = data ? Object.assign(data, { isAdmin: data.admin === user.id }) : null; emit(); return school;
+    school = data ? Object.assign(data, { name: SCHOOL_LABEL[data.code] || data.name, isAdmin: data.admin === user.id }) : null; emit(); return school;
   }
 
   /* an invite link (#/join/<code>) leaves the code here; it is used as soon as the teacher is signed in */
