@@ -54,6 +54,7 @@
 .wn-ab div.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent);animation:wnOk .5s .6s both}.wn-ab i{color:var(--green)}
 .wn-ab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @keyframes wnOk{from{border-color:var(--line);background:transparent}}
+.wn-home{background:linear-gradient(160deg,color-mix(in srgb,#5c7fd6 22%,var(--card)),var(--card2))}
 .wn-sci{background:linear-gradient(160deg,color-mix(in srgb,#2a9d8f 26%,var(--card)),var(--card2))}
 .wn-g3{background:linear-gradient(160deg,color-mix(in srgb,#e8772e 24%,var(--card)),var(--card2))}
 .wn-eq{flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px!important;font-weight:700;font-size:14px}

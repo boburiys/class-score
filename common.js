@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.40';
+  NL.version = '1.41';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
@@ -662,7 +662,7 @@
     const fine = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
     const wide = () => innerWidth >= 1024;
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-    const TIP = { studio: ['Grammar Studio', 'G S'], grammar: ['Grammar', 'G G'], tools: ['Tools', ''], today: ['Home', 'G H'], home: ['Home', 'G H'], scores: ['Scores', ''], more: ['More', ''], course: ['Course map', 'G C'] };
+    const TIP = { studio: ['Grammar Studio', 'G S'], grammar: ['Grammar', 'G G'], tools: ['Tools', ''], today: ['Home', 'G H'], home: ['Home', 'G H'], scores: ['Scores', ''], more: ['More', ''], course: ['Course map', 'G C'], book: [window.LEVEL && LEVEL.book === '#/g3' ? 'Reading' : 'Science', 'G R'] };
     function sidebar() {
       const tabs = document.getElementById('tabs'); if (!tabs || tabs.querySelector('.nl-sb')) return;
       const onIndex = typeof window.openSearch === 'function';

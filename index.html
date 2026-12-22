@@ -605,7 +605,7 @@ function route() {
   document.documentElement.classList.remove('live-on');
   if (gateOn) setTimeout(gate.open, /^#\/(unit|course)/.test(location.hash) ? 2200 : 250);   // never leave the clouds up
   const [, page = '', arg = ''] = (location.hash || '#/').split('/');
-  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', ts: 'ts', sci: 'today', g3: 'today', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: 'grammar', studio: 'studio' }[page] || 'today';
+  const tab = { '': 'today', insights: 'tools', sheet: 'tools', keys: 'more', month: 'tools', words: 'tools', board: 'tools', slides: 'tools', wrap: 'tools', quiz: 'tools', tests: 'tools', docs: 'tools', teachers: 'more', join: 'more', ts: 'ts', sci: LEVEL.book === '#/sci' ? 'book' : 'today', g3: LEVEL.book === '#/g3' ? 'book' : 'today', live: 'today', week: 'tools', tools: 'tools', toolbox: 'tools', report: 'tools', planner: 'tools', course: 'today', unit: 'today', lesson: 'today', edit: 'today', print: 'today', more: 'more', bank: 'tools', grammar: LEVEL.book ? 'today' : 'grammar', studio: 'studio' }[page] || 'today';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === tab));
   ({ '': renderToday, course: renderCourse, unit: () => renderUnit(arg), lesson: () => renderLesson(decodeURIComponent(arg)), edit: () => renderEdit(decodeURIComponent(arg)),
      live: () => renderLive(decodeURIComponent(arg), decodeURIComponent((location.hash.split('/')[3]) || '')),
@@ -618,7 +618,7 @@ function animateIn() {   // entrance animation only on navigation, never on re-r
 }
 /* navigation feel: going deeper slides the new page in from the right (like iOS), going back slides it away,
    tab switches keep the soft rise. Scroll positions are remembered, so Back lands where you were. */
-const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, teachers: 1, ts: (a ? 2 : 0), sci: (a ? 2 : 1), g3: (a ? 2 : 1), words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
+const depthOf = h => { const [, pg = '', a = ''] = (h || '#/').split('/'); return { unit: 1, lesson: 2, live: 1, week: 1, tools: 1, report: 1, tests: 1, docs: 1, teachers: 1, ts: (a ? 2 : 0), sci: (a ? 2 : LEVEL.book === '#/sci' ? 0 : 1), g3: (a ? 2 : LEVEL.book === '#/g3' ? 0 : 1), grammar: (a ? 2 : LEVEL.book ? 1 : 0), words: 1, insights: 1, month: 2, planner: (a ? 2 : 1), toolbox: 0, slides: 2, wrap: 2, sheet: 2, quiz: 2, board: 2, deck: 2, edit: 2, print: 2, studio: (a ? 2 : 1) }[pg] ?? (a ? 1 : 0); };
 const scrollMem = {}; let lastHash = location.hash || '#/', lastDepth = depthOf(lastHash);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 addEventListener('hashchange', () => {
@@ -1180,7 +1180,7 @@ function openSearch() {
   draw(); setTimeout(() => inp.focus(), 30);
 }
 /* laptop shortcuts: g then a letter to jump, n = next lesson, ? = list, Esc = back */
-const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course map', '#/course'], ['g s', 'Grammar Studio', '#/studio'], ['g g', 'Grammar', '#/grammar'], ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'], ['g p', 'Planners', '#/planner'],
+const KEYS = [['g h', 'Home', '#/'], ['g c', 'Course map', '#/course'], ['g s', 'Grammar Studio', '#/studio'], ['g g', 'Grammar', '#/grammar'], ...(LEVEL.book ? [['g r', LEVEL.book === '#/g3' ? 'Reading' : 'Science', LEVEL.book]] : []), ['g b', 'Activity bank', '#/bank'], ['g w', 'Timetable (week)', '#/week'], ['g m', 'Month calendar', '#/month'], ['g p', 'Planners', '#/planner'],
   ['g t', 'Class tools', '#/tools'], ['g q', 'Team quiz', '#/quiz'], ['g v', 'Words', '#/words'], ['g e', 'Tests', '#/tests'], ['g r', 'Weekly report', '#/report'], ['g s', 'Scores', 'scores.html']];
 function keysSheet() { sheet(`<h4>Keyboard shortcuts</h4><div class="kbd">${[['/', 'Search'], ['⌘ K', 'Search'], ['n', 'Next lesson to teach'], ['Esc', 'Back'], ...KEYS.map(k => [k[0], k[1]]), ['?', 'This list']].map(([k, l]) => `<div><span>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span>${l}</div>`).join('')}</div>
   <p class="hint">Board mode and Words also take ← → and Space.</p><button class="btn ghost" data-close>Close</button>`); }
@@ -1306,8 +1306,8 @@ function renderToday() {
     return { g, done: Object.keys(t).length, todayItem: ti ? item(ti[0]) : null, nx: nextFor(g.id), last: lastFor(g.id), live: lv && lv.g === g.id, slot: nextSlot(g.id) }; });
   if (!gs.length) {
     app.innerHTML = `<div class="top"><img class="logo" src="icon-192.png" alt=""><h1>${greeting()}<small>${pretty(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></h1><div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
-      ${sciHomeHTML()}
-      <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a>${SYNC.on && !SYNC.user ? `<button class="btn ghost" id="czHome">${NL.ic('key')} I have an account: sign in</button>` : ''}</div>`;
+      <div class="bt hero-empty"><div class="bk">Welcome to Next Level</div><div class="bh">Add your first group</div><p class="sub">Paste the names once. Then every class has a plan, a timer, scores and a level map.</p><a class="btn" href="scores.html">${NL.ic('plus')} Add a group</a>${SYNC.on && !SYNC.user ? `<button class="btn ghost" id="czHome">${NL.ic('key')} I have an account: sign in</button>` : ''}</div>
+      <div class="bento hb-only">${homePairHTML()}</div>`;
     const czh = $('#czHome'); if (czh) czh.onclick = signInSheet;
     $('#themeBtn').onclick = rockerToggle; bindLv(); return;
   }
@@ -1358,10 +1358,9 @@ function renderToday() {
       <div class="hctl">${userBtnHTML()}${lvBtnHTML()}${crsBtnHTML()}${NL.musicBtnHTML()}${NL.rockerHTML(isDark())}</div></div>
     <button class="sfield" data-search>${NL.ic('search')}<span>Search lessons, grammar, games, students…</span></button>
     <div id="czJoinHome"></div>
-    ${docsStripHTML()}
-    ${sciHomeHTML()}
     <div class="bento">${hero}
       <div class="w3d island bt" id="w3d"><div class="w3d-cap"><b>Level map</b><span>${rows.reduce((a, r) => Math.max(a, r.done), 0)} of ${ITEMS.length} · tap an island</span></div><a class="w3d-full" href="#/course" aria-label="Open the full level map">${NL.ic('layers')}<span>Full map</span></a></div>
+      ${homePairHTML(fit)}
       ${(() => { const tl = new Date().getHours() >= 15 ? tomorrowList() : []; if (!tl.length) return tiles;
         return `<section class="bt t-tmr"><div class="tk">${NL.ic('bag')} Tomorrow · get ready</div>${tl.map(x => { const pl = db.plans[x.it.c], hw = lastHw(x.g.id), mat = pl && firstLine(pl.materials);
           return `<a class="tm" href="#/lesson/${x.it.c}"><span class="tt2">${hm(x.at)}</span><span class="tb"><b>${label(x.it)} ${esc(x.it.review ? '' : x.it.t)}</b><span>${esc(x.g.name)} · ${hasPlan(x.it.c) ? 'plan ready' : '<em>no plan yet</em>'}${mat ? ' · ' + esc(mat) : ''}</span>${hw ? `<span>Check HW: ${esc(hw.text)}</span>` : ''}</span><span class="tok ${hasPlan(x.it.c) ? 'ok' : ''}">${NL.ic(hasPlan(x.it.c) ? 'check' : 'plus')}</span></a>`; }).join('')}</section>` + tiles; })()}</div>
@@ -1555,6 +1554,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.41', 'screens', 'A tab for your second book', 'Foundation 2 gets a Science tab and Pre-TOEFL 1 a Reading tab where Grammar was. Grammar and Documents now sit side by side on Home as two picture blocks. Every Science lesson has an Explain tab with 3 pictures and more discussion questions.'],
   ['1.40', 'teach', 'Test Studio, Science, 3rd Graders', 'A new Test tab: a 2-minute teacher brief with ready-to-say rules for every grammar topic, and spoiler-free class slides. On Home: Science and 3rd Graders (Pretoefl 1 Reading), with lessons with pictures, a weekly worksheet and a plan to 1 March.'],
   ['1.38', 'screens', 'Feels at home on a laptop', 'A real sidebar with search and shortcuts, pages that use the whole screen, a sticky header, smooth page changes, and tiles that answer your mouse and taps.'],
   ['1.33', 'star', 'Grammar Studio for every unit', 'Visual grammar pages for all 12 units of F1, F2, PT1 and PT2, a Studio tab, and Course on Home.'],
@@ -1600,23 +1600,29 @@ const CHANGES = [
   ['0.5', 'home', 'Bento Home', 'Your next class, this week, class average, students to watch, a hook idea.'],
   ['0.4', 'clock', 'Live pill', 'While a class runs, a small island shows the step and minutes left on every screen.'],
 ];
-const WN_STORY = '1.40';   // the release the What's new card is about; small releases don't show it again
+const WN_STORY = '1.41';   // the release the What's new card is about; small releases don't show it again
 function whatsNew(force) {
   let seen = 0; try { seen = parseFloat(localStorage.getItem('nl.seenVersion') || '0'); } catch (e) {}
   const v = parseFloat(WN_STORY); if (!force && (seen >= v || !localStorage.getItem('nl.seenTour'))) return false;
-  // one big story per release, told in two cards: Test Studio, then Science
-  let P = [`<div class="wnd"><div class="wnd-hero"><span class="kk">Next Level ${NL.version} · New · 1 of 3</span><h2>Test Studio</h2>
+  // one big story per release, a few cards; each level sees only the cards that belong to it
+  let P = [`<div class="wnd"><div class="wnd-hero wn-home"><span class="kk">Next Level ${NL.version} · New · 1 of 3</span><h2>${LEVEL.book ? 'A tab for your second book' : 'A new Home'}</h2>
+      <p>${LEVEL.book === '#/sci' ? 'Science now has its own tab, where Grammar used to be.' : LEVEL.book === '#/g3' ? '3rd Graders now has its own tab, Reading, where Grammar used to be.' : 'Grammar and Documents are now two picture blocks on Home.'}</p>
+      <div class="wnd-demo wn-eq"><span>Grammar</span><b>|</b><span>Documents</span></div></div>
+    <div class="wnx-l"><p>${NL.ic('grammar')}<span><b>Grammar on Home</b>: the next class's topic, one tap away.</span></p>
+      <p>${NL.ic('folder')}<span><b>Documents</b>: how many students are complete, and how many days are left.</span></p></div></div>`,
+    `<div class="wnd"><div class="wnd-hero"><span class="kk">Next Level ${NL.version} · New · 1 of 3</span><h2>Test Studio</h2>
       <p>Grammar in two minutes before class, then slides the class can see, with no teacher notes on them.</p>
       <div class="wnd-demo wn-ab"><div><b>A</b><span>He teacher.</span></div><div class="ok"><b>B</b><span>He is a teacher.</span><i>${NL.ic('check')}</i></div></div></div>
     <div class="wnx-l"><p>${NL.ic('chat')}<span><b>Say it like this</b>: 3–4 simple rules you can read out, for every topic.</span></p>
       <p>${NL.ic('screens')}<span><b>Class view</b>: which is right, fill the gap, word tiles, Who answers?, a pair timer.</span></p>
       <p>${NL.ic('print')}<span><b>Print</b> the brief on one page, or a student handout.</span></p></div></div>`,
     `<div class="wnd"><div class="wnd-hero wn-sci"><span class="kk">Next Level ${NL.version} · New · 2 of 3</span><h2>Science</h2>
-      <p>The whole book as lessons with pictures, and a plan that finishes by 1 March.</p>
+      <p>Every lesson now has an Explain tab: 3 pictures, each with a simple explanation and a question to ask.</p>
       <div class="wnd-demo wn-eq"><span>water</span><b>+</b><span>CO₂</span><b>→</b><span class="o">sugar</span><b>+</b><span class="o">oxygen</span></div></div>
     <div class="wnx-l"><p>${NL.ic('cal')}<span><b>Fixed timetables</b>: Mon/Wed/Fri from 16 Dec, Tue/Thu/Sat from 15 Dec.</span></p>
       <p>${NL.ic('print')}<span><b>One worksheet a week</b>: a summary of the week's 3 lessons on one page, with an answer key.</span></p>
-      <p>${NL.ic('bulb')}<span><b>Every lesson</b>: key words, hard parts explained, discussion questions, a checkpoint.</span></p></div></div>`,
+      <p>${NL.ic('chat')}<span><b>More discussion</b>: Think deeper and Debate questions for every lesson.</span></p>
+      <p>${NL.ic('screens')}<span><b>Show the pictures</b> full screen on the class board.</span></p></div></div>`,
     `<div class="wnd"><div class="wnd-hero wn-g3"><span class="kk">Next Level ${NL.version} · New · 3 of 3</span><h2>3rd Graders</h2>
       <p>Pretoefl 1 Reading, all 26 units in your study order: ecosystems and the body first, then chemistry, space and forensics.</p>
       <div class="wnd-demo wn-eq"><span>Cornea</span><b>→</b><span>Lens</span><b>→</b><span>Retina</span><b>→</b><span class="o">Brain</span></div></div>
@@ -1624,11 +1630,11 @@ function whatsNew(force) {
       <p>${NL.ic('chat')}<span><b>Discussion questions</b> and a show-to-class mode.</span></p>
       <p>${NL.ic('print')}<span><b>Weekly worksheets</b> and a plan to 1 March, on the same timetables.</span></p></div></div>`];
   /* Science shows on Foundation 2, 3rd Graders on Pre-TOEFL 1: other levels see only Test Studio */
-  const keep = [true, LEVEL.id === '2', LEVEL.id === '3'], NM = ['Test Studio', 'Science', '3rd Graders'], RT = ['#/ts', '#/sci', '#/g3'];
-  const idx = [0, 1, 2].filter(i => keep[i]);
+  const keep = [true, seen < 1.40, LEVEL.id === '2', LEVEL.id === '3'], NM = ['Home', 'Test Studio', 'Science', 'Reading'], RT = ['#/', '#/ts', '#/sci', '#/g3'];
+  const idx = [0, 1, 2, 3].filter(i => keep[i]);
   P = idx.map((i, k) => P[i].replace(/New · \d of \d/, idx.length > 1 ? `New · ${k + 1} of ${idx.length}` : 'New'));
-  const NEXT = idx.map((i, k) => k < idx.length - 1 ? `Next: ${NM[idx[k + 1]]} ›` : `Open ${NM[i]}`), GO = idx.map(i => RT[i]);
-  sheet(`<div id="wnP">${P[0]}</div><button class="btn" id="wnGo">${NEXT[0]}</button>${idx.length > 1 ? '<button class="btn ghost" id="wnTs">Open Test Studio</button>' : '<button class="btn ghost" data-close>Later</button>'}`, (el, close) => {
+  const NEXT = idx.map((i, k) => k < idx.length - 1 ? `Next: ${NM[idx[k + 1]]} ›` : (i ? `Open ${NM[i]}` : 'Got it')), GO = idx.map(i => RT[i]);
+  sheet(`<div id="wnP">${P[0]}</div><button class="btn" id="wnGo">${NEXT[0]}</button>${keep[1] && idx.length > 1 ? '<button class="btn ghost" id="wnTs">Open Test Studio</button>' : '<button class="btn ghost" data-close>Later</button>'}`, (el, close) => {
     let k = 0;
     $('#wnGo', el).onclick = () => { if (k < P.length - 1) { k++; $('#wnP', el).innerHTML = P[k]; $('#wnGo', el).textContent = NEXT[k]; } else { close(); location.hash = GO[k]; } };
     if ($('#wnTs', el)) $('#wnTs', el).onclick = () => { close(); location.hash = '#/ts'; };
@@ -1645,12 +1651,12 @@ const GUIDE = [
   { sel: '#crsBtn', t: 'Course', d: 'Every unit with its progress, and the 3D level map. Tap a unit to walk into its village of lessons.' },
   { sel: '#uBtn', t: 'Teachers', d: 'Sharing this phone? Each teacher gets their own groups, plans and avatar, with an optional PIN.' },
   { sel: '#tabs a[data-t=ts]', t: 'Test Studio', d: 'A 2-minute brief for every grammar topic with rules you can read out, then spoiler-free slides for the class.' },
-  { sel: '.sx-home[href="#/sci"]', t: 'Science', d: 'The science book as lessons with pictures, a weekly worksheet and a plan that finishes by 1 March.' },
-  { sel: '.sx-home[href="#/g3"]', t: '3rd Graders', d: 'Pretoefl 1 Reading: every unit with a picture, key words, discussion questions and a weekly worksheet.' },
-  { sel: '.dz-home', t: 'Documents', d: 'Who still owes a contract, form, photos or passport copy. Tick them off at the start of each lesson.' },
+  { sel: '#tabs a[href="#/sci"]', t: 'Science', d: 'The science book as lessons with pictures, a weekly worksheet and a plan that finishes by 1 March.' },
+  { sel: '#tabs a[href="#/g3"]', t: 'Reading', d: '3rd Graders, Pretoefl 1 Reading: every unit with a picture, key words, discussion questions and a weekly worksheet.' },
+  { sel: '.hb-docs', t: 'Documents', d: 'Who still owes a contract, form, photos or passport copy. Tick them off at the start of each lesson.' },
   { sel: '[data-search]', t: 'Find anything', d: 'Any lesson, grammar point, game or student, from one box.' },
   { sel: '#tabs a[data-t=studio]', t: 'Grammar Studio', d: 'Visual grammar for every unit. Put it on the board, play the game with the class, follow the ready plan.' },
-  { sel: '#tabs a[data-t=grammar]', t: 'Grammar guide', d: 'Teacher notes for every grammar point: form, use, typical mistakes and concept questions.' },
+  { sel: '#tabs a[data-t=grammar],.hb-gram', t: 'Grammar guide', d: 'Teacher notes for every grammar point: form, use, typical mistakes and concept questions.' },
   { sel: '#tabs a[data-t=tools]', t: 'Class tools', d: 'Fair name picker, balanced teams, a big timer, board slides, a team quiz, words and tests.' },
   { sel: '#tabs a[data-t=scores]', t: 'Scores', d: 'Score a class in seconds: homework, participation, notes and materials. Swipe a name for absent or late.' },
   { sel: '#tabs a[data-t=more]', t: 'More', d: 'Backups, planners, the timetable, music and print styles. You can replay this tour there too.' },
@@ -1718,7 +1724,7 @@ function renderGrammar(code) {
     return rows ? `<details class="unit gunit" data-u="${u.n}" style="--uh:${hue(u.n)}" ${q || String(u.n) === open ? 'open' : ''}>
       <summary><span class="no">${u.n}</span><span class="nm"><b>${esc(u.t)}</b><span class="sub">${n} grammar points · Café Hub</span></span></summary>${rows}</details>` : '';
   }).join('');
-  app.innerHTML = `<div class="top"><h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1>${lvBtnHTML()}${searchBtn()}</div>
+  app.innerHTML = `<div class="top">${LEVEL.book ? '<a class="ibtn" href="#/" aria-label="Back">‹</a>' : ''}<h1>Grammar<small>Teacher's guide · ${esc(C.book)}</small></h1>${lvBtnHTML()}${searchBtn()}</div>
     ${nexts.length && !q ? `<div class="gnext">${nexts.map(c => { const it = item(c);
       return `<a class="strip gram" href="#/grammar/${c}"><span>${NL.ic('grammar')}</span><div><b>Revise before next class · ${c}</b><div>${esc(G()[c].t)}</div></div><span class="go">›</span></a>`; }).join('')}</div>` : ''}
     ${!q ? studioCard() : ''}

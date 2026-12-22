@@ -105,15 +105,40 @@ function docsSettings(g) {
   });
 }
 
-/* the strip on Home and the button in roll call */
-function docsStripHTML() {
-  const all = groups().map(g => ({ g, i: docInfo(g.id) })).filter(x => x.i.n); if (!all.length) return '';
-  const open = all.filter(x => x.i.done < x.i.n), miss = open.reduce((a, x) => a + (x.i.n - x.i.done), 0);
-  const first = (open[0] || all[0]).g.id, soon = open.length ? Math.min(...open.map(x => x.i.left)) : null;
-  const when = soon == null ? '' : soon > 0 ? ` · ${soon} day${soon === 1 ? '' : 's'} left` : soon === 0 ? ' · due today' : ' · overdue';
-  return `<a class="dz-home${open.length ? '' : ' ok'}" href="#/docs/${first}"><span class="dz-hi">${NL.ic(open.length ? 'folder' : 'check')}</span>
-    <div><b>${open.length ? `Documents · ${miss} student${miss === 1 ? '' : 's'} still owe${miss === 1 ? 's' : ''}` : 'Documents · everyone is complete'}</b>
-    <span>${all.map(x => `${esc(x.g.name)} ${x.i.done}/${x.i.n}`).join(' · ')}${when}</span></div><span class="dz-chev">›</span></a>`;
+/* Home: Grammar and Documents side by side, each a small floating island like the ones on the level map */
+const HB_ISLE = (top, things) => `<svg class="hb-sc" viewBox="0 0 200 132" aria-hidden="true">
+  <path class="hb-rk" d="M24 72 100 108 176 72 158 96 126 112 104 130 82 114 44 98Z"/><path class="hb-rk2" d="M100 108 176 72 158 96 126 112 104 130Z"/>
+  <path class="hb-sd" d="M20 66 100 104 180 66v7l-80 38-80-38Z"/><path class="hb-tp" d="M100 28 180 66 100 104 20 66Z"/>${top}${things}</svg>`;
+const HB_TREE = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-1.6 0h3.2v-7h-3.200z" fill="#7a5236"/><path class="hb-tr" d="M0-30 9-15H5l6 10H-11l6-10h-4Z"/><path class="hb-sn" d="M0-30 5-21.5 1.5-23-1-20.5-5-21.500Z"/></g>`;
+function hbGrammar() {
+  return HB_ISLE('', `${HB_TREE(48, 62, .85)}${HB_TREE(158, 70, .7)}
+    <path d="M100 92 48 68q14-10 28-8 14 2 24 10Z" fill="#c8452f" transform="translate(0 4)"/><path d="M100 92l52-24q-14-10-28-8-14 2-24 10Z" fill="#a83522" transform="translate(0 4)"/>
+    <path d="M100 90 50 67q14-9 27-7 14 2 23 10Z" fill="#fffdf6"/><path d="M100 90l50-23q-14-9-27-7-14 2-23 10Z" fill="#ece5d6"/>
+    <path d="M62 67q10-4 26 5M69 71q9-3 23 5M138 67q-10-4-26 5M131 71q-9-3-23 5" fill="none" stroke="#b9ae99" stroke-width="1.5" stroke-linecap="round"/>
+    <g class="hb-fl"><path d="M66 58 80 16h13l14 42H95l-2.5-8H80l-2.5 8Z" fill="#8f2a1a" transform="translate(4 2)"/><path fill-rule="evenodd" d="M66 58 80 16h13l14 42H95l-2.5-8H80l-2.5 8ZM83 41h7l-3.5-12Z" fill="#ff7051"/>
+    <g transform="translate(3 2)"><circle cx="124" cy="46" r="11" fill="#1d5c74"/><path d="M130 35h8v23h-8z" fill="#1d5c74"/></g><path fill-rule="evenodd" d="M130 37v-2h8v23h-8v-2a11.5 11.5 0 1 1 0-19ZM125 41a5.5 5.5 0 1 0 .01 0Z" fill="#59b3d4"/></g>`);
+}
+function hbDocs(pct) {   // the stack is ticked and turns green as the papers come in
+  const L = (x, y, w, o = 1) => `<path d="M${x} ${y}h${w}" stroke="#b9ae99" stroke-width="2" stroke-linecap="round" opacity="${o}"/>`;
+  return HB_ISLE('', `${HB_TREE(44, 66, .75)}${HB_TREE(160, 64, .9)}
+    <path d="M62 66 100 84 144 63 106 46Z" fill="#000" opacity=".18"/>
+    <path d="M66 24q0-4 4-4h16l6 6h34q4 0 4 4v40q0 4-4 4H70q-4 0-4-4Z" fill="#c98306"/>
+    <g class="hb-fl"><g transform="rotate(-7 88 40)"><rect x="73" y="10" width="36" height="48" rx="3" fill="#fffdf6"/>${L(79, 19, 16)}${L(79, 26, 24)}${L(79, 33, 20)}</g>
+    <g transform="rotate(6 112 40)"><rect x="96" y="12" width="32" height="44" rx="3" fill="#2f5d8c"/><circle cx="112" cy="29" r="7" fill="none" stroke="#e8c465" stroke-width="2"/><path d="M103 44h18" stroke="#e8c465" stroke-width="2" stroke-linecap="round"/></g></g>
+    <path d="M62 38q0-4 4-4h64q4 0 4 4l-3 33q0 4-4 4H69q-4 0-4-4Z" fill="#f0a63a"/><path d="M62 38q0-4 4-4h64q4 0 4 4l-.3 3H62.300Z" fill="#ffc466"/>
+    <circle cx="98" cy="57" r="11" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4"/><circle cx="98" cy="57" r="11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 98 57)"${pct ? '' : ' opacity="0"'}/>
+    ${pct === 100 ? '<path d="m93.5 57 3.2 3.3 6-6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' : ''}`);
+}
+function homePairHTML(fit) {
+  const wi = [11, 0, 1].includes(new Date().getMonth()) ? ' wi' : '';
+  const g = fit && G()[fit.c], nT = Object.values(G()).filter(e => !e.cafe).length;
+  const all = groups().map(x => ({ g: x, i: docInfo(x.id) })).filter(x => x.i.n), open = all.filter(x => x.i.done < x.i.n);
+  const tot = all.reduce((a, x) => a + x.i.n, 0), miss = open.reduce((a, x) => a + (x.i.n - x.i.done), 0), soon = open.length ? Math.min(...open.map(x => x.i.left)) : null;
+  const when = soon == null ? '' : soon > 0 ? `${soon} day${soon === 1 ? '' : 's'} left` : soon === 0 ? 'due today' : 'overdue';
+  return `<a class="bt hbk hb-gram${wi}" href="#/grammar${g ? '/' + fit.c : ''}"><div class="hb-cap"><b>Grammar</b><span>${nT} topics</span></div>${hbGrammar()}
+      <div class="hb-ft"><b>${g ? esc(g.t) : 'Teacher notes'}</b><span>${g ? `next class · ${esc(fit.c)}` : 'form, use, mistakes'}</span></div></a>
+    <a class="bt hbk hb-docs${wi}" href="#/docs${all.length ? '/' + (open[0] || all[0]).g.id : ''}"><div class="hb-cap"><b>Documents</b><span>${tot ? `${tot - miss} of ${tot} complete` : 'contracts, photos'}</span></div>${hbDocs(tot ? Math.round((tot - miss) / tot * 100) : 0)}
+      <div class="hb-ft"><b>${!tot ? 'No students yet' : miss ? `${miss} student${miss === 1 ? ' still owes' : 's still owe'}` : 'Everyone is complete'}</b><span class="${soon != null && soon <= 0 ? 'late' : ''}">${when || (tot ? 'all papers in' : 'add a group first')}</span></div></a>`;
 }
 function docsRollHTML(gid) {
   const i = docInfo(gid); if (!i.n || i.done === i.n || i.left < -21) return '';

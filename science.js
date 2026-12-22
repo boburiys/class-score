@@ -11,7 +11,7 @@ const SX_SCI_CHAPTERS = [
 /* the engine runs one book at a time: SXB is the open book; SX_SECTIONS / SX_CHAPTERS / SX point at its parts */
 const SX_BOOKS = {
   sci: { id: 'sci', lv: '2', r: '#/sci', key: 'nl.sci', name: 'Science', sub: 'Discover · Investigate · Understand', icon: 'bolt', grad: '222 65% 55%,268 55% 50%',
-    files: ['sci-1.js', 'sci-2.js', 'sci-3.js'], L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
+    files: ['sci-1.js', 'sci-2.js', 'sci-3.js', 'sci-x1.js', 'sci-x2.js', 'sci-x3.js'], X: 'SCI_X', L: 'SCI_L', R: 'SCI_REVIEW', n: 62, sections: SX_SCI_SECTIONS, chapters: SX_SCI_CHAPTERS, part: 'book part' },
   g3: { id: 'g3', lv: '3', r: '#/g3', key: 'nl.g3', name: '3rd Graders', sub: 'Pretoefl 1 · Reading', icon: 'book', grad: '28 80% 55%,345 65% 52%',
     files: ['g3-1.js', 'g3-2.js', 'g3-3.js', 'g3-x1.js', 'g3-x2.js', 'g3-x3.js'], X: 'G3_X', L: 'G3_L', R: 'G3_REVIEW', n: 26, part: 'unit',
     sections: { living: ['Living Things', 145], body: ['The Human Body', 12], matter: ['Chemistry & Materials', 222], space: ['Earth & Space', 268], forensic: ['Forensic Science', 32] },
@@ -94,20 +94,13 @@ function sxPlan(st = sxState()) {
 const sxPretty = iso => { const d = new Date(iso + 'T12:00'); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
 function sxNext(plan, st) { const t = sxISO(new Date()); return plan.sessions.find(s => s.date >= t && !st.done[s.date]) || plan.sessions.find(s => !st.done[s.date]); }
 
-/* ---- Home card (sync: works before the data is loaded, from the saved state only) ---- */
-function sciHomeHTML() {
-  /* each book belongs to one level: Science to Foundation 2, 3rd Graders to Pre-TOEFL 1 */
-  const was = SXB.id, out = Object.keys(SX_BOOKS).filter(id => !window.LEVEL || SX_BOOKS[id].lv === LEVEL.id).map(id => { sxUse(id);
-    const st = sxState(), dates = sxDates(st), t = sxISO(new Date()), left = dates.filter(d => d >= t && !st.done[d]).length, done = dates.filter(d => st.done[d]).length;
-    const pct = dates.length ? Math.round(done / dates.length * 100) : 0, [g1, g2] = SXB.grad.split(',');
-    return `<a class="sx-home" href="${SXB.r}" style="--g1:hsl(${g1});--g2:hsl(${g2})"><span class="sx-hic">${NL.ic(SXB.icon)}</span><span class="sx-ht"><b>${esc(SXB.name)}</b><small>${left} classes left to ${new Date(st.to + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${pct}% done</small></span><span class="sx-hbar"><i style="width:${pct}%"></i></span><span class="sx-go">›</span></a>`; }).join('');
-  sxUse(was); return out;
-}
+/* the book is a tab root on its own level, so it has no Back button there */
+const sxBack = () => window.LEVEL && LEVEL.book === SXB.r ? '' : '<a class="ibtn" href="#/" aria-label="Back">‹</a>';
 
 /* ---- entry ---- */
 function renderSci(arg, sub, book) {
   sxUse(book || 'sci');
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}<small>Loading the book…</small></h1></div>`;
+  app.innerHTML = `<div class="top">${sxBack()}<h1>${esc(SXB.name)}<small>Loading the book…</small></h1></div>`;
   sxLoad().then(() => {
     if (!arg) return sxIndex();
     if (arg === 'plan') return sxPlanPage();
@@ -117,14 +110,14 @@ function renderSci(arg, sub, book) {
     if (sub === 'explain' && SX.by[arg].ex) return sxExplain(arg);
     if (sub === 'pictures' && SX.by[arg].ex) return sxPictures(arg);
     return SX.by[arg].kind === 'review' ? sxReview(arg) : sxLesson(arg);
-  }).catch(() => { app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}</h1></div><div class="card"><p>The book could not load. Check the connection and try again.</p></div>`; });
+  }).catch(() => { app.innerHTML = `<div class="top">${sxBack()}<h1>${esc(SXB.name)}</h1></div><div class="card"><p>The book could not load. Check the connection and try again.</p></div>`; });
 }
 
 function sxIndex() {
   const st = sxState(), plan = sxPlan(st), nx = sxNext(plan, st), t = sxISO(new Date());
-  const total = plan.sessions.length, doneN = total - plan.sessions.filter(s => s.date >= t && !st.done[s.date]).length;   // left = classes from today on that are not ticked (same as the Home card)
+  const total = plan.sessions.length, doneN = total - plan.sessions.filter(s => s.date >= t && !st.done[s.date]).length;   // left = classes from today on that are not ticked
   const code = nx && nx.items[0] && nx.items[0].c, u = code && SX.by[code];
-  app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>${esc(SXB.name)}<small>${esc(SXB.sub)}</small></h1><a class="ibtn" href="${SXB.r}/plan" aria-label="Plan">${NL.ic('cal')}</a></div>
+  app.innerHTML = `<div class="top">${sxBack()}<h1>${esc(SXB.name)}<small>${esc(SXB.sub)}</small></h1><a class="ibtn" href="${SXB.r}/plan" aria-label="Plan">${NL.ic('cal')}</a></div>
     ${u ? `<a class="sx-next" href="${SXB.r}/${code}" style="--sh:${sxHue(u.ch)}"><span class="sx-k">${nx.date === t ? 'Today' : 'Next class · ' + sxPretty(nx.date)}</span>
       <b>${nx.items.map(i => esc(i.c.startsWith('R') ? 'Review ' + i.c.slice(1) : i.c)).join(' + ')}</b><span class="sx-nt">${nx.items.map(i => esc(SX.by[i.c].t) + (i.part ? ` (part ${i.part})` : '')).join(' · ')}</span></a>` : ''}
     <a class="sx-plan" href="${SXB.r}/plan"><div class="sx-pr"><b>${total - doneN}</b> classes left <span>of ${total} · ${esc(st.trackName)} · until 1 March</span></div>
