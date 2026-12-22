@@ -62,8 +62,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .s1dot{background:var(--amber);color:#1b1300}.s0dot{background:var(--g0);color:var(--g0t)}
 .crit .l{font-size:10px;font-weight:700;letter-spacing:.3px;opacity:.85}
 .crit .v{font-size:17px;font-weight:800;line-height:1}
-.crit.s1{background:var(--amber);color:#1b1300}
-.crit.s2{background:var(--green);color:#03170a}
+.crit.s1{background:color-mix(in srgb,var(--amber) 45%,var(--g0));color:#1b1300}
+.crit.s2{background:var(--amber);color:#1b1300}
+.crit.s3{background:color-mix(in srgb,var(--green) 55%,var(--g0));color:#03170a}
+.crit.s4{background:var(--green);color:#03170a}
 .tot{width:42px;flex:none;text-align:center;line-height:1.05}
 .tot b{display:block;font-size:17px}
 .tot small{font-size:14px}
@@ -166,7 +168,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
     <a href="index.html" data-t="home" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>Home</a>
     <a href="index.html#/ts" data-t="ts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5.2L5.2 18a1.8 1.8 0 0 0 1.6 2.6h10.4a1.8 1.8 0 0 0 1.6-2.6l-5.3-9.3V3.5"/><path d="M7.6 14.5h8.8"/></svg>Test</a>
     <a href="scores.html" data-t="scores" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.7-5"/></svg>Scores</a>
-    <a href="index.html#/more" data-t="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="9" cy="16.5" r="2.3"/></svg>More</a>
+    <a href="index.html#/more" data-t="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>Account</a>
   </nav>
 </div></div>
 
@@ -185,7 +187,8 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
    DATA LAYER  (single versioned localStorage key)
    ========================================================= */
 const STORE_KEY = 'classScore';
-const VERSION = 2;
+const VERSION = 3;
+const STEP = 5, BOX = 20, DAY = 100;   // each box steps 0 → 5 → 10 → 15 → 20; five boxes make a day out of 100
 const CRIT = ['H', 'HA', 'P', 'NT', 'M'];
 const CRIT_NAMES = { H: 'Homework', HA: 'Homework accuracy', P: 'Participation', NT: 'Note taking', M: 'Materials' };
 const DEMO_ID = 'demo-group';
@@ -208,15 +211,7 @@ function migrate(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.groups)) throw new Error('Not a Class Score backup');
   data.settings = Object.assign({ currentGroupId: null }, data.settings || {});
   data.groups.forEach(g => { g.students = g.students || []; g.sessions = g.sessions || []; });
-  // v1 -> v2: P was a tally (P_ticks) converted with thresholds; it is now a plain 0/1/2 score like the others
-  if ((data.version || 1) < 2) {
-    const one = data.settings.pOne || 1, two = data.settings.pTwo || 3;
-    data.groups.forEach(g => g.sessions.forEach(se => Object.values(se.records).forEach(r => {
-      if (r.P === undefined) r.P = (r.P_ticks || 0) >= two ? 2 : (r.P_ticks || 0) >= one ? 1 : 0;
-      delete r.P_ticks;
-    })));
-    delete data.settings.pOne; delete data.settings.pTwo;
-  }
+  NL.migrateScores(data);   // v1/v2 -> v3 (common.js): boxes 0/5/10/15/20, a day out of 100
   data.version = VERSION;
   return data;
 }
@@ -244,14 +239,14 @@ function dailyTotal(rec, s = db.settings) {
   const sc = scores(rec, s);
   return CRIT.reduce((a, k) => a + sc[k], 0);
 }
-function badge(total) {   // the step (DESIGN.md): 1–3 lit steps, a perfect 10 lights them in the accent
-  return total >= 10 ? NL.steps(3).replace('lv3', 'lv3 top') : NL.steps(total >= 8 ? 3 : total >= 5 ? 2 : total > 0 ? 1 : 0); }
+function badge(total) {   // the step (DESIGN.md): 1–3 lit steps, a perfect 100 lights them in the accent
+  return total >= DAY ? NL.steps(3).replace('lv3', 'lv3 top') : NL.steps(total >= 80 ? 3 : total >= 50 ? 2 : total > 0 ? 1 : 0); }
 /** One plain-English line that says what today's numbers mean. */
 function coachLine(s) {
-  if (!s.present) return 'No scores yet today. Tap a box to start.';
-  const a = s.average, low = s.ranked.filter(r => r.total < 5).slice(-3).map(r => esc(r.name));
+  if (!s.present) return 'No scores yet today. Tap a box to add 5, hold it to take 5 off.';
+  const a = s.average, low = s.ranked.filter(r => r.total < 50).slice(-3).map(r => esc(r.name));
   const nudge = low.length ? ` Give <b>${low.join('</b>, <b>')}</b> a nudge next time.` : '';
-  const lead = a >= 8.5 ? 'Strong class. Almost everyone hit the goals.' : a >= 7 ? 'Solid class.' : a >= 5 ? 'Mixed day. About half the boxes are filled.' : 'Quiet day so far. Try a livelier hook next class.';
+  const lead = a >= 85 ? 'Strong class. Almost everyone hit the goals.' : a >= 70 ? 'Solid class.' : a >= 50 ? 'Mixed day. About half the boxes are filled.' : 'Quiet day so far. Try a livelier hook next class.';
   return lead + nudge + (s.absent.length >= 3 ? ` ${s.absent.length} were absent, so check homework with them first.` : '');
 }
 
@@ -273,7 +268,7 @@ function sessionStats(session, students, s = db.settings) {
     late: rows.filter(r => r.late),
     average: present.length ? sum / present.length : 0,
     ranked: present.slice().sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
-    perfect: present.filter(r => r.total === 10),
+    perfect: present.filter(r => r.total === DAY),
   };
 }
 
@@ -421,7 +416,7 @@ function renderToday() {
   const isToday = ui.date === today();
   app.innerHTML = headerHtml(g) + `
     <div class="meta"><span>${prettyDate(ui.date, { weekday: 'short', day: 'numeric', month: 'short', year: isToday ? undefined : 'numeric' })}</span>
-      <span>avg <b id="avg">–</b>/10</span><div class="bar"><i id="avgBar"></i></div></div>
+      <span>avg <b id="avg">–</b>/100</span><div class="bar"><i id="avgBar"></i></div></div>
     ${!isToday ? `<div class="banner">${NL.ic('cal')} Editing a past day<span class="sp"></span>
        <button class="chip danger" id="delDay">Delete day</button><button class="chip" id="backToday">Today</button></div>` : ''}
     <div class="list ${ui.quick ? 'quick' : ''}" id="list"></div>`;
@@ -454,11 +449,11 @@ function rowHtml(st, rec) {
   const crits = CRIT.map(k => {
     const v = sc[k];
     const label = k;
-    return `<button class="crit s${v}" data-k="${k}" aria-label="${CRIT_NAMES[k]} ${v}"><span class="l">${label}</span><span class="v">${v}</span></button>`;
+    return `<button class="crit s${Math.round(v / STEP)}" data-k="${k}" aria-label="${CRIT_NAMES[k]} ${v}"><span class="l">${label}</span><span class="v">${v}</span></button>`;
   }).join('');
   const sub = [r.late && !r.absent ? 'late' : '', r.note ? esc(r.note) : ''].filter(Boolean).join(' · ');
   return `<div class="row ${r.absent ? 'absent' : ''} ${r.late && !r.absent ? 'late' : ''}" data-sid="${st.id}">
-    <button class="nm"><span>${esc(st.name)}</span>${sub ? `<small>${sub}</small>` : ''}</button>
+    <button class="nm" title="${esc(st.name)}"><span>${esc(NL.shortName(st.name))}</span>${sub ? `<small>${sub}</small>` : ''}</button>
     ${crits}
     <div class="tot">${r.absent ? '<b>ABS</b>' : `<b>${total}</b><small>${badge(total)}</small>`}</div></div>`;
 }
@@ -475,45 +470,37 @@ function updateHeaderStats() {
   const g = group(); const st = sessionStats(findSession(g, ui.date), g.students);
   const avgEl = $('#avg'); if (!avgEl) return;
   avgEl.textContent = st.present ? fmt(st.average) : '–';
-  $('#avgBar').style.width = (st.average * 10) + '%';
+  $('#avgBar').style.width = st.average + '%';
 }
 
 /* tap / swipe on the list (one handler for everything) */
 let press = null;
 app.addEventListener('pointerdown', e => {
   const row = e.target.closest('.row'); if (!row || ui.tab !== 'today') return;
-  press = { row, btn: e.target.closest('.crit'), sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false };
+  press = { row, btn: e.target.closest('.crit'), sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false, held: false };
+  const pr = press; if (pr.btn) pr.timer = setTimeout(() => { if (press === pr && !pr.moved) { pr.held = true; holdLower(pr.sid, pr.btn.dataset.k); } }, 450);
 });
-/** Tapping a 2 asks before lowering it: choose 1 point, 0 points, or cancel. */
-function askLower(sid, k) {
-  const g = group(); const st = g.students.find(s => s.id === sid);
-  buzz(15);
-  sheet(`<h4>Lower ${esc(st.name)}'s ${k}?</h4>
-    <p class="muted" style="margin:0 0 6px">${CRIT_NAMES[k]} is now 2 points. Set it to:</p>
-    <div class="btns"><button class="btn ghost lowbtn" data-v="1"><b class="s1dot">1</b> point</button>
-    <button class="btn ghost lowbtn" data-v="0"><b class="s0dot">0</b> points</button></div>
-    <div style="height:8px"></div><button class="btn ghost" data-close>Cancel · keep 2</button>`,
-  (el, close) => el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
-    close();
-    updateRec(sid, r => { r[k] = +b.dataset.v; });
-    buzz([10, 30, 10]); refreshRow(sid, k);
-    toast(`↩︎ ${st.name} · ${k} = ${b.dataset.v}`);
-  }));
+/** Press and hold a box: take off one step (5). Each hold lowers once; a tap only ever adds. */
+function holdLower(sid, k) {
+  const cur = getRec(group(), ui.date, sid); if (!cur || cur.absent || !(cur[k] > 0)) return;
+  updateRec(sid, r => { r[k] = Math.max(0, (r[k] || 0) - STEP); });
+  buzz([10, 30, 10]); refreshRow(sid, k);
 }
 app.addEventListener('pointermove', e => {
   if (!press) return;
   const dx = e.clientX - press.x, dy = e.clientY - press.y;
-  if (Math.abs(dx) > 14 || Math.abs(dy) > 14) press.moved = true;
+  if (Math.abs(dx) > 14 || Math.abs(dy) > 14) { press.moved = true; clearTimeout(press.timer); }
   press.row.classList.toggle('swiping', dx < -30 && Math.abs(dy) < 30);
   press.row.classList.toggle('swiping-r', dx > 30 && Math.abs(dy) < 30);
 });
 app.addEventListener('pointercancel', () => {
-  if (press) press.row.classList.remove('swiping', 'swiping-r');
+  if (press) { clearTimeout(press.timer); press.row.classList.remove('swiping', 'swiping-r'); }
   press = null;
 });
 app.addEventListener('pointerup', e => {
   if (!press) return;
-  const p = press; press = null;
+  const p = press; press = null; clearTimeout(p.timer);
+  if (p.held) return;   // the hold already lowered the box
   p.row.classList.remove('swiping', 'swiping-r');
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (dx < -70 && Math.abs(dy) < 40) return askAttendance(p.sid, 'absent');
@@ -523,15 +510,15 @@ app.addEventListener('pointerup', e => {
   if (!p.btn) return;
   const k = p.btn.dataset.k;
   const cur = getRec(group(), ui.date, p.sid);
-  if (cur && !cur.absent && cur[k] === 2) return askLower(p.sid, k);
+  if (cur && !cur.absent && (cur[k] || 0) >= BOX) return;   // at 20 a tap does nothing; hold to lower
   const prev = dailyTotal(getRec(group(), ui.date, p.sid));
   const rec = updateRec(p.sid, r => {
     if (r.absent) return;
-    r[k] = Math.min(2, (r[k] || 0) + 1);
+    r[k] = Math.min(BOX, (r[k] || 0) + STEP);
   });
   buzz(12);
   const row = refreshRow(p.sid, k);
-  if (dailyTotal(rec) === 10 && prev < 10 && row) confetti(row);
+  if (dailyTotal(rec) === DAY && prev < DAY && row) confetti(row);
 });
 app.addEventListener('contextmenu', e => { if (e.target.closest('.crit')) e.preventDefault(); });
 
@@ -587,27 +574,27 @@ function summarySheet() {
   const g = group(); const s = sessionStats(findSession(g, ui.date), g.students);
   const r3 = s.ranked.filter(r => r.total > 0).slice(0, 3), order = [1, 0, 2];
   const top = r3.length ? `<div class="podium">${order.filter(i => r3[i]).map(i => `<div class="pd p${i + 1}" style="animation-delay:${[.15, 0, .3][i]}s">
-      <span class="pn">${esc(r3[i].name)}</span><span class="ps">${r3[i].total}<small>/10</small></span><span class="pb"><b>${i + 1}</b></span></div>`).join('')}</div>`
+      <span class="pn">${esc(r3[i].name)}</span><span class="ps">${r3[i].total}<small>/100</small></span><span class="pb"><b>${i + 1}</b></span></div>`).join('')}</div>`
     : '<div class="pod"><div><span>—</span><span>No scores yet</span></div></div>';
   sheet(`<div class="sum">
       <div class="t">Class summary · ${esc(g.name)}</div>
       <div class="h">${prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-      <div class="avg">${s.present ? fmt(s.average) : '–'}<small> /10 class average</small></div>
+      <div class="avg">${s.present ? fmt(s.average) : '–'}<small> /100 class average</small></div>
       <p class="coach">${coachLine(s)}</p>
       ${top}
       <div class="foot">Present ${s.present} of ${s.rows.length}<br>
       Absent: ${s.absent.length ? s.absent.map(a => esc(a.name)).join(', ') : 'nobody'}<br>
       ${s.late.length ? `⏰ Late: ${s.late.map(a => esc(a.name)).join(', ')}<br>` : ''}
-      ${s.perfect.length ? `Perfect 10: ${s.perfect.map(a => esc(a.name)).join(', ')}` : ''}</div>
+      ${s.perfect.length ? `Perfect 100: ${s.perfect.map(a => esc(a.name)).join(', ')}` : ''}</div>
     </div>
     <button class="btn" id="shareSum">${NL.ic('up')} Share as a picture</button>
     <button class="btn ghost" data-close>Close</button>`, (el) => {
       $('#shareSum', el).onclick = () => NL.shareCard({ title: `${g.name}`, sub: prettyDate(ui.date, { weekday: 'long', day: 'numeric', month: 'long' }),
-        big: s.present ? fmt(s.average) : '–', bigl: 'class average / 10', lines: [coachLine(s).replace(/<[^>]+>/g, ''), r3.length ? 'Top: ' + r3.map((r, i) => `${i + 1}. ${r.name} ${r.total}`).join('   ') : '', `Present ${s.present} of ${s.rows.length}`].filter(Boolean),
+        big: s.present ? fmt(s.average) : '–', bigl: 'class average / 100', lines: [coachLine(s).replace(/<[^>]+>/g, ''), r3.length ? 'Top: ' + r3.map((r, i) => `${i + 1}. ${r.name} ${r.total}`).join('   ') : '', `Present ${s.present} of ${s.rows.length}`].filter(Boolean),
         file: `class-${ui.date}.png` });
     });
 }
-/** average per criterion (0..2) over sessions in [from,to], for the class or one student */
+/** average per criterion (0..20) over sessions in [from,to], for the class or one student */
 function critAvg(g, from, to, sid) {
   const acc = Object.fromEntries(CRIT.map(k => [k, [0, 0]]));
   g.sessions.filter(se => se.date >= from && se.date <= to).forEach(se => Object.entries(se.records).forEach(([id, r]) => {
@@ -615,11 +602,11 @@ function critAvg(g, from, to, sid) {
   return Object.fromEntries(CRIT.map(k => [k, acc[k][1] ? acc[k][0] / acc[k][1] : null]));
 }
 function critBars(ca) {
-  return `<div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i></span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>`;
+  return `<div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / BOX * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 15 ? 'var(--green)' : ca[k] >= 10 ? 'var(--amber)' : 'var(--accent)'}"></i></span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k])}</span></div>`).join('')}</div>`;
 }
-function lineChart(series, w = 320, h = 120) {   // totals 0..10 over time; absences as red ticks on the floor
+function lineChart(series, w = 320, h = 120) {   // totals 0..100 over time; absences as red ticks on the floor
   const n = series.length; if (!n) return '';
-  const x = i => n === 1 ? w / 2 : 10 + i * (w - 20) / (n - 1), y = v => h - 14 - v / 10 * (h - 28);
+  const x = i => n === 1 ? w / 2 : 10 + i * (w - 20) / (n - 1), y = v => h - 14 - v / DAY * (h - 28);
   let d = '', area = '', pen = false, first = null, lastx = 0;
   series.forEach((p, i) => { if (p.total == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.total).toFixed(1)}`; if (first == null) first = x(i); lastx = x(i); pen = true; });
   const pts = series.map((p, i) => p.total == null ? `<rect x="${x(i) - 1.5}" y="${h - 12}" width="3" height="8" rx="1.5" fill="var(--accent)"/>` : `<circle cx="${x(i)}" cy="${y(p.total)}" r="3" fill="var(--card)" stroke="var(--text)" stroke-width="1.6"/>`).join('');
@@ -634,7 +621,7 @@ function profileSheet(sid) {
   const strong = CRIT.filter(k => ca[k] != null).sort((a, b) => ca[b] - ca[a])[0], weak = CRIT.filter(k => ca[k] != null).sort((a, b) => ca[a] - ca[b])[0];
   const recent = me.series.filter(p => p.total != null).slice(-3), earlier = me.series.filter(p => p.total != null).slice(0, -3);
   const ra = recent.length ? recent.reduce((a, p) => a + p.total, 0) / recent.length : null, ea = earlier.length ? earlier.reduce((a, p) => a + p.total, 0) / earlier.length : null;
-  const trendTxt = ra == null ? 'No scores yet.' : ea == null ? `${fmt(ra)}/10 so far.` : ra - ea >= 1 ? `Going up: ${fmt(ea)} → ${fmt(ra)} in the last 3 classes.` : ea - ra >= 1 ? `Slipping: ${fmt(ea)} → ${fmt(ra)} in the last 3 classes. Worth a quiet word.` : `Steady around ${fmt(ra)}/10.`;
+  const trendTxt = ra == null ? 'No scores yet.' : ea == null ? `${fmt(ra)}/100 so far.` : ra - ea >= 10 ? `Going up: ${fmt(ea)} → ${fmt(ra)} in the last 3 classes.` : ea - ra >= 10 ? `Slipping: ${fmt(ea)} → ${fmt(ra)} in the last 3 classes. Worth a quiet word.` : `Steady around ${fmt(ra)}/100.`;
   const notes = g.sessions.filter(se => se.records[sid] && (se.records[sid].note || '').trim()).sort((a, b) => b.date.localeCompare(a.date));
   const att = me.series.length ? Math.round((me.series.length - me.absences) / me.series.length * 100) : null;
   sheet(`<div class="prof">
@@ -643,7 +630,7 @@ function profileSheet(sid) {
       <p class="coach">${esc(trendTxt)}${strong && weak && strong !== weak ? ` Best at <b>${CRIT_NAMES[strong].toLowerCase()}</b>; weakest at <b>${CRIT_NAMES[weak].toLowerCase()}</b>.` : ''}</p>
       ${lineChart(me.series)}
       <h5>By criterion <span class="muted">(class average in grey)</span></h5>
-      <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 1.5 ? 'var(--green)' : ca[k] >= 1 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / 2 * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k] * 5)}</span></div>`).join('')}</div>
+      <div class="cbars">${CRIT.map(k => `<div class="cb"><span class="ck">${k}</span><span class="ct"><i style="width:${ca[k] == null ? 0 : ca[k] / BOX * 100}%;background:${ca[k] == null ? 'transparent' : ca[k] >= 15 ? 'var(--green)' : ca[k] >= 10 ? 'var(--amber)' : 'var(--accent)'}"></i>${cls[k] != null ? `<em style="left:${cls[k] / BOX * 100}%"></em>` : ''}</span><span class="cv">${ca[k] == null ? '–' : fmt(ca[k])}</span></div>`).join('')}</div>
       ${(() => { let T = []; try { T = (JSON.parse(localStorage.getItem(window.LEVEL ? LEVEL.key : 'nextLevel')) || {}).tests || []; } catch (e) {}
         T = T.filter(t => t.gid === g.id && t.marks && t.marks[sid] != null).sort((a, b) => b.date.localeCompare(a.date));
         return T.length ? `<h5>Tests</h5><div class="pnotes">${T.map(t => { const m = t.marks[sid]; const p = typeof m === 'number' ? Math.round(m / t.max * 100) : null;
@@ -654,9 +641,9 @@ function profileSheet(sid) {
     $('#fbB', el).onclick = () => {
       const first = st.name.split(' ')[0];
       const good = strong ? { H: 'you always do your homework', HA: 'your homework is careful and accurate', P: 'you take part a lot in class', NT: 'your notes are really good', M: 'you always bring your materials' }[strong] : '';
-      const work = weak && weak !== strong && ca[weak] < 1.6 ? { H: 'doing the homework every time', HA: 'checking your homework before you hand it in', P: 'speaking up more in class, even if you are not sure', NT: 'writing down the key points from the board', M: 'bringing your book and notebook to every class' }[weak] : '';
-      const tr = ra != null && ea != null ? (ra - ea >= 1 ? ' Your scores are going up, keep it going.' : ea - ra >= 1 ? ' Your last few classes were a bit lower than before.' : '') : '';
-      const msg = `Hi ${first}! A quick note from your English teacher. ${me.days ? `Your average is ${fmt(me.average)}/10${att != null ? ` and your attendance is ${att}%` : ''}.` : ''}${tr}${good ? ` Great job: ${good}.` : ''}${work ? ` One thing to work on: ${work}.` : ''} See you in class!`;
+      const work = weak && weak !== strong && ca[weak] < 16 ? { H: 'doing the homework every time', HA: 'checking your homework before you hand it in', P: 'speaking up more in class, even if you are not sure', NT: 'writing down the key points from the board', M: 'bringing your book and notebook to every class' }[weak] : '';
+      const tr = ra != null && ea != null ? (ra - ea >= 10 ? ' Your scores are going up, keep it going.' : ea - ra >= 10 ? ' Your last few classes were a bit lower than before.' : '') : '';
+      const msg = `Hi ${first}! A quick note from your English teacher. ${me.days ? `Your average is ${fmt(me.average)}/100${att != null ? ` and your attendance is ${att}%` : ''}.` : ''}${tr}${good ? ` Great job: ${good}.` : ''}${work ? ` One thing to work on: ${work}.` : ''} See you in class!`;
       sheet(`<h4>Feedback for ${esc(st.name)}</h4><p class="muted">Edit it if you like, then copy or share it (Telegram, SMS…).</p><textarea id="fbT" rows="7">${esc(msg)}</textarea>
         <div class="btns"><button class="btn ghost" id="fbC">Copy</button><button class="btn" id="fbS">${NL.ic('up')} Share</button></div>`, (e2, close2) => {
         const txt = () => $('#fbT', e2).value;
@@ -682,19 +669,19 @@ function parentReports(sids, period = 'month') {
     const best = ks.sort((a, b) => ca[b] - ca[a])[0], worst = [...ks].sort((a, b) => ca[a] - ca[b])[0];
     const good = { H: 'does the homework regularly', HA: 'hands in careful, accurate homework', P: 'takes an active part in lessons', NT: 'keeps good notes', M: 'always comes prepared' }[best];
     const work = { H: 'doing the homework every time', HA: 'checking homework before handing it in', P: 'speaking up more in class', NT: 'writing down new words and rules', M: 'bringing the book and notebook to every lesson' }[worst];
-    return `${first} ${good}.${worst !== best && ca[worst] < 1.6 ? ` Next step: ${work}.` : ' Keep up the good work!'}`; };
+    return `${first} ${good}.${worst !== best && ca[worst] < 16 ? ` Next step: ${work}.` : ' Keep up the good work!'}`; };
   const page = sid => { const st = g.students.find(x => x.id === sid); const me = rs.students.find(x => x.id === sid) || { series: [], days: 0, absences: 0, lates: 0, average: 0 };
     const ca = critAvg(g, from, to, sid); const att = me.series.length ? Math.round(me.days / me.series.length * 100) : null;
     const tl = tests.filter(t => t.marks[sid] != null);
     return `<section class="rpage"><header><div><div class="rk">English progress report · ${esc(label)}</div><h2>${esc(st.name)}</h2><div class="rs">${esc(g.name)}</div></div>${NL.steps ? `<div class="rlogo">${NL.steps(3)}</div>` : ''}</header>
-      <div class="rnums"><div><b>${me.days ? fmt(me.average) : '–'}<small>/10</small></b><span>average score</span></div><div><b>${att == null ? '–' : att + '%'}</b><span>attendance (${me.days}/${me.series.length})</span></div><div><b>${me.lates}</b><span>times late</span></div></div>
+      <div class="rnums"><div><b>${me.days ? fmt(me.average) : '–'}<small>/100</small></b><span>average score</span></div><div><b>${att == null ? '–' : att + '%'}</b><span>attendance (${me.days}/${me.series.length})</span></div><div><b>${me.lates}</b><span>times late</span></div></div>
       <h5>Every lesson</h5>${lineChart(me.series, 640, 120)}
       <h5>Skills and habits <span>class average shown as a line</span></h5>
-      <div class="rbars">${CRIT.map(k => `<div><span>${CRIT_NAMES[k]}</span><i><em style="width:${ca[k] == null ? 0 : ca[k] / 2 * 100}%"></em>${cls[k] != null ? `<u style="left:${cls[k] / 2 * 100}%"></u>` : ''}</i><b>${ca[k] == null ? '–' : fmt(ca[k])}/2</b></div>`).join('')}</div>
+      <div class="rbars">${CRIT.map(k => `<div><span>${CRIT_NAMES[k]}</span><i><em style="width:${ca[k] == null ? 0 : ca[k] / BOX * 100}%"></em>${cls[k] != null ? `<u style="left:${cls[k] / BOX * 100}%"></u>` : ''}</i><b>${ca[k] == null ? '–' : fmt(ca[k])}/20</b></div>`).join('')}</div>
       ${tl.length ? `<h5>Tests</h5><table class="rtab">${tl.map(t => `<tr><td>${esc(t.name)}</td><td>${prettyDate(t.date, { day: 'numeric', month: 'short' })}</td><td><b>${t.marks[sid] === 'a' ? 'absent' : `${t.marks[sid]}/${t.max} (${Math.round(t.marks[sid] / t.max * 100)}%)`}</b></td></tr>`).join('')}</table>` : ''}
       ${lessons.length ? `<h5>What we studied</h5><p class="rles">${lessons.map(c => `<span><b>${c.replace(/^(\d+)R$/, 'U$1 Review')}</b> ${esc(ttl(c))}</span>`).join('')}</p>` : ''}
       <h5>Teacher's comment</h5><textarea class="rcom" data-sid="${sid}" rows="3">${esc(cm[ck(sid)] ?? autoC(st, me, ca))}</textarea>
-      <footer><span>Scores: homework, homework accuracy, participation, note taking and materials, 0–2 each, 10 in total.</span><span>Signature ____________</span></footer></section>`; };
+      <footer><span>Scores: homework, homework accuracy, participation, note taking and materials, 0–20 each in steps of 5, 100 in total.</span><span>Signature ____________</span></footer></section>`; };
   const ov = document.createElement('div'); ov.className = 'preport';
   const draw = () => { ov.innerHTML = `<div class="rtool"><button class="ibtn" id="rX" aria-label="Close">${NL.ic('x')}</button><div class="seg">${[['month', 'This month'], ['last', 'Last month'], ['all', 'All']].map(([k, l]) => `<button data-p="${k}" class="${k === period ? 'on' : ''}">${l}</button>`).join('')}</div>
       <button class="btn" id="rP">${NL.ic('print')} Print / PDF</button></div><div class="rpages">${sids.map(page).join('')}</div>`;
@@ -731,7 +718,7 @@ function renderHistory() {
     const head = month !== lastMonth ? `<h3>${month}</h3>` : ''; lastMonth = month;
     return head + `<button class="item" data-d="${s.date}">
       <div class="sp"><b>${prettyDate(s.date)}</b>${s.lesson ? ` <span class="muted">· ${esc(s.lesson.replace(/R$/, ' Review'))}</span>` : ''}<div class="sub">${st.present} present${st.absent.length ? ` · ${st.absent.length} absent` : ''}${st.late.length ? ` · ${st.late.length} late` : ''}${st.perfect.length ? ` · ${st.perfect.length} perfect` : ''}</div></div>
-      <div class="mini"><i style="width:${st.average * 10}%"></i></div><b style="width:34px;text-align:right">${st.present ? fmt(st.average) : '–'}</b></button>`;
+      <div class="mini"><i style="width:${st.average}%"></i></div><b style="width:34px;text-align:right">${st.present ? fmt(st.average) : '–'}</b></button>`;
   }).join('');
   app.innerHTML = headerHtml(g) + `<h2>History</h2>
     <div class="card hstack"><input type="date" id="pick" value="${today()}" max="${today()}"><button class="btn" id="open" style="flex:none;width:auto">Open day</button></div>
@@ -760,7 +747,7 @@ function sparkline(series) {
   const w = 72, h = 24, n = series.length;
   if (!n) return '';
   const x = i => n === 1 ? w / 2 : 3 + i * (w - 6) / (n - 1);
-  const y = v => h - 3 - v / 10 * (h - 6);
+  const y = v => h - 3 - v / DAY * (h - 6);
   let d = '', pen = false, dots = '';
   series.forEach((p, i) => {
     if (p.total === null) { pen = false; dots += `<circle cx="${x(i)}" cy="${h - 2}" r="1.5" fill="#ef4444"/>`; return; }
@@ -793,8 +780,8 @@ function renderStats() {
     <div class="sbento">
       <div class="sb big2"><span class="numl">Class average</span><span class="num">${rs.sessions ? fmt(rs.classAverage) : '–'}</span><span class="sub">over ${rs.sessions} lesson${rs.sessions === 1 ? '' : 's'}</span></div>
       <div class="sb"><span class="numl">Attendance</span><span class="num">${slots ? Math.round(pres / slots * 100) + '%' : '–'}</span></div>
-      <div class="sb"><span class="numl">Perfect 10s</span><span class="num">${g.sessions.filter(se => se.date >= from && se.date <= to).reduce((a, se) => a + Object.values(se.records).filter(r => !r.absent && dailyTotal(r) === 10).length, 0)}</span></div>
-      <div class="sb wide"><span class="numl">By criterion</span>${critBars(ca)}${weakK && ca[weakK] < 1.4 ? `<p class="coach" style="margin:8px 0 0;font-size:13.5px">Weakest: <b>${CRIT_NAMES[weakK].toLowerCase()}</b>. ${{ H: 'Check homework at the start of class, every time.', HA: 'Go over 2 common homework mistakes together.', P: 'Try more pair work and the name picker.', NT: 'Give one clear board summary to copy.', M: 'Remind them the day before: book, notebook, pen.' }[weakK]}</p>` : ''}</div>
+      <div class="sb"><span class="numl">Perfect 100s</span><span class="num">${g.sessions.filter(se => se.date >= from && se.date <= to).reduce((a, se) => a + Object.values(se.records).filter(r => !r.absent && dailyTotal(r) === DAY).length, 0)}</span></div>
+      <div class="sb wide"><span class="numl">By criterion</span>${critBars(ca)}${weakK && ca[weakK] < 14 ? `<p class="coach" style="margin:8px 0 0;font-size:13.5px">Weakest: <b>${CRIT_NAMES[weakK].toLowerCase()}</b>. ${{ H: 'Check homework at the start of class, every time.', HA: 'Go over 2 common homework mistakes together.', P: 'Try more pair work and the name picker.', NT: 'Give one clear board summary to copy.', M: 'Remind them the day before: book, notebook, pen.' }[weakK]}</p>` : ''}</div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin:-2px 0 8px"><button class="sbtn" id="prAll">Parent reports</button><button class="sbtn" id="csvR">⬇︎ CSV</button></div>
     <div class="muted" style="font-size:12px;margin:0 4px 8px">${prettyDate(from)} → ${prettyDate(to)} · ranked by average</div>

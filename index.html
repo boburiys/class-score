@@ -906,9 +906,9 @@ function presentStudents(gid) {
   const se = g.sessions.find(x => x.date === today()), rec = se ? se.records : {};
   return g.students.filter(st => st.active && !(rec[st.id] && rec[st.id].absent));
 }
-function studentAvg(gid, sid, n = 6) { const g = (scoreDb().groups || []).find(x => x.id === gid); if (!g) return 5;
+function studentAvg(gid, sid, n = 6) { const g = (scoreDb().groups || []).find(x => x.id === gid); if (!g) return 50;
   const v = g.sessions.slice().sort((a, b) => b.date.localeCompare(a.date)).map(se => recTotal(se.records[sid])).filter(x => x != null).slice(0, n);
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 5; }
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 50; }
 const TEAM_COLORS = ['#ff7051', '#3d8fd1', '#2fa866', '#e3a21a', '#9a6bd1', '#d14f8a'];
 const TEAM_NAMES = ['Red', 'Blue', 'Green', 'Gold', 'Violet', 'Pink'];
 let timerSt = { total: 300, end: 0, left: 300, run: false };
@@ -943,14 +943,14 @@ function toolSeats(body, gid) {
   db.seats = db.seats || {}; const S = db.seats[gid] = db.seats[gid] || { cols: 4, rows: 4, map: {} };
   const sg = (scoreDb().groups || []).find(x => x.id === gid); const all = sg ? sg.students.filter(x => x.active) : [];
   Object.keys(S.map).forEach(k => { if (!all.some(x => x.id === S.map[k])) delete S.map[k]; });
-  let sel = null; const nameOf = id => (all.find(x => x.id === id) || {}).name || '';
+  let sel = null; const nameOf = id => NL.shortName((all.find(x => x.id === id) || {}).name || '');
   const fill = order => { S.map = {}; let i = 0; for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) if (order[i]) S.map[`${r}-${c}`] = order[i++].id; save(); };
   const draw = () => {
     const seated = new Set(Object.values(S.map)); const free = all.filter(x => !seated.has(x.id));
     body.innerHTML = `<div class="card seatc"><div class="board-lbl">Board</div>
       <div class="seats" style="grid-template-columns:repeat(${S.cols},1fr)">${[...Array(S.rows * S.cols)].map((_, k) => { const key = `${Math.floor(k / S.cols)}-${k % S.cols}`, id = S.map[key];
         const av = id ? studentAvg(gid, id) : null;
-        return `<button class="desk ${id ? 'has' : ''} ${sel && sel.desk === key ? 'sel' : ''}" data-desk="${key}">${id ? `<b>${esc(nameOf(id))}</b><i style="background:${av >= 8 ? 'var(--green)' : av >= 6 ? 'var(--amber)' : 'var(--accent)'}"></i>` : ''}</button>`; }).join('')}</div>
+        return `<button class="desk ${id ? 'has' : ''} ${sel && sel.desk === key ? 'sel' : ''}" data-desk="${key}">${id ? `<b>${esc(nameOf(id))}</b><i style="background:${av >= 80 ? 'var(--green)' : av >= 60 ? 'var(--amber)' : 'var(--accent)'}"></i>` : ''}</button>`; }).join('')}</div>
       ${free.length ? `<div class="tray"><span class="hint" style="margin:0">Not seated · tap a name, then a desk</span>${free.map(x => `<button class="chip ${sel && sel.sid === x.id ? 'on' : 'ghost'}" data-sid="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}</div>
     <div class="row2"><button class="btn ghost" id="seR">${NL.ic('repeat')} Shuffle</button><button class="btn ghost" id="seM">${NL.ic('layers')} Mix levels</button></div>
     <div class="row2"><div class="stp"><button data-c="-">−</button><span><b class="num">${S.cols}</b> across</span><button data-c="+">+</button></div><div class="stp"><button data-r="-">−</button><span><b class="num">${S.rows}</b> rows</span><button data-r="+">+</button></div></div>
@@ -1010,7 +1010,7 @@ function toolTeams(body, gid) {
   const make = () => {
     const teams = [...Array(n)].map(() => []);
     if (mode === 'fair') {   // snake draft by recent average, then shuffle names inside each team
-      const sorted = st.map(x => ({ ...x, a: studentAvg(gid, x.id) + Math.random() * .6 })).sort((a, b) => b.a - a.a);
+      const sorted = st.map(x => ({ ...x, a: studentAvg(gid, x.id) + Math.random() * 6 })).sort((a, b) => b.a - a.a);
       sorted.forEach((x, i) => { const r = Math.floor(i / n), c = i % n; teams[r % 2 ? n - 1 - c : c].push(x); });
     } else { const sh = st.slice().sort(() => Math.random() - .5); sh.forEach((x, i) => teams[i % n].push(x)); }
     return teams;
@@ -1218,7 +1218,7 @@ function rollCall(gid, code, after) {
   const hw = lastHw(gid);
   const sts = sg.students.filter(st => st.active);
   sheet(`<h4>Who's here?</h4><p class="muted" style="margin-bottom:10px">Tap a name to mark them absent.${hw ? ` Tick <b>HW</b> for homework done (${label(item(hw.c) || { c: hw.c })}: ${esc(hw.text.slice(0, 60))}${hw.text.length > 60 ? '…' : ''}).` : ''}</p>
-    <div class="roll">${sts.map(st => { const r = rec(st.id); return `<div class="rc${r.absent ? ' ab' : ''}" data-s="${st.id}"><button class="rn">${esc(st.name)}<small>${r.absent ? 'absent' : r.late ? 'late' : 'here'}</small></button>${hw ? `<button class="rh2${r.H >= 2 ? ' on' : ''}" aria-label="Homework done">HW</button>` : ''}</div>`; }).join('')}</div>
+    <div class="roll">${sts.map(st => { const r = rec(st.id); return `<div class="rc${r.absent ? ' ab' : ''}" data-s="${st.id}"><button class="rn">${esc(NL.shortName(st.name))}<small>${r.absent ? 'absent' : r.late ? 'late' : 'here'}</small></button>${hw ? `<button class="rh2${r.H >= 20 ? ' on' : ''}" aria-label="Homework done">HW</button>` : ''}</div>`; }).join('')}</div>
     <div class="rsum" id="rsum"></div>
     <button class="btn" data-close>${NL.ic('check')} Done</button>${docsRollHTML(gid)}`, (el, close) => {
     const sum = () => { const ab = el.querySelectorAll('.rc.ab').length, hd = el.querySelectorAll('.rh2.on').length;
@@ -1227,7 +1227,7 @@ function rollCall(gid, code, after) {
       row.querySelector('.rn').onclick = () => { const on = !row.classList.contains('ab'); row.classList.toggle('ab', on); row.querySelector('small').textContent = on ? 'absent' : 'here';
         writeScore(gid, se2 => { const r = se2.records[sid] || (se2.records[sid] = blankRec()); r.absent = on; if (on) r.late = false; }, code); NL.haptic(); sum(); };
       const h = row.querySelector('.rh2'); if (h) h.onclick = () => { const on = !h.classList.contains('on'); h.classList.toggle('on', on);
-        writeScore(gid, se2 => { const r = se2.records[sid] || (se2.records[sid] = blankRec()); r.H = on ? 2 : 0; }, code); NL.haptic(); sum(); }; });
+        writeScore(gid, se2 => { const r = se2.records[sid] || (se2.records[sid] = blankRec()); r.H = on ? 20 : 0; }, code); NL.haptic(); sum(); }; });
     sum();
     el.querySelector('[data-close]').addEventListener('click', () => { const L = liveState(); if (L) { L.roll = 1; setLive(L); } after && after(); });
     const dz = el.querySelector('.dz-roll'); if (dz) dz.addEventListener('click', () => { const L = liveState(); if (L) { L.roll = 1; setLive(L); } });
@@ -1283,8 +1283,8 @@ function insights() {
       const eavg = early.length ? early.reduce((a, b) => a + b, 0) / early.length : null;
       let why = null, sev = 0;
       if (last2.every(r => r.absent)) { why = 'absent twice in a row'; sev = 3; }
-      else if (l2avg != null && eavg != null && eavg - l2avg >= 2.5) { why = `down from ${eavg.toFixed(0)} to ${l2avg.toFixed(0)}`; sev = 2 + (eavg - l2avg) / 10; }
-      else if (l2avg != null && l2avg < 4) { why = `${l2avg.toFixed(0)}/10 lately`; sev = 1; }
+      else if (l2avg != null && eavg != null && eavg - l2avg >= 25) { why = `down from ${eavg.toFixed(0)} to ${l2avg.toFixed(0)}`; sev = 2 + (eavg - l2avg) / 100; }
+      else if (l2avg != null && l2avg < 40) { why = `${l2avg.toFixed(0)}/100 lately`; sev = 1; }
       if (why) watch.push({ name: st.name, sid: st.id, gid: g.id, gname: g.name, why, sev });
     });
   });
@@ -1341,7 +1341,7 @@ function renderToday() {
   const tiles = `
     <a class="bt t-week" href="#/week"><div class="tk">${NL.ic('cal')} This week</div><div class="tn"><span class="num">${I.taughtWeek}</span><span class="numl">${I.plannedWeek ? `of ${I.plannedWeek} taught` : 'classes taught'}</span></div>
       <div class="wk">${wd.map((d, i) => `<span class="${i === tdi ? 'td' : ''}${I.plan[i] ? ' pl' : ''}"><i style="--n:${Math.min(3, I.days[i])}"></i>${d}</span>`).join('')}</div>${I.plannedWeek ? '' : '<div class="tset">Set class days ›</div>'}</a>
-    <a class="bt t-avg" href="#/insights"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(1) : '–'}</span><span class="numl">/ 10 · 7 days</span></div>
+    <a class="bt t-avg" href="#/insights"><div class="tk">Class average</div><div class="tn"><span class="num">${I.now7 != null ? I.now7.toFixed(0) : '–'}</span><span class="numl">/ 100 · 7 days</span></div>
       <div class="tr ${trend == null ? '' : trend >= 0 ? 'up' : 'down'}">${trend == null ? 'Score a few classes to see the trend' : `${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)} vs last week`}</div></a>
     <a class="bt t-watch" href="scores.html?g=${encodeURIComponent((I.watch[0] || focus).gid || focus.g.id)}&tab=stats${I.watch[0] ? '&s=' + encodeURIComponent(I.watch[0].sid) : ''}"><div class="tk">${NL.ic('warn')} Watch</div>
       ${I.watch.length ? `<ul>${I.watch.slice(0, 3).map(w => `<li><b>${esc(w.name)}</b><span>${esc(w.why)}</span></li>`).join('')}</ul>${I.watch.length > 3 ? `<div class="more3">+${I.watch.length - 3} more</div>` : ''}` : `<p class="calm">Nobody is slipping. Nice.</p>`}</a>
@@ -1522,14 +1522,14 @@ function weekData(g, ws) {
   const scored = per.filter(x => x.avg != null).sort((a, b) => b.avg - a.avg);
   const avg = scored.length ? scored.reduce((a, x) => a + x.avg, 0) / scored.length : null;
   const slotsN = ses.length * sg.students.filter(st => st.active).length, absN = per.reduce((a, x) => a + x.abs, 0);
-  return { lessons, sessions: ses.length, avg, top: scored.slice(0, 3), low: scored.filter(x => x.avg < 5).slice(-3).reverse(), att: slotsN ? Math.round((slotsN - absN) / slotsN * 100) : null, absent: per.filter(x => x.abs).sort((a, b) => b.abs - a.abs) };
+  return { lessons, sessions: ses.length, avg, top: scored.slice(0, 3), low: scored.filter(x => x.avg < 50).slice(-3).reverse(), att: slotsN ? Math.round((slotsN - absN) / slotsN * 100) : null, absent: per.filter(x => x.abs).sort((a, b) => b.abs - a.abs) };
 }
 function renderReport(arg) {
   const gs = groups(); const off = +(arg || 0) || 0; const ws = addDays(weekStart(), off * 7);
   const range = `${ws.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
   const cards = gs.map(g => { const w = weekData(g, ws);
     return `<section class="rep" style="--pc:${PAWN(g.id)}"><div class="rh"><span class="gd" style="background:${PAWN(g.id)}"></span><b>${esc(g.name)}</b><button class="chip ghost" data-share="${g.id}">${NL.ic('up')} Share</button></div>
-      <div class="rstat"><div><span class="num">${Math.max(w.lessons.length, w.sessions)}</span><span class="numl">classes</span></div><div><span class="num">${w.avg != null ? w.avg.toFixed(1) : '–'}</span><span class="numl">avg / 10</span></div><div><span class="num">${w.att != null ? w.att + '%' : '–'}</span><span class="numl">present</span></div></div>
+      <div class="rstat"><div><span class="num">${Math.max(w.lessons.length, w.sessions)}</span><span class="numl">classes</span></div><div><span class="num">${w.avg != null ? w.avg.toFixed(0) : '–'}</span><span class="numl">avg / 100</span></div><div><span class="num">${w.att != null ? w.att + '%' : '–'}</span><span class="numl">present</span></div></div>
       ${w.lessons.length ? `<div class="rl">${w.lessons.map(l => `<div><span>${pretty(l.date, { weekday: 'short' })}</span><b>${label(l.it)} ${esc(l.it.review ? '' : l.it.t)}</b>${l.rf && l.rf.mood ? `<i class="m-${l.rf.mood}"></i>` : ''}</div>`).join('')}</div>` : '<p class="sub">No classes marked taught this week.</p>'}
       ${w.top.length ? `<p class="rline"><b>Stars:</b> ${w.top.map(x => `${esc(x.name)} (${x.avg.toFixed(1)})`).join(', ')}</p><button class="chip ghost certb" data-cert="${g.id}">${NL.ic('star')} Star of the week certificate</button>` : ''}
       ${w.low.length ? `<p class="rline warn"><b>Needs a nudge:</b> ${w.low.map(x => esc(x.name)).join(', ')}</p>` : ''}
@@ -1539,10 +1539,10 @@ function renderReport(arg) {
     ${cards || '<div class="card muted">Add a group first.</div>'}`;
   app.querySelectorAll('[data-cert]').forEach(b => b.onclick = () => { const g = gs.find(x => x.id === b.dataset.cert), w = weekData(g, ws);
     let pick = w.top[0], award = 'Star of the week';
-    const why = { 'Star of the week': p => `for the best scores in class this week: ${p.avg.toFixed(1)} out of 10. Great work!`, 'Most improved': p => 'for working hard and getting better every class. Keep going!', 'Super participant': p => 'for speaking up, trying, and helping the class every lesson.' };
+    const why = { 'Star of the week': p => `for the best scores in class this week: ${p.avg.toFixed(0)} out of 100. Great work!`, 'Most improved': p => 'for working hard and getting better every class. Keep going!', 'Super participant': p => 'for speaking up, trying, and helping the class every lesson.' };
     const draw = async () => { const c = await NL.certificate({ name: pick.name, award, reason: why[award](pick), group: g.name, date: addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }, true);
       const pv = $('#certPv'); if (pv) { pv.innerHTML = ''; c.style.width = '100%'; c.style.height = 'auto'; c.style.borderRadius = '10px'; pv.appendChild(c); } };
-    sheet(`<h4>Certificate</h4><div id="certPv"></div><label class="f">Student</label><select id="cS">${w.top.map((x, k) => `<option value="${k}">${esc(x.name)} (${x.avg.toFixed(1)})</option>`).join('')}</select>
+    sheet(`<h4>Certificate</h4><div id="certPv"></div><label class="f">Student</label><select id="cS">${w.top.map((x, k) => `<option value="${k}">${esc(x.name)} (${x.avg.toFixed(0)})</option>`).join('')}</select>
       <label class="f">Award</label><div class="seg" id="cA">${Object.keys(why).map(k => `<button data-a="${k}" class="${k === award ? 'on' : ''}">${k.replace(' of the week', '')}</button>`).join('')}</div>
       <button class="btn" id="cGo" style="margin-top:12px">${NL.ic('up')} Share / save picture</button><button class="btn ghost" data-close>Close</button>`, el => {
       $('#cS', el).onchange = () => { pick = w.top[+$('#cS', el).value]; draw(); };
@@ -1550,12 +1550,13 @@ function renderReport(arg) {
       $('#cGo', el).onclick = () => { NL.certificate({ name: pick.name, award, reason: why[award](pick), group: g.name, date: addDays(ws, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }); NL.sfx('done'); };
       draw(); }); });
   app.querySelectorAll('[data-share]').forEach(b => b.onclick = () => { const g = gs.find(x => x.id === b.dataset.share), w = weekData(g, ws);
-    NL.shareCard({ title: g.name, sub: `Week of ${range}`, big: w.avg != null ? w.avg.toFixed(1) : '–', bigl: 'class average / 10',
+    NL.shareCard({ title: g.name, sub: `Week of ${range}`, big: w.avg != null ? w.avg.toFixed(1) : '–', bigl: 'class average / 100',
       lines: [`${w.lessons.length} classes: ${w.lessons.map(l => label(l.it)).join(', ') || '–'}`, w.att != null ? `Attendance ${w.att}%` : '', w.top.length ? `Stars: ${w.top.map(x => x.name).join(', ')}` : ''].filter(Boolean), file: `week-${dateStr(ws)}.png` }); });
 }
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.44', 'check', 'Scores out of 100', 'Each box now steps 0 → 5 → 10 → 15 → 20, so a full day is 100. Tap to add 5; at 20 a tap does nothing; press and hold a box to take 5 off. Your earlier scores were converted (a 2 is now 20). Students show as first name + family initial, like E\'zoza I.'],
   ['1.43', 'users', 'Account tab', 'More is now called Account: your sign-in, school and teachers, backups and settings. Popups no longer nudge the page sideways.'],
   ['1.42', 'check', 'Tick sheet for every class', 'In Tools: a printable A4 sheet per class with names down the side and HC · HA · P · NT · M boxes across the top. Laminate it and tick with a marker. Names come from your groups, or paste them.'],
   ['1.41', 'screens', 'A tab for your second book', 'Foundation 2 gets a Science tab and Pre-TOEFL 1 a Reading tab where Grammar was. Grammar and Documents now sit side by side on Home as two picture blocks. Every Science lesson has an Explain tab with 3 pictures and more discussion questions.'],
@@ -1760,14 +1761,14 @@ function renderInsights() {
       const abs = last.filter(r => r.absent).length; return { g, st, now: av(last), was: av(prev), abs, n: last.length }; });
     return { g, wk, stu }; });
   const allStu = per.flatMap(p => p.stu);
-  const risk = allStu.filter(x => x.n >= 2 && (x.abs >= 2 || (x.now != null && x.now < 5) || (x.now != null && x.was != null && x.was - x.now >= 1.5))).sort((a, b) => (a.now ?? 0) - (b.now ?? 0)).slice(0, 8);
-  const up = allStu.filter(x => x.now != null && x.was != null && x.now - x.was >= 1).sort((a, b) => (b.now - b.was) - (a.now - a.was)).slice(0, 5);
-  const mx = 10, H = 120, Wd = 320;
+  const risk = allStu.filter(x => x.n >= 2 && (x.abs >= 2 || (x.now != null && x.now < 50) || (x.now != null && x.was != null && x.was - x.now >= 15))).sort((a, b) => (a.now ?? 0) - (b.now ?? 0)).slice(0, 8);
+  const up = allStu.filter(x => x.now != null && x.was != null && x.now - x.was >= 10).sort((a, b) => (b.now - b.was) - (a.now - a.was)).slice(0, 5);
+  const mx = 100, H = 120, Wd = 320;
   const line = (vals, col) => { const pts = vals.map((v, k) => v == null ? null : [14 + k * (Wd - 28) / (W - 1), H - 16 - v / mx * (H - 30)]); let d = '', pen = false;
     pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); pen = true; });
     return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>${pts.filter(Boolean).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${col}"/>`).join('')}`; };
-  const chart = (fn, max = 10) => `<svg class="ichart" viewBox="0 0 ${Wd} ${H}">${[0, .5, 1].map(f => `<line x1="10" x2="${Wd - 10}" y1="${H - 16 - f * (H - 30)}" y2="${H - 16 - f * (H - 30)}" class="gl"/>`).join('')}
-    ${per.map(p => line(p.wk.map(w => { const v = fn(w); return v == null ? null : v / max * 10; }), PAWN(p.g.id))).join('')}
+  const chart = (fn, max = 100) => `<svg class="ichart" viewBox="0 0 ${Wd} ${H}">${[0, .5, 1].map(f => `<line x1="10" x2="${Wd - 10}" y1="${H - 16 - f * (H - 30)}" y2="${H - 16 - f * (H - 30)}" class="gl"/>`).join('')}
+    ${per.map(p => line(p.wk.map(w => { const v = fn(w); return v == null ? null : v / max * 100; }), PAWN(p.g.id))).join('')}
     ${weeks.map((w, k) => k % 2 ? '' : `<text x="${14 + k * (Wd - 28) / (W - 1)}" y="${H - 2}" text-anchor="middle">${w.lbl}</text>`).join('')}</svg>`;
   const crAll = CR.map(k => { const vals = per.flatMap(p => p.wk.slice(-4).map(w => w.cr[k])).filter(v => v != null); const old = per.flatMap(p => p.wk.slice(0, 4).map(w => w.cr[k])).filter(v => v != null);
     const a = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null, b = old.length ? old.reduce((x, y) => x + y, 0) / old.length : null; return { k, a, d: a != null && b != null ? a - b : null }; });
@@ -1776,11 +1777,11 @@ function renderInsights() {
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/" aria-label="Back">‹</a><h1>Insights<small>Last 8 weeks · all groups</small></h1></div>
     <div class="ibento">
       <div class="card iw"><div class="tk">${NL.ic('target')} Class average</div>${chart(w => w.avg)}${legend}</div>
-      <div class="card iw"><div class="tk">${NL.ic('users')} Attendance</div>${chart(w => w.att == null ? null : w.att * 10, 10)}${legend}</div>
-      <div class="card"><div class="tk">${NL.ic('layers')} Habits · last 4 weeks</div><div class="icr">${crAll.map(c => `<div><span>${CN[c.k]}</span><i><em style="width:${c.a == null ? 0 : c.a / 2 * 100}%;background:${c.a == null ? 'transparent' : c.a >= 1.5 ? 'var(--green)' : c.a >= 1 ? 'var(--amber)' : 'var(--accent)'}"></em></i><b>${c.a == null ? '–' : c.a.toFixed(1)}</b><small class="${c.d > 0.05 ? 'up' : c.d < -0.05 ? 'dn' : ''}">${c.d == null ? '' : (c.d > 0 ? '▲' : c.d < 0 ? '▼' : '') + Math.abs(c.d).toFixed(1)}</small></div>`).join('')}</div></div>
+      <div class="card iw"><div class="tk">${NL.ic('users')} Attendance</div>${chart(w => w.att == null ? null : w.att * 100, 100)}${legend}</div>
+      <div class="card"><div class="tk">${NL.ic('layers')} Habits · last 4 weeks</div><div class="icr">${crAll.map(c => `<div><span>${CN[c.k]}</span><i><em style="width:${c.a == null ? 0 : c.a / 20 * 100}%;background:${c.a == null ? 'transparent' : c.a >= 15 ? 'var(--green)' : c.a >= 10 ? 'var(--amber)' : 'var(--accent)'}"></em></i><b>${c.a == null ? '–' : c.a.toFixed(1)}</b><small class="${c.d > 0.5 ? 'up' : c.d < -0.5 ? 'dn' : ''}">${c.d == null ? '' : (c.d > 0 ? '▲' : c.d < 0 ? '▼' : '') + Math.abs(c.d).toFixed(1)}</small></div>`).join('')}</div></div>
       <div class="card"><div class="tk">${NL.ic('star')} How classes felt</div>${moods.length ? `<div class="imood">${['great', 'ok', 'rough'].map(k => `<div style="flex:${mc[k] || .001}" class="m-${k}"></div>`).join('')}</div><div class="ilbl"><span>Great ${mc.great}</span><span>Fine ${mc.ok}</span><span>Rough ${mc.rough}</span></div>` : '<p class="muted" style="margin:6px 0 0">Tap a mood when you finish a class and it shows here.</p>'}</div>
-      <div class="card iw"><div class="tk">${NL.ic('warn')} Needs attention</div>${risk.length ? risk.map(x => `<a class="irow" href="scores.html?g=${encodeURIComponent(x.g.id)}&s=${encodeURIComponent(x.st.id)}"><span class="gd" style="background:${PAWN(x.g.id)}"></span><b>${esc(x.st.name)}</b><span>${[x.abs >= 2 ? `absent ${x.abs} of last ${x.n}` : '', x.now != null && x.was != null && x.was - x.now >= 1.5 ? `down ${x.was.toFixed(1)} → ${x.now.toFixed(1)}` : x.now != null && x.now < 5 ? `${x.now.toFixed(1)}/10 lately` : ''].filter(Boolean).join(' · ')}</span>›</a>`).join('') : '<p class="muted" style="margin:6px 0 0">Nobody stands out. Good sign.</p>'}</div>
-      <div class="card iw"><div class="tk">${NL.ic('steps')} Most improved</div>${up.length ? up.map(x => `<a class="irow" href="scores.html?g=${encodeURIComponent(x.g.id)}&s=${encodeURIComponent(x.st.id)}"><span class="gd" style="background:${PAWN(x.g.id)}"></span><b>${esc(x.st.name)}</b><span class="upn">${x.was.toFixed(1)} → ${x.now.toFixed(1)}</span>›</a>`).join('') : '<p class="muted" style="margin:6px 0 0">Needs a few more scored classes.</p>'}</div>
+      <div class="card iw"><div class="tk">${NL.ic('warn')} Needs attention</div>${risk.length ? risk.map(x => `<a class="irow" href="scores.html?g=${encodeURIComponent(x.g.id)}&s=${encodeURIComponent(x.st.id)}"><span class="gd" style="background:${PAWN(x.g.id)}"></span><b>${esc(x.st.name)}</b><span>${[x.abs >= 2 ? `absent ${x.abs} of last ${x.n}` : '', x.now != null && x.was != null && x.was - x.now >= 15 ? `down ${x.was.toFixed(0)} → ${x.now.toFixed(0)}` : x.now != null && x.now < 50 ? `${x.now.toFixed(0)}/100 lately` : ''].filter(Boolean).join(' · ')}</span>›</a>`).join('') : '<p class="muted" style="margin:6px 0 0">Nobody stands out. Good sign.</p>'}</div>
+      <div class="card iw"><div class="tk">${NL.ic('steps')} Most improved</div>${up.length ? up.map(x => `<a class="irow" href="scores.html?g=${encodeURIComponent(x.g.id)}&s=${encodeURIComponent(x.st.id)}"><span class="gd" style="background:${PAWN(x.g.id)}"></span><b>${esc(x.st.name)}</b><span class="upn">${x.was.toFixed(0)} → ${x.now.toFixed(0)}</span>›</a>`).join('') : '<p class="muted" style="margin:6px 0 0">Needs a few more scored classes.</p>'}</div>
     </div>`;
 }
 
@@ -2195,7 +2196,7 @@ function renderLesson(code) {
     ${it.review ? `<a class="strip gram" href="#/tests"><span>${NL.ic('ruler')}</span><div><b>Unit ${it.unit.n} test</b><div>Enter the marks in Tests: average, who passed, who needs help.</div></div><span class="go">›</span></a>` : ''}
     ${(() => { const hist = gs.map(g => { const t = taught(g.id)[code]; if (!t) return null; const rf = (db.reflect || {})[`${g.id}|${code}`];
         const sg = (scoreDb().groups || []).find(x => x.id === g.id); const se = sg && sg.sessions.find(x => x.lesson === code || x.date === t.date); const av = se ? sessAvg(se) : null;
-        return `<div class="hist"><span class="gd" style="background:${PAWN(g.id)}"></span><div><b>${esc(g.name)}</b><span>${pretty(t.date)}${av != null ? ` · class avg ${av.toFixed(1)}` : ''}${rf && rf.note ? ` · “${esc(rf.note)}”` : ''}</span></div>${rf && rf.mood ? `<i class="m-${rf.mood}" title="${rf.mood}"></i>` : ''}</div>`; }).filter(Boolean);
+        return `<div class="hist"><span class="gd" style="background:${PAWN(g.id)}"></span><div><b>${esc(g.name)}</b><span>${pretty(t.date)}${av != null ? ` · class avg ${av.toFixed(0)}` : ''}${rf && rf.note ? ` · “${esc(rf.note)}”` : ''}</span></div>${rf && rf.mood ? `<i class="m-${rf.mood}" title="${rf.mood}"></i>` : ''}</div>`; }).filter(Boolean);
       return hist.length ? `<h3>How it went</h3><div class="card" style="padding:4px 14px">${hist.join('')}</div>` : ''; })()}
     </div><div class="lmain">
     <h3 style="display:flex;align-items:center">Lesson plan<span style="flex:1"></span>

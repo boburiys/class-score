@@ -252,7 +252,7 @@ async function renderTeachers(quiet) {
       <div><b>${esc(p.name || 'Teacher')}${me ? ' <small>(you)</small>' : ''}${p.id === sc.admin ? ' <small>· admin</small>' : ''}</b><span>${(p.levels || []).map(lvName).join(' · ') || 'No groups yet'} · ${p.groups} group${p.groups === 1 ? '' : 's'} · active ${czAgo(p.last_active)}</span></div></div>
       ${s ? `<div class="cz-sum">${gs.length ? gs.map(g => `<div class="cz-g"><b>${esc(g.name)}</b><span>${g.students} students</span>
           <span><i class="num">${g.taught}</i> taught${g.week ? ` · ${g.week} this week` : ''}</span>
-          <span>${g.avg == null ? 'no scores yet' : `avg <i class="num">${g.avg}</i>/10`}</span>
+          <span>${g.avg == null ? 'no scores yet' : `avg <i class="num">${g.avg}</i>/100`}</span>
           <span>${g.docs == null ? '' : `documents <i class="num">${g.docs}/${g.students}</i>`}</span></div>`).join('') : '<div class="muted">No groups yet.</div>'}
         ${(s.fb || []).length ? `<div class="cz-fb"><b>Feedback</b>${s.fb.slice().reverse().map(f => `<p><span>${['', '😣', '🙁', '😐', '🙂', '😍'][f.r] || ''} ${esc({ sci: 'Science', g3: '3rd Graders' }[f.f] || 'Test Studio')} · ${esc((f.at || '').slice(0, 10))}</span>${f.t ? esc(f.t) : ''}</p>`).join('')}</div>` : ''}
         <div class="cz-up">Updated ${czAgo(sums[p.id].updated_at)}</div></div>` : ''}</div>`; };

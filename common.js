@@ -3,7 +3,31 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.43';
+  NL.version = '1.44';
+  /* Scores ("classScore"): v2 boxes were 0/1/2 (day out of 10); v3 boxes step 0/5/10/15/20 (day out of 100).
+     Runs on every page load, so backups, restores and other devices' copies are converted too. */
+  /* "Ismoilova E'zoza" or "E'zoza Ismoilova" → "E'zoza I.": first name + family initial. The family name is the word with
+     an Uzbek/Russian family ending (-ov, -ova, -ev, -eva, -yev, -yeva); with no such word, two words read as "First Last". */
+  NL.shortName = full => {
+    const w = String(full || '').trim().split(/\s+/).filter(Boolean); if (w.length < 2) return w[0] || '';
+    const ini = w.find(x => /^\p{L}\.$/u.test(x)); if (ini) return `${w.filter(x => x !== ini).join(' ')} ${ini.toUpperCase()}`;   // "A. Muqaddasxon" → "Muqaddasxon A."
+    const fam = w.filter(x => /(ov|ova|ev|eva|yev|yeva)$/i.test(x.replace(/[’'ʻʼ`.,]/g, '')));
+    const l = fam.length === 1 ? fam[0] : w.length === 2 ? w[1] : null; if (!l) return w.join(' ');
+    return `${w.filter(x => x !== l).join(' ')} ${l.replace(/^[’'ʻʼ`]/, '')[0].toUpperCase()}.`;
+  };
+  NL.migrateScores = data => {
+    if (!data || !Array.isArray(data.groups)) return data;
+    const v = data.version || 1; if (v >= 3) return data;
+    data.settings = data.settings || {};
+    data.groups.forEach(g => (g.sessions || []).forEach(se => Object.values(se.records || {}).forEach(r => {
+      if (v < 2 && r.P === undefined) { const one = data.settings.pOne || 1, two = data.settings.pTwo || 3; r.P = (r.P_ticks || 0) >= two ? 2 : (r.P_ticks || 0) >= one ? 1 : 0; }
+      delete r.P_ticks;
+      ['H', 'HA', 'P', 'NT', 'M'].forEach(k => { r[k] = Math.max(0, Math.min(20, (+r[k] || 0) * 10)); });
+    })));
+    delete data.settings.pOne; delete data.settings.pTwo;
+    data.version = 3; return data;
+  };
+  try { const raw = localStorage.getItem('classScore'); if (raw) { const d = JSON.parse(raw); if (d && (d.version || 1) < 3 && Array.isArray(d.groups)) localStorage.setItem('classScore', JSON.stringify(NL.migrateScores(d))); } } catch (e) {}
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
