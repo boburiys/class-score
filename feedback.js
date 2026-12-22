@@ -24,7 +24,7 @@
     sheet(`<div class="fbq"><span class="fbq-k">Quick question</span><h4>How is ${NAME[f]} working for you?</h4>
       <div class="fbq-r" role="radiogroup" aria-label="Rating">${['😣', '🙁', '😐', '🙂', '😍'].map((e, k) => `<button role="radio" aria-checked="false" data-r="${k + 1}" aria-label="${k + 1} of 5">${e}</button>`).join('')}</div>
       <textarea id="fbT" rows="3" placeholder="What would make it better? (optional)"></textarea>
-      <p class="muted fbq-n">${signed ? 'Your answer goes to your school admin with your name.' : 'Saved on this phone. Sign in on the More page so your school admin can read it.'}</p></div>
+      <p class="muted fbq-n">${signed ? 'Your answer goes to your school admin with your name.' : 'Saved on this phone. Sign in on the Account page so your school admin can read it.'}</p></div>
       <button class="btn" id="fbGo" disabled>Send</button><button class="btn ghost" id="fbNo">Not now</button>`, (el, close) => {
       let r = 0;
       el.querySelectorAll('.fbq-r button').forEach(b => b.onclick = () => { r = +b.dataset.r; el.querySelectorAll('.fbq-r button').forEach(x => x.setAttribute('aria-checked', x === b)); $('#fbGo', el).disabled = false; NL.haptic && NL.haptic(); });
