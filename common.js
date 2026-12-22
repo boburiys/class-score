@@ -27,7 +27,7 @@
     delete data.settings.pOne; delete data.settings.pTwo;
     data.version = 3; return data;
   };
-  try { const raw = localStorage.getItem('classScore'); if (raw) { const d = JSON.parse(raw); if (d && (d.version || 1) < 3 && Array.isArray(d.groups)) { try { localStorage.setItem('classScore.before100', raw); } catch (e) {} localStorage.setItem('classScore', JSON.stringify(NL.migrateScores(d))); }   // the old copy stays on the phone, never synced } } catch (e) {}
+  try { const raw = localStorage.getItem('classScore'); if (raw) { const d = JSON.parse(raw); if (d && (d.version || 1) < 3 && Array.isArray(d.groups)) { try { localStorage.setItem('classScore.before100', raw); } catch (e) {} localStorage.setItem('classScore', JSON.stringify(NL.migrateScores(d))); } /* the old copy stays on the phone, never synced */ } } catch (e) {}
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ================= SOUND (synthesised with Web Audio, no files) ================= */
