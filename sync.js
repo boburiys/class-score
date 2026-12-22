@@ -1,7 +1,7 @@
 /* ---------- CLOUD SYNC + TEACHERS (Supabase) ----------
    Each teacher signs in with email + password. Their app data (the localStorage keys below) is copied to the
    `states` table, one row per key, and pulled back on their other devices. Last change wins per key.
-   Teachers who share a school code see each other's cards and progress summaries (#/teachers). Feedback inside a summary is shown to the admin only.
+   Teachers who share a school code see each other's cards (#/teachers). The school admin also sees summaries.
    Nothing here runs until NL_CLOUD has a url and key. The SQL lives in supabase/schema.sql.
    Device-local state: 'nl.sync' = { synced: { key: ms }, dirty: { key: ms } }; the session is in 'nl.sb.auth'.
    Both start with nl., so profiles.js keeps them per local user. Classes are prefixed cz- (no clashes). */
@@ -175,7 +175,7 @@ bindAccountCard._b = () => {
   on('#czNow', async () => { await SYNC.sync(); await SYNC.push(); toast('Synced'); });
   on('#czOut', () => ask('Sign out?', 'Your data stays on this device. It stops syncing until you sign in again.', 'Sign out', async () => { await SYNC.signOut(); route(); }));
   on('#czJoin', joinSheet);
-  on('#czNew', () => sheet(`<h4>Create a school</h4><p class="muted" style="margin-bottom:10px">You become the admin. Teachers in the school see each other's progress summary; feedback goes to you only. Nobody sees anyone's students or single scores.</p>
+  on('#czNew', () => sheet(`<h4>Create a school</h4><p class="muted" style="margin-bottom:10px">You become the admin: you see every teacher's progress summary. Teachers see each other's cards only, never each other's data.</p>
     <label class="f">School name</label><input type="text" id="czSn" placeholder="e.g. Next Level Academy"><button class="btn" id="czS">${NL.ic('check')} Create and get the code</button>`, (el, close) => {
     $('#czS', el).onclick = async () => { try { const code = await SYNC.createSchool($('#czSn', el).value); close(); toast(`School created. Code ${code}`); location.hash = '#/teachers'; } catch (e) { toast(e.message || "Couldn't create it"); } }; }));
 };
@@ -242,7 +242,7 @@ async function renderTeachers(quiet) {
   if (!SYNC.on || !SYNC.user) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">Sign in on the Account page first. Then join your school with its code.</div>`; return; }
   const sc = await SYNC.loadSchool();
   if (!sc) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">You're not in a school yet. On the Account page, join with a code or create one.</div>`; return; }
-  const [list, sums] = await Promise.all([SYNC.teachers(), SYNC.summaries()]);
+  const [list, sums] = await Promise.all([SYNC.teachers(), sc.isAdmin ? SYNC.summaries() : Promise.resolve({})]);
   if (!location.hash.startsWith('#/teachers')) return;
   const lvName = id => (window.LEVEL && LEVEL.all[id] && (LEVEL.all[id].short || LEVEL.all[id].grade)) || 'L' + id;
   const card = p => { const s = sums[p.id] && sums[p.id].data, me = p.id === SYNC.user.id;
@@ -253,11 +253,11 @@ async function renderTeachers(quiet) {
           <span><i class="num">${g.taught}</i> taught${g.week ? ` · ${g.week} this week` : ''}</span>
           <span>${g.avg == null ? 'no scores yet' : `avg <i class="num">${g.avg}</i>/10`}</span>
           <span>${g.docs == null ? '' : `documents <i class="num">${g.docs}/${g.students}</i>`}</span></div>`).join('') : '<div class="muted">No groups yet.</div>'}
-        ${sc.isAdmin && (s.fb || []).length ? `<div class="cz-fb"><b>Feedback</b>${s.fb.slice().reverse().map(f => `<p><span>${['', '😣', '🙁', '😐', '🙂', '😍'][f.r] || ''} ${esc({ sci: 'Science', g3: '3rd Graders' }[f.f] || 'Test Studio')} · ${esc((f.at || '').slice(0, 10))}</span>${f.t ? esc(f.t) : ''}</p>`).join('')}</div>` : ''}
+        ${(s.fb || []).length ? `<div class="cz-fb"><b>Feedback</b>${s.fb.slice().reverse().map(f => `<p><span>${['', '😣', '🙁', '😐', '🙂', '😍'][f.r] || ''} ${esc({ sci: 'Science', g3: '3rd Graders' }[f.f] || 'Test Studio')} · ${esc((f.at || '').slice(0, 10))}</span>${f.t ? esc(f.t) : ''}</p>`).join('')}</div>` : ''}
         <div class="cz-up">Updated ${czAgo(sums[p.id].updated_at)}</div></div>` : ''}</div>`; };
   app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers<small>${esc(sc.name)} · ${list.length} teacher${list.length === 1 ? '' : 's'}</small></h1></div>
     <button class="card cz-code" id="czCopy"><span>${NL.ic('users')}</span><div><b>Invite a colleague</b><span>Send them the link: it opens sign-up with your code <b class="cz-c">${esc(sc.code)}</b> filled in</span></div><span class="lnk">Copy</span></button>
-    <p class="muted cz-note">Everyone in ${esc(sc.name)} sees each other's progress: groups, classes taught, average score and documents. Student names and single scores stay private.${sc.isAdmin ? ' Feedback is shown to you only, as the admin.' : ''}</p>
+    ${sc.isAdmin ? `<p class="muted cz-note">You're the admin, so you see each teacher's progress. Teachers see only the cards: name, levels and number of groups. Nobody sees anyone's students or scores.</p>` : `<p class="muted cz-note">You see colleagues' cards only. Their groups, students and scores stay private.</p>`}
     <div class="cz-list">${list.map(card).join('')}</div>
     <button class="btn ghost" id="czLeave" style="margin-top:16px">Leave ${esc(sc.name)}</button>`;
   $('#czCopy').onclick = () => { const t = `Join ${sc.name} on Next Level. Open this link, create your account and you're in:\n${location.origin + location.pathname}#/join/${sc.code}`;
