@@ -414,10 +414,24 @@ function bindLv() {}   // the L1/L2 pill works on every page through one click l
 document.addEventListener('click', e => { if (e.target.closest('#lvBtn')) levelSheet(); });
 document.addEventListener('click', e => { if (e.target.closest('#uBtn')) usersSheet(); });
 function usersSheet() {
+  if (NL.guest) return sheet(`<h4>Viewing ${esc(NL.guest.name || 'a colleague')}</h4><p class="muted" style="margin-bottom:10px">Read only. Nothing you tap here changes her data or yours.</p>
+    <button class="btn" id="gExit">Exit and go back to my app</button><button class="btn ghost" data-close>Keep looking</button>`, el => { $('#gExit', el).onclick = NL.guestExit; });
   const me = USERS.active();
   sheet(`<h4>Who is teaching?</h4><div class="card usr" style="padding:8px">${USERS.all().map(u => `<button class="usr-r${u.id === me.id ? ' on' : ''}" data-u="${u.id}"><span class="usr-a" style="background:${USERS.color(u.id)}">${USERS.avatar(u)}</span><span class="usr-n"><b>${esc(u.name || 'Me')}</b><span>${u.id === me.id ? 'Using now' : 'Tap to switch'}${u.pin ? ' · PIN' : ''}</span></span></button>`).join('')}</div>
     <a class="btn ghost" href="#/more" data-close>${NL.ic('users')} Add or edit teachers</a><button class="btn ghost" data-close>Close</button>`, (el, close) => {
-    el.querySelectorAll('.usr-r').forEach(b => b.onclick = () => { close(); setTimeout(() => userSheet(b.dataset.u), 240); }); });
+    el.querySelectorAll('.usr-r').forEach(b => b.onclick = () => { close(); setTimeout(() => userSheet(b.dataset.u), 240); });
+    guestList(el, close); });
+}
+/* School admin: colleagues from the cloud, opened read only in this tab (guest view) */
+async function guestList(el, close) {
+  if (!window.SYNC || !SYNC.on || !SYNC.user) return;
+  const sc = SYNC.school || await SYNC.loadSchool().catch(() => null); if (!sc || !sc.isAdmin || !el.isConnected) return;
+  const list = (await SYNC.teachers().catch(() => [])).filter(t => t.id !== SYNC.user.id); if (!list.length || !el.isConnected) return;
+  const box = document.createElement('div');
+  box.innerHTML = `<h5 class="usr-h">${esc(sc.name)} · view a colleague (read only)</h5><div class="card usr" style="padding:8px">${list.map(t => `<button class="usr-r" data-g="${esc(t.id)}"><span class="usr-a" style="background:${esc(t.color || '#64748b')}">${USERS.avatar(null, Number.isInteger(t.av) ? t.av : 0)}</span><span class="usr-n"><b>${esc(t.name || 'Teacher')}</b><span>${t.groups} group${t.groups === 1 ? '' : 's'} · view only</span></span></button>`).join('')}</div>`;
+  el.querySelector('.card.usr').after(box);
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { const t = list.find(x => x.id === b.dataset.g); b.disabled = true; b.querySelector('.usr-n span').textContent = 'Opening…';
+    try { await SYNC.guestOpen(t); } catch (e) { toast(e.message || "Couldn't open"); b.disabled = false; b.querySelector('.usr-n span').textContent = 'view only'; } });
 }
 
 function scoreDb() { try { return JSON.parse(localStorage.getItem('classScore')) || { groups: [] }; } catch (e) { return { groups: [] }; } }
@@ -1556,6 +1570,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.45', 'users', 'View a colleague, read only', 'School admin: in Who is teaching?, pick a teacher from your school to look at her groups, students and scores. A bar at the top says you are viewing; nothing can be changed, and your own data is not touched. Tap Exit to come back.'],
   ['1.44', 'check', 'Scores out of 100', 'Each box now steps 0 → 5 → 10 → 15 → 20, so a full day is 100. Tap to add 5; at 20 a tap does nothing; press and hold a box to take 5 off. Your earlier scores were converted (a 2 is now 20). Students show as first name + family initial, like E\'zoza I.'],
   ['1.43', 'users', 'Account tab', 'More is now called Account: your sign-in, school and teachers, backups and settings. Popups no longer nudge the page sideways.'],
   ['1.42', 'check', 'Tick sheet for every class', 'In Tools: a printable A4 sheet per class with names down the side and HC · HA · P · NT · M boxes across the top. Laminate it and tick with a marker. Names come from your groups, or paste them.'],

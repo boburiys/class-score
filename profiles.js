@@ -55,6 +55,7 @@
     add(name) { const r = reg(); const id = 'u' + Date.now().toString(36); r.list.push({ id, name: name.trim().slice(0, 40) || 'Teacher ' + (r.list.length + 1) }); setReg(r); return id; },
     /** save me, load them, reload. A new user starts empty (the app shows its first-run screens). */
     async switchTo(id) {
+      if (window.NL && NL.guest) return;   // guest view: exit first
       const r = reg(); if (id === r.active || !r.list.some(u => u.id === id)) return;
       const mine = snapshot(); await put(r.active, mine);          // 1. save the current teacher first; stop here if that fails
       const theirs = (await get(id)) || {};                         // 2. read the other teacher (nothing yet = new user)

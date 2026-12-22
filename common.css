@@ -1804,3 +1804,14 @@ button.hc{border:0;font:inherit;cursor:pointer}
 @media (min-width:760px){.bento .hbk{grid-column:span 2}
   .hb-sc{left:auto;right:18px;top:50%;height:172px;transform:translateY(-50%)}.hb-cap b{font-size:17px}.hb-ft{right:45%}.hb-ft b{font-size:16px;white-space:normal}}
 @media print{html:not(.x) body{padding:0!important;margin:0!important}}
+
+/* guest view: viewing a colleague's app, read only */
+.nl-guestbar{position:fixed;left:50%;top:calc(var(--safe-t,0px) + 8px);transform:translateX(-50%);z-index:150;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;background:var(--text);color:var(--bg);font:600 13.5px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+.nl-guestbar .gb-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.nl-guestbar .gb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl-guestbar button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700}
+.nl-guestbar.flash{animation:gbflash .5s ease}
+@keyframes gbflash{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 6px))}75%{transform:translateX(calc(-50% + 6px))}}
+html.nl-guest #app{padding-top:52px}
+html.nl-guest .crit{cursor:default}
+.usr-h{margin:14px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}

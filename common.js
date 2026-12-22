@@ -3,7 +3,28 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.44';
+  NL.version = '1.45';
+  /* GUEST VIEW (v1.45): the school admin looks at a colleague's app, read only, in this tab.
+     sessionStorage 'nl.guest' = { id, name, color, prevLevel, data: { key: string } } holds her synced keys. While it is set,
+     those keys read from her copy and every write to them is dropped, so this phone's own data is never touched; sync.js stays off. */
+  NL.guest = null;
+  try { const g = JSON.parse(sessionStorage.getItem('nl.guest') || 'null');
+    if (g && g.data) {
+      NL.guest = g; const K = /^(nextLevel(\.\d)?|classScore|nl\.comments|nl\.sci|nl\.g3|nl\.ts)$/;
+      const _g = Storage.prototype.getItem, _s = Storage.prototype.setItem, _r = Storage.prototype.removeItem; let tapAt = 0;
+      addEventListener('pointerdown', () => { tapAt = Date.now(); }, true);
+      const blocked = () => { if (Date.now() - tapAt < 2000) { const b = document.querySelector('.nl-guestbar'); if (b) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); } } };
+      Storage.prototype.getItem = function (k) { return this === localStorage && K.test(k) ? (Object.prototype.hasOwnProperty.call(g.data, k) ? g.data[k] : null) : _g.call(this, k); };
+      Storage.prototype.setItem = function (k, v) { if (this === localStorage && K.test(k)) return blocked(); return _s.call(this, k, v); };
+      Storage.prototype.removeItem = function (k) { if (this === localStorage && K.test(k)) return blocked(); return _r.call(this, k); };
+      NL.guestExit = () => { sessionStorage.removeItem('nl.guest'); if (g.prevLevel) _s.call(localStorage, 'nl.level', g.prevLevel); location.href = 'index.html#/'; };
+      document.documentElement.classList.add('nl-guest');
+      const bar = () => { if (document.querySelector('.nl-guestbar')) return; const d = document.createElement('div'); d.className = 'nl-guestbar';
+        d.innerHTML = `<span class="gb-dot" style="background:${String(g.color || '#64748b').replace(/[^#\w(),. %]/g, '')}"></span><span class="gb-t">Viewing <b></b> · read only</span><button type="button">Exit</button>`;
+        d.querySelector('b').textContent = g.name || 'a colleague'; d.querySelector('button').onclick = NL.guestExit; document.body.appendChild(d); };
+      document.body ? bar() : document.addEventListener('DOMContentLoaded', bar);
+    } } catch (e) {}
+
   /* Scores ("classScore"): v2 boxes were 0/1/2 (day out of 10); v3 boxes step 0/5/10/15/20 (day out of 100).
      Runs on every page load, so backups, restores and other devices' copies are converted too. */
   /* "Ismoilova E'zoza" or "E'zoza Ismoilova" → "E'zoza I.": first name + family initial. The family name is the word with
@@ -669,7 +690,7 @@
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open(window.USERS ? USERS.dbName('nl-snap') : 'nl-snap', 1); r.onupgradeneeded = () => r.result.createObjectStore('days'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('days', mode); const st = t.objectStore('days'); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
   NL.snaps = {
-    async take(key) { try { const k = key || new Date().toISOString().slice(0, 10);
+    async take(key) { if (NL.guest) return; try { const k = key || new Date().toISOString().slice(0, 10);
       const data = { at: Date.now(), nextLevel: localStorage.getItem('nextLevel'), nextLevel2: localStorage.getItem('nextLevel.2'), nextLevel3: localStorage.getItem('nextLevel.3'), nextLevel4: localStorage.getItem('nextLevel.4'), classScore: localStorage.getItem('classScore') };
       if (!data.nextLevel && !data.classScore) return;
       await tx('readwrite', st => st.put(data, k));

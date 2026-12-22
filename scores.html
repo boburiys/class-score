@@ -480,7 +480,7 @@ let press = null;
 app.addEventListener('pointerdown', e => {
   const row = e.target.closest('.row'); if (!row || ui.tab !== 'today') return;
   press = { row, btn: e.target.closest('.crit'), sid: row.dataset.sid, x: e.clientX, y: e.clientY, moved: false, held: false };
-  const pr = press; if (pr.btn) pr.timer = setTimeout(() => { if (press === pr && !pr.moved) { pr.held = true; holdLower(pr.sid, pr.btn.dataset.k); } }, 450);
+  const pr = press; if (pr.btn && !NL.guest) pr.timer = setTimeout(() => { if (press === pr && !pr.moved) { pr.held = true; holdLower(pr.sid, pr.btn.dataset.k); } }, 450);
 });
 /** Press and hold a box: take off one step (5). Each hold lowers once; a tap only ever adds. */
 function holdLower(sid, k) {
@@ -505,6 +505,7 @@ app.addEventListener('pointerup', e => {
   if (p.held) return;   // the hold already lowered the box
   p.row.classList.remove('swiping', 'swiping-r');
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (NL.guest) { if (!p.moved && e.target.closest('.nm') && e.target.closest('.row') === p.row) studentSheet(p.sid); return; }   // guest view: look, don't touch
   if (dx < -70 && Math.abs(dy) < 40) return askAttendance(p.sid, 'absent');
   if (dx > 70 && Math.abs(dy) < 40) return askAttendance(p.sid, 'late');
   if (p.moved) return;

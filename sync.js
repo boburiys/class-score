@@ -8,7 +8,7 @@
 const SCHOOL_LABEL = { 'NL-10DE9': 'Dombit Next Level' };   // how a school's name shows in the app; the cloud keeps its own name
 const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_publishable_91G879r43GXnL5eNIYXpdw_ZanCBxrl' };
 (function () {
-  const ON = !!(NL_CLOUD.url && NL_CLOUD.key && window.supabase);
+  const ON = !!(NL_CLOUD.url && NL_CLOUD.key && window.supabase) && !(window.NL && NL.guest);   // guest view: no sync at all in this tab
   const KEYS = /^(nextLevel(\.\d)?|classScore|nl\.comments|nl\.sci|nl\.g3|nl\.ts)$/;   // nl.sci / nl.g3: book plans and ticks; nl.ts: Test Studio prepared topics
   const META = 'nl.sync';
   const meta = () => { try { return Object.assign({ synced: {}, dirty: {} }, JSON.parse(localStorage.getItem(META))); } catch (e) { return { synced: {}, dirty: {} }; } };
@@ -135,6 +135,19 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
     async leaveSchool() { const { error } = await sb.rpc('leave_school'); if (error) throw error; school = null; emit(); },
     async teachers() { if (!school) await loadSchool(); if (!school) return [];
       const { data } = await sb.from('profiles').select('*').eq('school_id', school.id).order('name'); return data || []; },
+    /* Guest view: read a colleague's synced keys (the admin read rule allows it), convert old scores, open her app in this tab. */
+    async guestOpen(t) {
+      if (!school || !school.isAdmin) throw new Error('Only the school admin can view colleagues.');
+      await push().catch(() => {});   // this phone's own changes go up first
+      const { data, error } = await sb.from('states').select('key,data').eq('user_id', t.id); if (error) throw error;
+      const d = {}; (data || []).forEach(r => { if (KEYS.test(r.key)) d[r.key] = typeof r.data === 'string' ? r.data : JSON.stringify(r.data); });
+      if (!Object.keys(d).length) throw new Error(`${t.name || 'This teacher'} has nothing saved in the cloud yet.`);
+      let lv = null; try { const cs = JSON.parse(d.classScore || 'null'); if (cs) { d.classScore = JSON.stringify(NL.migrateScores(cs)); lv = ((cs.groups || [])[0] || {}).level || null; } } catch (e) {}
+      const prevLevel = localStorage.getItem('nl.level');
+      sessionStorage.setItem('nl.guest', JSON.stringify({ id: t.id, name: t.name, color: t.color, prevLevel, data: d }));
+      if (lv) localStorage.setItem('nl.level', String(lv));
+      location.href = 'index.html#/';
+    },
     async summaries() { const { data } = await sb.from('summaries').select('user_id,data,updated_at'); return Object.fromEntries((data || []).map(r => [r.user_id, r])); },
   });
 
