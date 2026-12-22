@@ -346,14 +346,14 @@ html.deck-on #app{padding-bottom:0}
   --tabc:#9a948a;--dock:rgba(18,17,15,.92);--shadow:0 1px 0 rgba(255,255,255,.02);
 }
 :root[data-theme=light]{
-  --bg:#f4f2ed;--card:#fffefb;--card2:#efece5;--line:#e3dfd6;--text:#1a1916;--muted:#6f6a60;--g0:#e8e4db;--g0t:#958f83;
+  --bg:#ffffff;--card:#f6f6f8;--card2:#ececef;--line:#e4e4e8;--text:#17171a;--muted:#6a6a72;--g0:#e9e9ed;--g0t:#8b8b94;
   --accent:#d6452b;--soft:#b8361f;--green:#1f9d55;--amber:#c98306;--red:#d92d20;--sky:#2f7fb5;
-  --tabc:#78736a;--dock:rgba(255,254,251,.9);--shadow:0 1px 2px rgba(40,30,10,.05),0 4px 14px rgba(40,30,10,.04);
+  --tabc:#7a7a82;--dock:rgba(255,255,255,.92);--shadow:0 1px 2px rgba(15,15,25,.05),0 4px 14px rgba(15,15,25,.04);
 }
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]){
-  --bg:#f4f2ed;--card:#fffefb;--card2:#efece5;--line:#e3dfd6;--text:#1a1916;--muted:#6f6a60;--g0:#e8e4db;--g0t:#958f83;
+  --bg:#ffffff;--card:#f6f6f8;--card2:#ececef;--line:#e4e4e8;--text:#17171a;--muted:#6a6a72;--g0:#e9e9ed;--g0t:#8b8b94;
   --accent:#d6452b;--soft:#b8361f;--green:#1f9d55;--amber:#c98306;--red:#d92d20;--sky:#2f7fb5;
-  --tabc:#78736a;--dock:rgba(255,254,251,.9);--shadow:0 1px 2px rgba(40,30,10,.05),0 4px 14px rgba(40,30,10,.04);
+  --tabc:#7a7a82;--dock:rgba(255,255,255,.92);--shadow:0 1px 2px rgba(15,15,25,.05),0 4px 14px rgba(15,15,25,.04);
 }}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 .chip .ic,.btn .ic,.tgl .ic,.sbtn .ic{width:17px;height:17px}

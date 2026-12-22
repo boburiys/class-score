@@ -57,8 +57,11 @@
     async switchTo(id) {
       if (window.NL && NL.guest) return;   // guest view: exit first
       const r = reg(); if (id === r.active || !r.list.some(u => u.id === id)) return;
+      if (window.SYNC && SYNC.pause) SYNC.pause();                  // 0. no sync while the slots swap
       const mine = snapshot(); await put(r.active, mine);          // 1. save the current teacher first; stop here if that fails
       const theirs = (await get(id)) || {};                         // 2. read the other teacher (nothing yet = new user)
+      try { const m = JSON.parse(theirs['nl.sync'] || 'null'); if (m && m.synced) { const t = Date.now(); m.dirty = m.dirty || {};   // v1.46: this phone's copy of their data wins over the cloud on the next sync
+        Object.keys(m.synced).forEach(k => { if (theirs[k] != null) m.dirty[k] = t; }); theirs['nl.sync'] = JSON.stringify(m); } } catch (e) {}
       Object.keys(mine).forEach(k => localStorage.removeItem(k));   // 3. swap
       Object.entries(theirs).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) {} });
       r.active = id; setReg(r);

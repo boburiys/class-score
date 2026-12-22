@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const NL = window.NL = {};
-  NL.version = '1.45';
+  NL.version = '1.46';
   /* GUEST VIEW (v1.45): the school admin looks at a colleague's app, read only, in this tab.
      sessionStorage 'nl.guest' = { id, name, color, prevLevel, data: { key: string } } holds her synced keys. While it is set,
      those keys read from her copy and every write to them is dropped, so this phone's own data is never touched; sync.js stays off. */

@@ -918,7 +918,7 @@ document.addEventListener('visibilitychange', () => {
 (function syncTheme() {
   const t = (() => { try { return localStorage.getItem('nl.theme') || 'system'; } catch (e) { return 'system'; } })();
   const dark = t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#12110f' : '#f4f2ed');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#12110f' : '#ffffff');
 })();
 render();
 if (ui.openProf && group() && group().students.some(x => x.id === ui.openProf)) setTimeout(() => profileSheet(ui.openProf), 300);

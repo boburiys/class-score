@@ -20,8 +20,8 @@ win screen. Don't add other mascots or decorative objects.
 ## Colour
 | token | day | night | use |
 |---|---|---|---|
-| `--bg` | `#f4f2ed` paper | `#12110f` ink | page |
-| `--card` / `--card2` | `#fffefb` / `#efece5` | `#1b1a17` / `#25231f` | surfaces |
+| `--bg` | `#ffffff` white (v1.46: the user found the paper beige sleepy) | `#12110f` ink | page |
+| `--card` / `--card2` | `#f6f6f8` / `#ececef` (cool greys on white) | `#1b1a17` / `#25231f` | surfaces |
 | `--accent` | `#d6452b` red pen | `#ff7051` | the one accent: primary actions, current tab, "now" |
 | `--green` | `#1f9d55` | `#34c77b` | good / taught / 2 points |
 | `--amber` | `#c98306` | `#f0a63a` | prepare / 1 point / late |

@@ -14,9 +14,16 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
   const meta = () => { try { return Object.assign({ synced: {}, dirty: {} }, JSON.parse(localStorage.getItem(META))); } catch (e) { return { synced: {}, dirty: {} }; } };
   const setMeta = m => { try { _set.call(localStorage, META, JSON.stringify(m)); } catch (e) {} };
   const _set = Storage.prototype.setItem, _del = Storage.prototype.removeItem;
-  let applying = false, pushT = 0, sumT = 0, user = null, state = 'off', lastSync = 0, school = null, schoolChecked = false;
+  let paused = false, applying = false, pushT = 0, sumT = 0, user = null, state = 'off', lastSync = 0, school = null, schoolChecked = false;
   const listeners = new Set(); const emit = () => listeners.forEach(f => { try { f(); } catch (e) {} });
   const setState = s => { state = s; emit(); };
+  /* how many groups a classScore text holds (-1 if unreadable) */
+  const groupsIn = txt => { try { const d = JSON.parse(txt); return d && Array.isArray(d.groups) ? d.groups.filter(g => g.id !== 'demo-group').length : -1; } catch (e) { return -1; } };
+  /* v1.46: one cloud account belongs to one teacher slot on this phone (kept in the slot registry, which never swaps) */
+  const REGK = 'nl.users';
+  const slot = () => { try { return (JSON.parse(localStorage.getItem(REGK)) || {}).active || 'main'; } catch (e) { return 'main'; } };
+  const owner = acct => { try { return ((JSON.parse(localStorage.getItem(REGK)) || {}).cloud || {})[acct] || null; } catch (e) { return null; } };
+  const setOwner = (acct, sl) => { try { const r = JSON.parse(localStorage.getItem(REGK)) || { active: 'main', list: [{ id: 'main', name: '' }] }; r.cloud = r.cloud || {}; r.cloud[acct] = sl; _set.call(localStorage, REGK, JSON.stringify(r)); } catch (e) {} };
 
   window.SYNC = { on: ON, get user() { return user; }, get state() { return state; }, get last() { return lastSync; }, get school() { return school; }, get schoolChecked() { return schoolChecked; }, listen: f => (listeners.add(f), () => listeners.delete(f)) };
   if (!ON) return;
@@ -27,15 +34,21 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
   /* every save of a synced key marks it dirty and schedules a push */
   Storage.prototype.setItem = function (k, v) {
     _set.call(this, k, v);
-    if (this === localStorage && !applying && KEYS.test(k)) { const m = meta(); m.dirty[k] = Date.now(); setMeta(m); schedule(); }
+    if (this === localStorage && !applying && !paused && KEYS.test(k)) { const m = meta(); m.dirty[k] = Date.now(); setMeta(m); schedule(); }
   };
   const schedule = () => { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 1500); clearTimeout(sumT); sumT = setTimeout(publishCard, 8000); };
 
   async function push() {
-    if (!user || !navigator.onLine) return;
+    if (paused || !user || !navigator.onLine) return;
     const m = meta(), keys = Object.keys(m.dirty); if (!keys.length) return;
     setState('saving');
-    const rows = keys.map(k => ({ user_id: user.id, key: k, data: localStorage.getItem(k) || '', updated_at: new Date(m.dirty[k]).toISOString() })).filter(r => r.data);
+    let rows = keys.map(k => ({ user_id: user.id, key: k, data: localStorage.getItem(k) || '', updated_at: new Date(m.dirty[k]).toISOString() })).filter(r => r.data);
+    const cs = rows.find(r => r.key === 'classScore');
+    if (cs && groupsIn(cs.data) <= 0) {   // an empty scores file never replaces groups in the cloud
+      const { data: rc } = await sb.from('states').select('data').eq('user_id', user.id).eq('key', 'classScore').maybeSingle();
+      if (rc && groupsIn(rc.data) > 0) { rows = rows.filter(r => r !== cs); const m3 = meta(); delete m3.dirty.classScore; m3.synced.classScore = 0; setMeta(m3); setTimeout(() => pull(false), 0); }
+    }
+    if (!rows.length) { setState('ok'); return; }
     const { error } = await sb.from('states').upsert(rows);
     if (error) { setState('error'); console.warn('sync push', error.message); return; }
     const m2 = meta(); rows.forEach(r => { const t = Date.parse(r.updated_at); m2.synced[r.key] = t; if (m2.dirty[r.key] === t) delete m2.dirty[r.key]; }); setMeta(m2);
@@ -44,7 +57,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
 
   /* pull: anything newer in the cloud replaces this device's copy, then the page reloads to show it */
   async function pull(first) {
-    if (!user || !navigator.onLine) return;
+    if (paused || !user || !navigator.onLine) return;
     const { data: list, error } = await sb.from('states').select('key,updated_at').eq('user_id', user.id);
     if (error) { setState('error'); console.warn('sync pull', error.message); return; }
     const m = meta(), remote = Object.fromEntries(list.map(r => [r.key, Date.parse(r.updated_at)]));
@@ -52,6 +65,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
       const localHas = (() => { try { return (JSON.parse(localStorage.getItem('classScore')) || {}).groups.length > 0; } catch (e) { return false; } })();
       if (!list.length) { markAllDirty(); await push(); return publishCard(); }
       if (localHas) return chooseSide(list.length);
+      if (list.length) return download(list.map(r => r.key).filter(k => KEYS.test(k)), remote);   // empty slot: the account's copy wins
     }
     const take = Object.keys(remote).filter(k => KEYS.test(k) && remote[k] > (m.synced[k] || 0) && !(m.dirty[k] && m.dirty[k] >= remote[k]));
     if (take.length) await download(take, remote);
@@ -59,10 +73,12 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
     lastSync = Date.now(); setState('ok');
   }
   async function download(keys, remote) {
-    const { data, error } = await sb.from('states').select('key,data,updated_at').eq('user_id', user.id).in('key', keys);
+    let { data, error } = await sb.from('states').select('key,data,updated_at').eq('user_id', user.id).in('key', keys);
     if (error || !data) return;
     try { if (window.NL && NL.snaps) await NL.snaps.take('before-sync'); } catch (e) {}   // keep this device's copy in the time machine before the account's copy replaces it
     const m = meta(); applying = true;
+    const keep = data.filter(r => r.key === 'classScore' && groupsIn(r.data) <= 0 && groupsIn(localStorage.getItem('classScore')) > 0);
+    if (keep.length) { data = data.filter(r => !keep.includes(r)); m.dirty.classScore = Date.now(); }   // this phone's groups go back up instead
     try { data.forEach(r => { _set.call(localStorage, r.key, r.data); m.synced[r.key] = Date.parse(r.updated_at); delete m.dirty[r.key]; }); } finally { applying = false; }
     setMeta(m);
     if (data.length) { sessionStorage.setItem('nl.syncToast', '1'); location.reload(); }
@@ -99,7 +115,7 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
     }) };
   }
   async function publishCard() {
-    if (!user) return;
+    if (paused || !user) return;
     const u = window.USERS ? USERS.active() : {}, { groups } = readAll();
     const card = { id: user.id, name: (u.name || '').trim() || user.email.split('@')[0], av: window.USERS ? USERS.pose(u) : null, color: window.USERS ? USERS.color(u.id) : null,
       levels: [...new Set(groups.map(g => g.level || '1'))].sort(), groups: groups.length, last_active: new Date().toISOString() };
@@ -125,10 +141,15 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
     catch (e) { typeof toast === 'function' && toast(e.message || "Couldn't join the school"); if (location.hash.startsWith('#/join')) location.hash = '#/more'; }
   }
   Object.assign(SYNC, {
-    async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return data; },
+    async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error;
+      const own = owner(data.user.id), here = slot();
+      if (own && own !== here && window.USERS && USERS.all().some(u => u.id === own)) { await sb.auth.signOut(); const nm = (USERS.all().find(u => u.id === own) || {}).name || 'Me';
+        throw new Error(`This account belongs to “${nm}” on this phone. Switch back to “${nm}” to use it.`); }
+      setOwner(data.user.id, here); return data; },
     async signUp(email, password) { const { data, error } = await sb.auth.signUp({ email, password }); if (error) throw error; if (!data.session) throw new Error('Check your email to confirm, then sign in.'); return data; },
     async signOut() { await push().catch(() => {}); await sb.auth.signOut(); _del.call(localStorage, META); user = null; school = null; setState('off'); },
     async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
+    pause() { paused = true; clearTimeout(pushT); clearTimeout(sumT); },   // a teacher-slot switch is under way: nothing goes up or down
     sync: () => pull(false), push, publishCard, loadSchool, joinPending,
     async createSchool(name) { const { data, error } = await sb.rpc('create_school', { school_name: name }); if (error) throw error; await publishCard(); await loadSchool(); return data; },
     async joinSchool(code) { const { data, error } = await sb.rpc('join_school', { school_code: code }); if (error) throw error; await publishCard(); await loadSchool(); return data; },
@@ -153,6 +174,8 @@ const NL_CLOUD = { url: 'https://bedgwptketlduqyfcaqw.supabase.co', key: 'sb_pub
 
   sb.auth.onAuthStateChange((ev, session) => {
     const was = user && user.id; user = session ? session.user : null;
+    if (user) { const own = owner(user.id), here = slot();
+      if (own && own !== here && window.USERS && USERS.all().some(u => u.id === own)) { user = null; setState('off'); sb.auth.signOut({ scope: 'local' }).catch(() => {}); return; } }
     if (user && user.id !== was) { setState('saving'); setTimeout(async () => { await pull(true); await loadSchool(); if (ev === 'SIGNED_IN') publishCard(); await joinPending(); }, 0); }
     if (!user) setState('off');
   });
@@ -256,7 +279,8 @@ async function renderTeachers(quiet) {
   if (!SYNC.on || !SYNC.user) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">Sign in on the Account page first. Then join your school with its code.</div>`; return; }
   const sc = await SYNC.loadSchool();
   if (!sc) { app.innerHTML = `<div class="top"><a class="ibtn" href="#/more" aria-label="Back">‹</a><h1>Teachers</h1></div><div class="card muted">You're not in a school yet. On the Account page, join with a code or create one.</div>`; return; }
-  const [list, sums] = await Promise.all([SYNC.teachers(), sc.isAdmin ? SYNC.summaries() : Promise.resolve({})]);
+  const [all, sums] = await Promise.all([SYNC.teachers(), sc.isAdmin ? SYNC.summaries() : Promise.resolve({})]);
+  const list = all.filter(p => p.groups > 0 || p.id === SYNC.user.id);   // accounts with no groups (test logins) stay out of the list
   if (!location.hash.startsWith('#/teachers')) return;
   const lvName = id => (window.LEVEL && LEVEL.all[id] && (LEVEL.all[id].short || LEVEL.all[id].grade)) || 'L' + id;
   const card = p => { const s = sums[p.id] && sums[p.id].data, me = p.id === SYNC.user.id;
