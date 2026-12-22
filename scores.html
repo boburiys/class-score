@@ -217,15 +217,17 @@ function migrate(data) {
 }
 function load() {
   try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const d = migrate(JSON.parse(raw));
-    d.groups = d.groups.filter(g => g.id !== DEMO_ID); if (d.settings.currentGroupId === DEMO_ID) d.settings.currentGroupId = d.groups[0] ? d.groups[0].id : null; return d; } } catch (e) { console.warn(e); }
+    d.groups = d.groups.filter(g => g.id !== DEMO_ID); if (d.settings.currentGroupId === DEMO_ID) d.settings.currentGroupId = d.groups[0] ? d.groups[0].id : null; return d; } } catch (e) { console.warn(e); loadFailed = true; }
   return seedData();
 }
+let loadFailed = false;   // saved data that can't be read is never overwritten with an empty start
 let db = load();
 function save() {
+  if (loadFailed) { toast("Scores couldn't load, so nothing was saved. Reload the page."); return; }
   try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
   catch (e) { toast("Couldn't save. Your phone may be out of storage."); }
 }
-save();
+if (!loadFailed) save();
 
 /* =========================================================
    PURE SCORING FUNCTIONS  (scores are always derived)
