@@ -277,7 +277,7 @@ html,body{overflow-x:clip}   /* sideways page entrances must never widen the pho
 .anav .chip{justify-content:center}
 
 /* sheets lock the page behind them (no scrolling, no reacting) */
-html:has(body>.scrim){overflow:hidden;overscroll-behavior:none}
+html:has(body>.scrim){overflow:hidden;overscroll-behavior:none;padding-right:var(--sbw,0px)}   /* --sbw: the scrollbar the lock removes, so the page never shifts */
 .scrim{overscroll-behavior:contain;touch-action:none}
 .scrim .sheet{overscroll-behavior:contain;touch-action:pan-y}
 

@@ -562,6 +562,7 @@ function undoable(msg, change) { const before = JSON.stringify(db); change(); sa
   t.querySelector('button').onclick = () => { clearTimeout(tm); db = JSON.parse(before); save(); kill(); NL.sfx('soft'); route(); }; }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1600); setTimeout(() => t.remove(), 1900); }
 function sheet(html, mount) {
+  if (!document.querySelector('body>.scrim')) document.documentElement.style.setProperty('--sbw', (innerWidth - document.documentElement.clientWidth) + 'px');   // keep the page still when the lock hides the scrollbar
   const sc = document.createElement('div'); sc.className = 'scrim';
   sc.innerHTML = `<div class="sheet">${html}</div>`; document.body.appendChild(sc);
   const close = () => { if (sc.classList.contains('closing')) return; sc.classList.add('closing'); setTimeout(() => sc.remove(), 230); };
@@ -1555,6 +1556,7 @@ function renderReport(arg) {
 
 /* ---------- FIRST RUN + WHAT'S NEW ---------- */
 const CHANGES = [
+  ['1.43', 'check', 'Steadier popups', 'Opening a popup (like Switch user) no longer nudges the page sideways.'],
   ['1.42', 'check', 'Tick sheet for every class', 'In Tools: a printable A4 sheet per class with names down the side and HC · HA · P · NT · M boxes across the top. Laminate it and tick with a marker. Names come from your groups, or paste them.'],
   ['1.41', 'screens', 'A tab for your second book', 'Foundation 2 gets a Science tab and Pre-TOEFL 1 a Reading tab where Grammar was. Grammar and Documents now sit side by side on Home as two picture blocks. Every Science lesson has an Explain tab with 3 pictures and more discussion questions.'],
   ['1.40', 'teach', 'Test Studio, Science, 3rd Graders', 'A new Test tab: a 2-minute teacher brief with ready-to-say rules for every grammar topic, and spoiler-free class slides. On Home: Science and 3rd Graders (Pretoefl 1 Reading), with lessons with pictures, a weekly worksheet and a plan to 1 March.'],
